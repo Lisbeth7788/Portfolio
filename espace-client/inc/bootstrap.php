@@ -459,9 +459,9 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
         . '<nav class="site-nav" aria-label="Navigation du site">'
-        . '<a href="../index.html">Accueil</a><a href="../index.html#projets">Projets</a>'
-        . '<a href="../index.html#services">Services</a><a href="../index.html#tarifs">Offres et tarifs</a>'
-        . '<a href="../index.html#demarche">Méthode</a><a href="../contact.html">Contact</a>'
+        . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
+        . '<a href="' . ($user && $user['role'] === 'client' ? 'tarifs.php' : '../index.html#tarifs') . '"' . (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'tarifs.php' ? ' aria-current="page" class="active"' : '') . '>Tarifs</a>'
+        . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>'
         . '<a href="' . ($user ? 'index.php' : 'login.php') . '"' . ($user ? '' : ' aria-current="page" class="active"') . '>' . ($user ? 'Mon espace' : 'Connexion') . '</a>'
         . '</nav></div></header>';
     if ($user) {
