@@ -3,6 +3,9 @@ declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 
 $user = require_login();
+if ($user['role'] === 'admin') {
+    redirect('admin.php');
+}
 $pdo = db();
 ensure_crm_columns();
 ensure_offers_schema();

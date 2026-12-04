@@ -132,7 +132,7 @@ function require_login(?string $role = null): array
         redirect($role === 'admin' ? 'admin-login.php' : 'login.php');
     }
     if ($role === 'admin' && $user['real_role'] === 'admin') {
-        redirect('switch.php');
+        redirect('admin-login.php');
     }
     if ($role !== null && $user['role'] !== $role) {
         http_response_code(403);
@@ -445,7 +445,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span>'
             . '<span class="admin-brand">DUC DEV</span>'
             . '<span class="admin-user">' . e($user['name']) . '</span>'
-            . '<a class="admin-site" href="switch.php">Voir en mode client</a><a class="admin-site" href="../index.html">Site public</a>'
+            . '<a class="admin-site" href="../index.html">Site public</a>'
             . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Se déconnecter</button></form></div>'
             . '<nav class="admin-nav" aria-label="Administration">'
             . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
@@ -472,7 +472,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             echo '<a href="admin.php">Administration</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
             echo '<a href="dashboard.php">Mes projets</a><a href="tarifs.php">Tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
-                . ((!empty($_SESSION['preview']) && ($user['real_role'] ?? '') === 'admin') ? '<a href="switch.php">Retour à l’administration</a>' : '');
+                . '';
         }
         echo '</nav><form method="post" action="logout.php">' . csrf_field()
             . '<span class="who">' . e($user['name']) . '</span>'
