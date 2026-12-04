@@ -205,31 +205,5 @@ page_header('Mon espace', $user);
 <?php endif; ?>
 <?php if ($isClient): ?>
 <p><a class="btn" href="tarifs.php">Voir les tarifs et composer une commande</a></p>
-
-<h2 id="devis">Demande de devis personnalisée</h2>
-<form class="card stack" method="post">
-  <?= csrf_field() ?>
-  <label>Type de projet
-    <select name="service" required>
-      <option value="">Choisir…</option>
-      <?php foreach (SERVICES as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
-    </select>
-  </label>
-  <fieldset>
-    <legend>Options souhaitées</legend>
-    <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
-    <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"> <?= e($label) ?></label>
-    <?php endforeach; ?>
-  </fieldset>
-  <label>Budget envisagé
-    <select name="budget"><?php foreach (BUDGETS as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
-  </label>
-  <label>Délai souhaité
-    <select name="wanted_delay"><?php foreach (WANTED_DELAYS as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
-  </label>
-  <label>Nom du projet (facultatif)<input name="title" maxlength="150" placeholder="ex. Site de mon restaurant"></label>
-  <label>Précisions<textarea name="description" rows="5" maxlength="3000"></textarea></label>
-  <button class="btn" type="submit">Envoyer la demande</button>
-</form>
 <?php endif; ?>
 <?php page_footer();
