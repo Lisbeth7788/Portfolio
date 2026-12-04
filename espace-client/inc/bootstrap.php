@@ -165,6 +165,22 @@ function ensure_messages_table(): void
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 
+function ensure_reviews_table(): void
+{
+    db()->exec('CREATE TABLE IF NOT EXISTS reviews (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        rating TINYINT UNSIGNED NOT NULL,
+        body TEXT NOT NULL,
+        status ENUM(\'attente\',\'publie\',\'refuse\') NOT NULL DEFAULT \'attente\',
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_reviews_status (status, created_at),
+        INDEX idx_reviews_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
+const REVIEW_STATUSES = ['attente' => 'À valider', 'publie' => 'Publié', 'refuse' => 'Non publié'];
+
 const PROJECT_STATUSES = [
     'demande' => 'À traiter',
     'accepte' => 'Accepté',

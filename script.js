@@ -116,3 +116,28 @@ if (window.location.hash === '#formulaire-contact') {
     });
   });
 }
+
+const reviewsList = document.querySelector('#liste-avis');
+
+if (reviewsList) {
+  fetch('https://flexible-olive-ostrich-40.hostingersite.com/espace-client/avis-publics.php', { credentials: 'omit' })
+    .then((response) => (response.ok ? response.json() : { reviews: [] }))
+    .then(({ reviews }) => {
+      if (!reviews?.length) return;
+      reviewsList.replaceChildren(...reviews.map((review) => {
+        const card = document.createElement('figure');
+        card.className = 'review-card';
+        const stars = document.createElement('div');
+        stars.className = 'review-stars';
+        stars.setAttribute('aria-label', `Note ${review.rating} sur 5`);
+        stars.textContent = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+        const quote = document.createElement('blockquote');
+        quote.textContent = review.body;
+        const author = document.createElement('figcaption');
+        author.textContent = review.name;
+        card.append(stars, quote, author);
+        return card;
+      }));
+    })
+    .catch(() => {});
+}

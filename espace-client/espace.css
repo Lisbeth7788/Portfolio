@@ -179,3 +179,19 @@ body.is-admin { background:#eef0f6; }
 .wrap .panel h2 { margin:0 0 .8rem; font-size:1.1rem; }
 .wrap .empty-box { margin:0; padding:1.5rem 1rem; border:2px dashed var(--line); border-radius:12px; text-align:center; color:var(--muted); }
 .wrap .panel .stars { color:#d98e00; }
+
+.wrap .review { text-align:left; display:grid; gap:.4rem; margin:.6rem 0 0; }
+.wrap .review p { margin:0; }
+.wrap .review .actions { justify-content:flex-start; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.pill.rv-attente { background:#fff3d6; color:#7a5200; }
+.pill.rv-publie { background:#dff5e1; color:#1d5e2a; }
+.pill.rv-refuse { background:#f3dede; color:#7a1f1b; }
+
+/* Barre admin centrée */
+.admin-top { justify-content:center; text-align:center; }
+.admin-user { margin-left:0; }
+.admin-nav { justify-content:center; }
+.is-admin .wrap { text-align:center; }
+.is-admin .msg-head { justify-content:center; text-align:center; }
+.is-admin .wrap .panel h2, .is-admin .wrap .panel > p { text-align:center; }
+.is-admin .wrap .filters { justify-content:center; }
