@@ -47,9 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'set_status') {
         $status = (string) ($_POST['status'] ?? '');
-        if (isset(PROJECT_STATUSES[$status])) {
-            $pdo->prepare('UPDATE projects SET status = ? WHERE id = ?')->execute([$status, $id]);
-            $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
+        if (!isset(PROJECT_STATUSES[$status])) {
+            $error = 'Choisissez un statut valide.';
+        } else {
+            $stmt = $pdo->prepare('SELECT id FROM projects WHERE id = ?');
+            $stmt->execute([$id]);
+            if (!$stmt->fetch()) {
+                $error = 'Projet introuvable.';
+            } else {
+                $pdo->prepare('UPDATE projects SET status = ? WHERE id = ?')->execute([$status, $id]);
+                $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
+            }
         }
     } elseif ($action === 'delete_project') {
         $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
@@ -213,6 +221,21 @@ function status_buttons(array $p, string $self): string
     return $html . '</form>';
 }
 
+function status_form(array $project, string $action): string
+{
+    $html = '<form class="project-status" method="post" action="' . e($action) . '">'
+        . csrf_field() . '<input type="hidden" name="id" value="' . (int) $project['id'] . '">'
+        . '<input type="hidden" name="action" value="set_status">'
+        . '<label>Modifier le statut <select name="status" aria-label="Statut du projet ' . e($project['title']) . '">';
+    if (!isset(PROJECT_STATUSES[$project['status']])) {
+        $html .= '<option value="" selected disabled>Choisir un statut</option>';
+    }
+    foreach (PROJECT_STATUSES as $key => $label) {
+        $html .= '<option value="' . e($key) . '"' . ($project['status'] === $key ? ' selected' : '') . '>' . e($label) . '</option>';
+    }
+    return $html . '</select></label><button class="btn" type="submit">Enregistrer le statut</button></form>';
+}
+
 function confirm_delete(string $action, int $id, string $self, string $label = 'Supprimer'): string
 {
     return '<form method="post" action="' . e($self) . '" class="row">' . csrf_field() . '<input type="hidden" name="id" value="' . $id . '">'
@@ -298,6 +321,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 
 <?php elseif ($tab === 'clients'): ?>
 <h1>Clients et projets</h1>
+<p class="small">Modifiez le statut de chaque projet ci-dessous : il sera visible dans l’espace du client. Le statut « Payé » ne vérifie pas et ne déclenche pas de paiement.</p>
 <form class="filters" method="get">
   <input type="hidden" name="tab" value="clients">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher un client" maxlength="100" aria-label="Rechercher">
@@ -319,17 +343,21 @@ foreach ($projects as $p) {
 $rows = array_values(array_filter($clients, static fn ($c) => ($q === '' || mb_stripos($c['name'] . ' ' . $c['email'], $q) !== false)
     && ($filter === '' || isset($byClient[(int) $c['id']]))));
 $orphans = $q === '' ? ($byClient[0] ?? []) : [];
+$statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 'status' => $filter, 'page' => $_GET['page'] ?? 1]);
 ?>
 <?php if (!$rows && !$orphans): ?><p class="small">Aucun résultat.</p><?php else: ?>
 <?php $pg = paginate($rows, 'page', 10); ?>
-<div class="cards">
+<div class="cards client-list">
 <?php foreach ($pg['items'] as $c): $mine = $byClient[(int) $c['id']] ?? []; ?>
-  <div class="card client">
-    <h3><a href="admin.php?tab=client&amp;id=<?= (int) $c['id'] ?>"><?= e($c['name']) ?></a><?= $c['is_active'] ? '' : ' <span class="pill off">Désactivé</span>' ?></h3>
-    <p class="small"><?= e($c['email']) ?></p>
-    <?php if ($c['role'] === 'admin'): ?><p class="small">Compte administrateur — projets de test</p><?php endif; ?>
+  <?php $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_status') ? (int) ($_POST['id'] ?? 0) : 0;
+  $showUpdated = $updatedProjectId > 0 && array_filter($mine, static fn ($p) => (int) $p['id'] === $updatedProjectId); ?>
+  <details class="card client"<?= $showUpdated ? ' open' : '' ?>>
+    <summary class="client-summary">
+      <span><strong><?= e($c['name']) ?></strong><?= $c['is_active'] ? '' : ' <span class="pill off">Désactivé</span>' ?><br><span class="small"><?= e($c['email']) ?><?= $c['role'] === 'admin' ? ' · Compte administrateur (tests)' : '' ?></span></span>
+      <span class="small"><?= count($mine) ?> projet(s)<?= $filter !== '' ? ' correspondant au filtre' : '' ?></span>
+    </summary>
+    <p><a href="admin.php?tab=client&amp;id=<?= (int) $c['id'] ?>">Voir la fiche du compte</a></p>
     <?php if (!$mine): ?><p class="small">Aucun projet.</p><?php else: ?>
-    <p class="small"><?= count($mine) ?> projet(s)<?= $filter !== '' ? ' correspondant au filtre' : '' ?></p>
     <table class="projects">
       <?php foreach ($mine as $p): ?>
       <tr>
@@ -337,10 +365,11 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
         <td><?= pill($p['status']) ?></td>
         <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?></td>
       </tr>
+      <tr><td colspan="3"><?= status_form($p, $statusAction) ?></td></tr>
       <?php endforeach; ?>
     </table>
     <?php endif; ?>
-  </div>
+  </details>
 <?php endforeach; ?>
 </div>
 <?= pager($pg, 'admin.php?tab=clients&q=' . urlencode($q) . '&status=' . urlencode($filter) . '&') ?>
@@ -349,6 +378,7 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
 <div class="card"><table class="projects">
   <?php foreach ($orphans as $p): ?>
   <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td><td><?= pill($p['status']) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
+  <tr><td colspan="3"><?= status_form($p, $statusAction) ?></td></tr>
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>

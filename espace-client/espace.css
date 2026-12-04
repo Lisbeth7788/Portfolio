@@ -80,6 +80,12 @@ select { width:100%; padding:.75rem .85rem; border:1px solid #aab1a9; border-rad
 .stat:hover, .stat:focus-visible { border-color:var(--ink); outline:none; }
 .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; margin-bottom:1rem; }
 .cards .card { margin:0; }
+.client-list { grid-template-columns:1fr; gap:.5rem; }
+.client-list .card { width:100%; padding:.75rem 1rem; }
+.client-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem 1rem; text-align:left; }
+.client-summary::before { content:"▸"; }
+details[open] > .client-summary::before { content:"▾"; }
+.client-summary > span:first-child { flex:1; }
 .client h3 { margin:0; word-break:break-word; }
 .client p { margin:.3rem 0; }
 .pill { display:inline-block; padding:.15rem .7rem; border-radius:999px; font-size:.78rem; font-weight:800; }
@@ -112,6 +118,9 @@ details.confirm[open] { display:flex; flex-wrap:wrap; gap:.5rem; align-items:cen
 .pill.st-refuse { background:#f3d7d5; color:#a12622; }
 .pill.st-termine { background:#d6f3e6; color:#14543a; }
 table.projects th, table.projects td { vertical-align:middle; }
+.project-status { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; }
+.project-status label { flex:1 1 11rem; }
+.project-status .btn { padding:.65rem .9rem; }
 .quick { justify-content:center; margin-top:.5rem; }
 .wrap .stats .stat { text-align:center; }
 .wrap .card table { overflow-wrap:anywhere; }
