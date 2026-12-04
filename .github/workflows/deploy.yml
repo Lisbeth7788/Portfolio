@@ -28,6 +28,9 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Exclude PHP client area
+        run: rm -rf espace-client
+
       - name: Upload portfolio files
         uses: actions/upload-pages-artifact@v3
         with:

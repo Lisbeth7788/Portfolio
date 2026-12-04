@@ -1,0 +1,153 @@
+<?php
+declare(strict_types=1);
+
+$configFile = __DIR__ . '/config.php';
+if (!is_file($configFile)) {
+    http_response_code(500);
+    exit('Configuration manquante : copiez inc/config.example.php en inc/config.php.');
+}
+$config = require $configFile;
+
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex, nofollow');
+
+const SESSION_IDLE_SECONDS = 1800;
+const MAX_FAILED_PER_EMAIL = 5;
+const MAX_FAILED_PER_IP = 20;
+const LOCK_MINUTES = 15;
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => (bool) ($config['secure_cookies'] ?? false),
+    'httponly' => true,
+    'samesite' => 'Strict',
+]);
+session_name('espace_session');
+session_start();
+
+if (isset($_SESSION['last_activity']) && time() - $_SESSION['last_activity'] > SESSION_IDLE_SECONDS) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+}
+$_SESSION['last_activity'] = time();
+
+function db(): PDO
+{
+    global $config;
+    static $pdo = null;
+    if ($pdo === null) {
+        $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $config['db_host'], $config['db_name']);
+        $pdo = new PDO($dsn, $config['db_user'], $config['db_pass'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+    }
+    return $pdo;
+}
+
+function e(?string $value): string
+{
+    return htmlspecialchars($value ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">';
+}
+
+function require_post(): void
+{
+    $sent = $_POST['csrf'] ?? '';
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($sent) || !hash_equals(csrf_token(), $sent)) {
+        http_response_code(403);
+        exit('Requête refusée. Rechargez la page et réessayez.');
+    }
+}
+
+function redirect(string $path): never
+{
+    header('Location: ' . $path);
+    exit;
+}
+
+function current_user(): ?array
+{
+    if (empty($_SESSION['user_id'])) {
+        return null;
+    }
+    $stmt = db()->prepare('SELECT id, email, name, role FROM users WHERE id = ? AND is_active = 1 AND password_hash IS NOT NULL');
+    $stmt->execute([$_SESSION['user_id']]);
+    $user = $stmt->fetch();
+    if (!$user) {
+        $_SESSION = [];
+        return null;
+    }
+    return $user;
+}
+
+function require_login(?string $role = null): array
+{
+    $user = current_user();
+    if (!$user) {
+        redirect('login.php');
+    }
+    if ($role !== null && $user['role'] !== $role) {
+        http_response_code(403);
+        exit('Accès refusé.');
+    }
+    return $user;
+}
+
+function client_ip(): string
+{
+    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
+}
+
+function password_error(string $password): ?string
+{
+    if (strlen($password) < 12) {
+        return 'Le mot de passe doit contenir au moins 12 caractères.';
+    }
+    if (strlen($password) > 200) {
+        return 'Le mot de passe est trop long.';
+    }
+    return null;
+}
+
+function page_header(string $title, ?array $user = null): void
+{
+    echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="robots" content="noindex, nofollow">'
+        . '<title>' . e($title) . ' — Espace client</title>'
+        . '<link rel="stylesheet" href="espace.css"></head><body>'
+        . '<header class="bar"><a class="brand" href="../index.html">Lisbeth Ducteil</a>';
+    if ($user) {
+        echo '<form method="post" action="logout.php">' . csrf_field()
+            . '<span class="who">' . e($user['name']) . '</span>'
+            . '<button class="btn ghost" type="submit">Se déconnecter</button></form>';
+    }
+    echo '</header><main class="wrap">';
+}
+
+function page_footer(): void
+{
+    echo '</main></body></html>';
+}
