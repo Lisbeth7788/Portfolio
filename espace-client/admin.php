@@ -184,15 +184,9 @@ if ($tab === 'client') {
     if (!$client) {
         $tab = 'clients';
     } else {
-        ensure_activity_table();
-        $stmt = $pdo->prepare('SELECT kind, detail, ip, user_agent, created_at FROM user_activity WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 200');
-        $stmt->execute([$itemId]);
-        $activity = $stmt->fetchAll();
         $stmt = $pdo->prepare("SELECT COUNT(*) AS total, SUM(sender = 'client') AS sent, MAX(created_at) AS last_at FROM messages WHERE user_id = ?");
         $stmt->execute([$itemId]);
         $msgStats = $stmt->fetch();
-        $logins = array_values(array_filter($activity, static fn ($a) => $a['kind'] === 'connexion'));
-        $fails = count(array_filter($activity, static fn ($a) => $a['kind'] === 'echec'));
         $interests = [];
         foreach ($projects as $p) {
             if ((int) $p['user_id'] !== (int) $itemId) {
@@ -419,8 +413,6 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 <div class="card"><dl class="facts">
   <dt>Compte</dt><dd><?= !$client['activated'] ? 'Invitation non activée' : ($client['is_active'] ? 'Actif' : 'Désactivé') ?></dd>
   <dt>Inscrit le</dt><dd><?= e((string) $client['created_at']) ?></dd>
-  <dt>Dernière connexion</dt><dd><?= $logins ? e($logins[0]['created_at'] . ' — ' . device_label($logins[0]['user_agent'])) : 'Aucune enregistrée' ?></dd>
-  <dt>Connexions</dt><dd><?= count($logins) ?> (échecs : <?= (int) $fails ?>)</dd>
   <dt>Messages</dt><dd><?= (int) ($msgStats['sent'] ?? 0) ?> envoyé(s) par le client<?= !empty($msgStats['last_at']) ? ', dernier le ' . e((string) $msgStats['last_at']) : '' ?></dd>
   <dt>Projets</dt><dd><?= count(array_filter($projects, static fn ($p) => (int) $p['user_id'] === (int) $client['id'])) ?></dd>
 </dl></div>
@@ -442,22 +434,6 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
   </div>
   <?php endforeach; ?>
 </div>
-<?php endif; ?>
-<h2>Historique d’activité</h2>
-<?php if (!$activity): ?><p class="small">Aucune activité enregistrée.</p><?php else: ?>
-<?php $pg = paginate($activity, 'page', 15); ?>
-<div class="card"><table>
-  <tr><th>Date</th><th>Action</th><th>Appareil</th><th>Adresse IP</th></tr>
-  <?php foreach ($pg['items'] as $a): ?>
-  <tr>
-    <td class="small"><?= e((string) $a['created_at']) ?></td>
-    <td><?= e((ACTIVITY_KINDS[$a['kind']] ?? $a['kind']) . ($a['detail'] !== '' ? ' : ' . $a['detail'] : '')) ?></td>
-    <td class="small"><?= e(device_label($a['user_agent'])) ?></td>
-    <td class="small"><?= e($a['ip']) ?></td>
-  </tr>
-  <?php endforeach; ?>
-</table></div>
-<?= pager($pg, 'admin.php?tab=client&id=' . (int) $client['id'] . '&') ?>
 <?php endif; ?>
 <p><a class="btn" href="messages.php?client=<?= (int) $client['id'] ?>">Voir les conversations</a></p>
 <?php if ($client['role'] === 'client'): ?>
