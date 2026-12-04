@@ -106,10 +106,6 @@ function require_login(?string $role = null): array
 {
     $user = current_user();
     if (!$user) {
-        $page = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
-        if ($page === 'messages.php') {
-            $_SESSION['after_login'] = $page;
-        }
         redirect('login.php');
     }
     if ($role !== null && $user['role'] !== $role) {
