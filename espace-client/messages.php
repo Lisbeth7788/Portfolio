@@ -182,16 +182,16 @@ $myReviews = $myReviews->fetchAll();
   <?php if ($error && ($_POST['action'] ?? '') === 'review'): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
   <form method="post" class="stack wide">
     <?= csrf_field() ?><input type="hidden" name="action" value="review">
-    <label>Note
-      <select name="rating" required>
-        <option value="">Choisir une note</option>
-        <option value="5">★★★★★ — Excellent</option>
-        <option value="4">★★★★☆ — Très bien</option>
-        <option value="3">★★★☆☆ — Bien</option>
-        <option value="2">★★☆☆☆ — Moyen</option>
-        <option value="1">★☆☆☆☆ — Décevant</option>
-      </select></label>
-    <label>Votre avis<textarea name="body" rows="4" maxlength="1000" required></textarea></label>
+    <fieldset class="rating-field">
+      <legend>Votre note (obligatoire)</legend>
+      <div class="rating-stars">
+        <?php for ($rating = 5; $rating >= 1; $rating--): ?>
+          <input type="radio" id="rating-<?= $rating ?>" name="rating" value="<?= $rating ?>" required<?= (int) ($_POST['rating'] ?? 0) === $rating && ($_POST['action'] ?? '') === 'review' ? ' checked' : '' ?>>
+          <label for="rating-<?= $rating ?>" aria-label="<?= $rating ?> étoile<?= $rating > 1 ? 's' : '' ?> sur 5">★</label>
+        <?php endfor; ?>
+      </div>
+    </fieldset>
+    <label>Votre avis<textarea name="body" rows="4" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
     <button class="btn" type="submit">Envoyer mon avis</button>
   </form>
   <?php foreach ($myReviews as $v): ?>

@@ -129,6 +129,7 @@ if (reviewsList) {
         card.className = 'review-card';
         const stars = document.createElement('div');
         stars.className = 'review-stars';
+        stars.setAttribute('role', 'img');
         stars.setAttribute('aria-label', `Note ${review.rating} sur 5`);
         stars.textContent = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
         const quote = document.createElement('blockquote');

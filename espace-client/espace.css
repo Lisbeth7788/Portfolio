@@ -179,6 +179,17 @@ body.is-admin { background:#eef0f6; }
 .wrap .panel h2 { margin:0 0 .8rem; font-size:1.1rem; }
 .wrap .empty-box { margin:0; padding:1.5rem 1rem; border:2px dashed var(--line); border-radius:12px; text-align:center; color:var(--muted); }
 .wrap .panel .stars { color:#d98e00; }
+.rating-field { margin:0; padding:0; border:0; text-align:left; }
+.rating-field legend { font-size:.92rem; font-weight:600; }
+.rating-stars { display:flex; flex-direction:row-reverse; justify-content:flex-end; width:fit-content; }
+.rating-stars input { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.rating-stars label { display:grid; width:2.9rem; height:2.9rem; color:#aaa59b; font-size:2rem; line-height:1; cursor:pointer; place-items:center; }
+.rating-stars input:checked ~ label { color:#a76e00; }
+.rating-stars input:focus-visible + label { outline:3px solid var(--lime); outline-offset:2px; border-radius:6px; }
+@media (hover:hover) {
+  .rating-stars:hover label { color:#aaa59b; }
+  .rating-stars label:hover, .rating-stars label:hover ~ label { color:#a76e00; }
+}
 
 .wrap .review { text-align:left; display:grid; gap:.4rem; margin:.6rem 0 0; }
 .wrap .review p { margin:0; }
