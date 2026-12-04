@@ -37,12 +37,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int) $row['id'];
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            log_activity((int) $row['id'], 'connexion');
             if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
                 $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $row['id']]);
             }
             redirect('index.php');
         }
         $pdo->prepare('INSERT INTO login_attempts (email, ip) VALUES (?, ?)')->execute([substr($email, 0, 190), $ip]);
+        if ($row && $row['role'] === $loginRole) {
+            log_activity((int) $row['id'], 'echec');
+        }
         $error = 'Identifiants incorrects.';
     }
 }

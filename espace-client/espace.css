@@ -130,3 +130,11 @@ table.projects th, table.projects td { vertical-align:middle; }
 .wrap .stats .stat { text-align:center; }
 .wrap .card table { overflow-wrap:anywhere; }
 .pager { display:flex; justify-content:center; align-items:center; gap:1.25rem; margin:1rem 0; font-weight:700; font-size:.92rem; }
+dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:.2rem .9rem; margin:.4rem 0; font-size:.88rem; text-align:left; }
+dl.facts dt { color:var(--muted); font-weight:700; }
+dl.facts dd { margin:0; overflow-wrap:anywhere; }
+fieldset { margin:0; padding:.8rem 1rem; border:1px solid var(--line); border-radius:12px; text-align:left; }
+legend { padding:0 .4rem; font-weight:700; font-size:.92rem; }
+label.check { display:flex; align-items:center; gap:.5rem; margin:.25rem 0; font-weight:500; }
+label.check input { width:auto; }
+.wrap form.stack h2 { margin:1rem 0 0; font-size:1.05rem; }

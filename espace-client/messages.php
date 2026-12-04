@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('INSERT INTO messages (user_id, sender, body, rating) VALUES (?, ?, ?, ?)')
             ->execute([$clientId, $isAdmin ? 'admin' : 'client', $body, (!$isAdmin && $rating >= 1 && $rating <= 5) ? $rating : null]);
         if (!$isAdmin) {
+            log_activity((int) $user['id'], 'message');
             notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ") vous a écrit :\n\n" . mb_substr($body, 0, 500));
         }
         redirect('messages.php' . ($isAdmin ? '?client=' . $clientId : '') . '#bas');

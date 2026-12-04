@@ -6,20 +6,6 @@ $admin = require_login('admin');
 $pdo = db();
 ensure_crm_columns();
 
-if (($_GET['export'] ?? '') === 'projets') {
-    header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="projets-' . date('Y-m-d') . '.csv"');
-    $out = fopen('php://output', 'w');
-    fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Projet', 'Client', 'E-mail', 'Statut', 'Prix', 'Délai', 'Date'], ';');
-    $safe = static fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
-    foreach ($pdo->query('SELECT p.title, p.status, p.price, p.delay_label, p.created_at, u.name, u.email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC') as $r) {
-        fputcsv($out, [$safe($r['title']), $safe((string) $r['name']), $safe((string) $r['email']), PROJECT_STATUSES[$r['status']] ?? $r['status'],
-            $r['price'] ?? '', $safe($r['delay_label']), substr((string) $r['created_at'], 0, 10)], ';');
-    }
-    exit;
-}
-
 $message = '';
 $error = '';
 
@@ -34,21 +20,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $delay = trim((string) ($_POST['delay_label'] ?? ''));
         $status = (string) ($_POST['status'] ?? 'demande');
         $userId = (int) ($_POST['user_id'] ?? 0);
+        $service = (string) ($_POST['service'] ?? '');
+        $budget = (string) ($_POST['budget'] ?? '');
+        $wanted = (string) ($_POST['wanted_delay'] ?? '');
+        $options = posted_options();
+        $note = mb_substr(trim((string) ($_POST['admin_note'] ?? '')), 0, 3000);
         $priceRaw = str_replace([' ', ','], ['', '.'], trim((string) ($_POST['price'] ?? '')));
         $price = $priceRaw === '' ? null : $priceRaw;
-        if ($title === '' || mb_strlen($title) > 150 || mb_strlen($delay) > 80 || !isset(PROJECT_STATUSES[$status])) {
+        if ($title === '' || mb_strlen($title) > 150 || mb_strlen($delay) > 80 || !isset(PROJECT_STATUSES[$status])
+            || ($service !== '' && !isset(SERVICES[$service])) || !isset(BUDGETS[$budget]) || !isset(WANTED_DELAYS[$wanted])) {
             $error = 'Titre obligatoire (150 caractères max.), délai limité à 80 caractères.';
         } elseif ($price !== null && (!is_numeric($price) || (float) $price < 0 || (float) $price > 9999999)) {
             $error = 'Prix invalide.';
         } else {
             $uid = $userId > 0 ? $userId : null;
             if ($id > 0) {
-                $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, status = ? WHERE id = ?')
-                    ->execute([$uid, $title, $description, $price, $delay, $status, $id]);
+                $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ? WHERE id = ?')
+                    ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note, $id]);
                 $message = 'Projet enregistré.';
             } else {
-                $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, status) VALUES (?, ?, ?, ?, ?, ?)')
-                    ->execute([$uid, $title, $description, $price, $delay, $status]);
+                $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                    ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note]);
                 $message = 'Projet ajouté.';
             }
         }
@@ -125,6 +117,31 @@ if ($tab === 'client') {
     $client = $stmt->fetch() ?: null;
     if (!$client) {
         $tab = 'clients';
+    } else {
+        ensure_activity_table();
+        $stmt = $pdo->prepare('SELECT kind, detail, ip, user_agent, created_at FROM user_activity WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 200');
+        $stmt->execute([$itemId]);
+        $activity = $stmt->fetchAll();
+        $stmt = $pdo->prepare("SELECT COUNT(*) AS total, SUM(sender = 'client') AS sent, MAX(created_at) AS last_at FROM messages WHERE user_id = ?");
+        $stmt->execute([$itemId]);
+        $msgStats = $stmt->fetch();
+        $logins = array_values(array_filter($activity, static fn ($a) => $a['kind'] === 'connexion'));
+        $fails = count(array_filter($activity, static fn ($a) => $a['kind'] === 'echec'));
+        $interests = [];
+        foreach ($projects as $p) {
+            if ((int) $p['user_id'] !== (int) $itemId) {
+                continue;
+            }
+            if (isset(SERVICES[$p['service']])) {
+                $interests[SERVICES[$p['service']]] = ($interests[SERVICES[$p['service']]] ?? 0) + 1;
+            }
+            foreach (explode(',', (string) $p['options']) as $k) {
+                if (isset(PROJECT_OPTIONS[$k])) {
+                    $interests[PROJECT_OPTIONS[$k]] = ($interests[PROJECT_OPTIONS[$k]] ?? 0) + 1;
+                }
+            }
+        }
+        arsort($interests);
     }
 }
 
@@ -132,6 +149,21 @@ $filter = (string) ($_GET['status'] ?? '');
 $shown = array_values(array_filter($projects, static fn ($p) => $filter === '' || $p['status'] === $filter));
 
 $self = 'admin.php' . ($tab === 'accueil' ? '' : '?tab=' . $tab . ($itemId > 0 && in_array($tab, ['projet', 'client'], true) ? '&id=' . $itemId : ''));
+
+function request_summary(array $p): string
+{
+    $rows = [
+        'Type' => SERVICES[$p['service']] ?? '—',
+        'Options' => option_labels((string) $p['options']),
+        'Budget' => BUDGETS[$p['budget']] ?? '—',
+        'Délai souhaité' => WANTED_DELAYS[$p['wanted_delay']] ?? '—',
+    ];
+    $html = '<dl class="facts">';
+    foreach ($rows as $k => $v) {
+        $html .= '<dt>' . e($k) . '</dt><dd>' . e($v === '' ? '—' : $v) . '</dd>';
+    }
+    return $html . '</dl>';
+}
 
 function pill(string $s): string
 {
@@ -184,6 +216,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <div class="card client">
     <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></h3>
     <p class="small"><?= e($p['client_name'] ?? 'Client non renseigné') ?> · <?= e(substr((string) $p['created_at'], 0, 10)) ?></p>
+    <?= request_summary($p) ?>
     <?php if ($p['description']): ?><p><?= e(mb_substr($p['description'], 0, 160)) ?></p><?php endif; ?>
     <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
     <?= status_buttons($p, $self . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '')) ?>
@@ -202,17 +235,17 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
     <?php foreach (PROJECT_STATUSES as $key => $label): ?><option value="<?= e($key) ?>"<?= $filter === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
   </select>
   <button class="btn" type="submit">Filtrer</button>
-  <a class="btn ghost-dark" href="admin.php?export=projets">Exporter (CSV)</a>
   <a class="btn" href="admin.php?tab=projet">Ajouter un projet</a>
 </form>
 <?php if (!$shown): ?><p class="small">Aucun projet.</p><?php else: ?>
 <?php $pg = paginate($shown, 'page'); ?>
 <div class="card"><table class="projects">
-  <tr><th>Projet</th><th>Client</th><th>Statut</th><th>Prix</th><th>Délai</th></tr>
+  <tr><th>Projet</th><th>Client</th><th>Type</th><th>Statut</th><th>Prix</th><th>Délai</th></tr>
   <?php foreach ($pg['items'] as $p): ?>
   <tr>
     <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td>
     <td><?= e($p['client_name'] ?? '—') ?></td>
+    <td><?= e(SERVICES[$p['service']] ?? '—') ?></td>
     <td><?= pill($p['status']) ?></td>
     <td><?= e(money($p['price'])) ?></td>
     <td><?= e($p['delay_label'] ?: '—') ?></td>
@@ -234,14 +267,34 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
       <?php foreach ($clients as $c): ?><option value="<?= (int) $c['id'] ?>"<?= (int) ($project['user_id'] ?? 0) === (int) $c['id'] ? ' selected' : '' ?>><?= e($c['name']) ?> (<?= e($c['email']) ?>)</option><?php endforeach; ?>
     </select>
   </label>
-  <label>Demande / description<textarea name="description" rows="5" maxlength="3000"><?= e($project['description'] ?? '') ?></textarea></label>
-  <label>Prix (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($project['price'] ?? '') ?>" placeholder="ex. 1200"></label>
-  <label>Délai<input name="delay_label" maxlength="80" value="<?= e($project['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
+  <h2>Ce que le client demande</h2>
+  <label>Type de projet
+    <select name="service"><option value="">Non précisé</option>
+      <?php foreach (SERVICES as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['service'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <fieldset>
+    <legend>Options</legend>
+    <?php $picked = explode(',', (string) ($project['options'] ?? '')); foreach (PROJECT_OPTIONS as $key => $label): ?>
+    <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"<?= in_array($key, $picked, true) ? ' checked' : '' ?>> <?= e($label) ?></label>
+    <?php endforeach; ?>
+  </fieldset>
+  <label>Budget envisagé
+    <select name="budget"><?php foreach (BUDGETS as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['budget'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+  </label>
+  <label>Délai souhaité
+    <select name="wanted_delay"><?php foreach (WANTED_DELAYS as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['wanted_delay'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+  </label>
+  <label>Précisions du client<textarea name="description" rows="5" maxlength="3000"><?= e($project['description'] ?? '') ?></textarea></label>
+  <h2>Votre proposition</h2>
+  <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($project['price'] ?? '') ?>" placeholder="ex. 1200"></label>
+  <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($project['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
   <label>Statut
     <select name="status">
       <?php foreach (PROJECT_STATUSES as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['status'] ?? 'demande') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
     </select>
   </label>
+  <label>Note interne (invisible pour le client)<textarea name="admin_note" rows="3" maxlength="3000"><?= e($project['admin_note'] ?? '') ?></textarea></label>
   <button class="btn" name="action" value="save_project">Enregistrer</button>
 </form>
 <?php if ($project): ?><div class="actions"><?= confirm_delete('delete_project', (int) $project['id'], 'admin.php?tab=projets', 'Supprimer ce projet') ?></div><?php endif; ?>
@@ -264,15 +317,49 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <?php elseif ($tab === 'client'): ?>
 <p class="small"><a href="admin.php?tab=clients">← Retour aux clients</a></p>
 <h1><?= e($client['name']) ?></h1>
-<p class="lead"><?= e($client['email']) ?> · inscrit le <?= e(substr((string) $client['created_at'], 0, 10)) ?></p>
+<p class="lead"><?= e($client['email']) ?></p>
+<h2>Informations</h2>
+<div class="card"><dl class="facts">
+  <dt>Compte</dt><dd><?= !$client['activated'] ? 'Invitation non activée' : ($client['is_active'] ? 'Actif' : 'Désactivé') ?></dd>
+  <dt>Inscrit le</dt><dd><?= e((string) $client['created_at']) ?></dd>
+  <dt>Dernière connexion</dt><dd><?= $logins ? e($logins[0]['created_at'] . ' — ' . device_label($logins[0]['user_agent'])) : 'Aucune enregistrée' ?></dd>
+  <dt>Connexions</dt><dd><?= count($logins) ?> (échecs : <?= (int) $fails ?>)</dd>
+  <dt>Messages</dt><dd><?= (int) ($msgStats['sent'] ?? 0) ?> envoyé(s) par le client<?= !empty($msgStats['last_at']) ? ', dernier le ' . e((string) $msgStats['last_at']) : '' ?></dd>
+  <dt>Projets</dt><dd><?= count(array_filter($projects, static fn ($p) => (int) $p['user_id'] === (int) $client['id'])) ?></dd>
+</dl></div>
+<h2>Produits et options qui l’intéressent</h2>
+<?php if (!$interests): ?><p class="small">Aucune demande pour le moment.</p><?php else: ?>
+<p><?php foreach ($interests as $label => $n): ?><span class="pill st-accepte"><?= e($label) ?><?= $n > 1 ? ' ×' . (int) $n : '' ?></span> <?php endforeach; ?></p>
+<?php endif; ?>
 <h2>Projets</h2>
 <?php $mine = array_filter($projects, static fn ($p) => (int) $p['user_id'] === (int) $client['id']); ?>
 <?php if (!$mine): ?><p class="small">Aucun projet.</p><?php else: ?>
-<div class="card"><table class="projects">
+<div class="cards">
   <?php foreach ($mine as $p): ?>
-  <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td><td><?= pill($p['status']) ?></td><td><?= e(money($p['price'])) ?></td><td><?= e($p['delay_label'] ?: '—') ?></td></tr>
+  <div class="card client">
+    <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></h3>
+    <p><?= pill($p['status']) ?></p>
+    <?= request_summary($p) ?>
+    <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
+  </div>
+  <?php endforeach; ?>
+</div>
+<?php endif; ?>
+<h2>Historique d’activité</h2>
+<?php if (!$activity): ?><p class="small">Aucune activité enregistrée.</p><?php else: ?>
+<?php $pg = paginate($activity, 'page', 15); ?>
+<div class="card"><table>
+  <tr><th>Date</th><th>Action</th><th>Appareil</th><th>Adresse IP</th></tr>
+  <?php foreach ($pg['items'] as $a): ?>
+  <tr>
+    <td class="small"><?= e((string) $a['created_at']) ?></td>
+    <td><?= e((ACTIVITY_KINDS[$a['kind']] ?? $a['kind']) . ($a['detail'] !== '' ? ' : ' . $a['detail'] : '')) ?></td>
+    <td class="small"><?= e(device_label($a['user_agent'])) ?></td>
+    <td class="small"><?= e($a['ip']) ?></td>
+  </tr>
   <?php endforeach; ?>
 </table></div>
+<?= pager($pg, 'admin.php?tab=client&id=' . (int) $client['id'] . '&') ?>
 <?php endif; ?>
 <form class="card stack" method="post" action="<?= e($self) ?>">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $client['id'] ?>">

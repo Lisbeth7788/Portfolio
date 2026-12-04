@@ -12,18 +12,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user['role'] === 'client') {
     require_post();
     $title = trim((string) ($_POST['title'] ?? ''));
     $description = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
+    $service = (string) ($_POST['service'] ?? '');
+    $budget = (string) ($_POST['budget'] ?? '');
+    $wantedDelay = (string) ($_POST['wanted_delay'] ?? '');
+    $options = posted_options();
     $open = $pdo->prepare("SELECT COUNT(*) FROM projects WHERE user_id = ? AND status = 'demande'");
     $open->execute([$user['id']]);
-    if ($title === '' || mb_strlen($title) > 150) {
-        $error = 'Indiquez un titre (150 caractères maximum).';
+    if (!isset(SERVICES[$service]) || !isset(BUDGETS[$budget]) || !isset(WANTED_DELAYS[$wantedDelay])) {
+        $error = 'Choisissez le type de projet.';
     } elseif ((int) $open->fetchColumn() >= 5) {
         $error = 'Vous avez déjà plusieurs demandes en attente de traitement.';
     } elseif ((int) $pdo->query("SELECT COUNT(*) FROM projects WHERE status = 'demande'")->fetchColumn() >= MAX_PENDING_REQUESTS) {
         $error = 'Les demandes sont momentanément suspendues. Merci de réessayer plus tard.';
     } else {
-        $pdo->prepare("INSERT INTO projects (user_id, title, description, status) VALUES (?, ?, ?, 'demande')")
-            ->execute([$user['id'], $title, $description]);
-        notify_admin('Nouvelle demande de projet', $user['name'] . ' (' . $user['email'] . ") :\n" . $title . "\n\n" . mb_substr($description, 0, 500));
+        $title = $title !== '' ? mb_substr($title, 0, 150) : SERVICES[$service];
+        $pdo->prepare("INSERT INTO projects (user_id, title, description, service, options, budget, wanted_delay, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'demande')")
+            ->execute([$user['id'], $title, $description, $service, $options, $budget, $wantedDelay]);
+        log_activity((int) $user['id'], 'demande', $title);
+        notify_admin('Nouvelle demande de projet', $user['name'] . ' (' . $user['email'] . ") :\n" . SERVICES[$service] . ' — ' . $title
+            . "\nOptions : " . option_labels($options) . "\nBudget : " . BUDGETS[$budget] . "\nDélai souhaité : " . WANTED_DELAYS[$wantedDelay]
+            . "\n\n" . mb_substr($description, 0, 500));
         $sent = true;
     }
 }
@@ -53,8 +61,26 @@ page_header('Mon espace', $user);
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 <form class="card stack" method="post">
   <?= csrf_field() ?>
-  <label>Intitulé du projet<input name="title" required maxlength="150" placeholder="ex. Site vitrine pour mon activité"></label>
-  <label>Description de votre besoin<textarea name="description" rows="5" maxlength="3000"></textarea></label>
+  <label>Type de projet
+    <select name="service" required>
+      <option value="">Choisir…</option>
+      <?php foreach (SERVICES as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <fieldset>
+    <legend>Options souhaitées</legend>
+    <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
+    <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"> <?= e($label) ?></label>
+    <?php endforeach; ?>
+  </fieldset>
+  <label>Budget envisagé
+    <select name="budget"><?php foreach (BUDGETS as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
+  </label>
+  <label>Délai souhaité
+    <select name="wanted_delay"><?php foreach (WANTED_DELAYS as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
+  </label>
+  <label>Nom du projet (facultatif)<input name="title" maxlength="150" placeholder="ex. Site de mon restaurant"></label>
+  <label>Précisions<textarea name="description" rows="5" maxlength="3000"></textarea></label>
   <button class="btn" type="submit">Envoyer la demande</button>
 </form>
 <?php endif; ?>

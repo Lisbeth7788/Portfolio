@@ -173,6 +173,43 @@ const PROJECT_STATUSES = [
     'refuse' => 'Refusé',
 ];
 
+const SERVICES = [
+    'page-unique' => 'Page unique',
+    'vitrine' => 'Site vitrine',
+    'boutique' => 'Boutique en ligne',
+    'refonte' => 'Refonte d’un site existant',
+    'outil' => 'Outil métier / application',
+    'visibilite' => 'Visibilité et performance (SEO)',
+    'suivi' => 'Sécurité, mise en ligne et suivi',
+];
+
+const PROJECT_OPTIONS = [
+    'seo' => 'Référencement (SEO)',
+    'multilingue' => 'Site multilingue',
+    'reservation' => 'Réservation / prise de rendez-vous',
+    'paiement' => 'Paiement en ligne',
+    'contenus' => 'Rédaction des contenus',
+    'identite' => 'Logo / identité visuelle',
+    'maintenance' => 'Maintenance et suivi',
+    'formation' => 'Formation à la gestion du site',
+];
+
+const BUDGETS = [
+    '' => 'Je ne sais pas encore',
+    'moins-500' => 'Moins de 500 €',
+    '500-1500' => '500 à 1 500 €',
+    '1500-3000' => '1 500 à 3 000 €',
+    'plus-3000' => 'Plus de 3 000 €',
+];
+
+const WANTED_DELAYS = [
+    '' => 'Sans contrainte',
+    'urgent' => 'Urgent (moins de 2 semaines)',
+    '1-mois' => 'Environ 1 mois',
+    '2-3-mois' => '2 à 3 mois',
+    'flexible' => 'Flexible',
+];
+
 function ensure_crm_columns(): void
 {
     if (!db()->query("SHOW COLUMNS FROM users LIKE 'admin_notes'")->fetchAll()) {
@@ -190,6 +227,10 @@ function ensure_crm_columns(): void
         INDEX idx_projects_user (user_id),
         INDEX idx_projects_status (status)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    if (!db()->query("SHOW COLUMNS FROM projects LIKE 'service'")->fetchAll()) {
+        db()->exec("ALTER TABLE projects ADD COLUMN service VARCHAR(30) NOT NULL DEFAULT '', ADD COLUMN options VARCHAR(255) NOT NULL DEFAULT '',
+            ADD COLUMN budget VARCHAR(20) NOT NULL DEFAULT '', ADD COLUMN wanted_delay VARCHAR(20) NOT NULL DEFAULT '', ADD COLUMN admin_note TEXT NULL");
+    }
 }
 
 const MAX_PENDING_REQUESTS = 1000;
@@ -215,6 +256,78 @@ function pager(array $pg, string $base): string
         $html .= '<a href="' . e($base . 'page=' . ($pg['page'] + 1)) . '">Suivant →</a>';
     }
     return $html . '</nav>';
+}
+
+const ACTIVITY_KINDS = [
+    'inscription' => 'Création du compte',
+    'connexion' => 'Connexion',
+    'echec' => 'Tentative de connexion échouée',
+    'demande' => 'Demande de projet',
+    'message' => 'Message envoyé',
+];
+
+function ensure_activity_table(): void
+{
+    db()->exec('CREATE TABLE IF NOT EXISTS user_activity (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        kind VARCHAR(20) NOT NULL,
+        detail VARCHAR(190) NOT NULL DEFAULT \'\',
+        ip VARCHAR(45) NOT NULL DEFAULT \'\',
+        user_agent VARCHAR(200) NOT NULL DEFAULT \'\',
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_activity_user (user_id, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
+// L'historique ne doit jamais bloquer l'action de l'utilisateur.
+function log_activity(int $userId, string $kind, string $detail = ''): void
+{
+    try {
+        ensure_activity_table();
+        db()->prepare('INSERT INTO user_activity (user_id, kind, detail, ip, user_agent) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$userId, $kind, mb_substr($detail, 0, 190), client_ip(), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200)]);
+        if ($kind === 'connexion') {
+            db()->exec('DELETE FROM user_activity WHERE created_at < (NOW() - INTERVAL 12 MONTH)');
+        }
+    } catch (Throwable $e) {
+    }
+}
+
+function device_label(string $ua): string
+{
+    $browser = 'Navigateur inconnu';
+    foreach (['Edg' => 'Edge', 'OPR' => 'Opera', 'Firefox' => 'Firefox', 'Chrome' => 'Chrome', 'Safari' => 'Safari'] as $needle => $name) {
+        if (stripos($ua, $needle) !== false) {
+            $browser = $name;
+            break;
+        }
+    }
+    $os = 'système inconnu';
+    foreach (['Windows' => 'Windows', 'Android' => 'Android', 'iPhone' => 'iPhone', 'iPad' => 'iPad', 'Mac OS' => 'macOS', 'Linux' => 'Linux'] as $needle => $name) {
+        if (stripos($ua, $needle) !== false) {
+            $os = $name;
+            break;
+        }
+    }
+    return $browser . ' / ' . $os;
+}
+
+function option_labels(string $csv): string
+{
+    $out = [];
+    foreach (explode(',', $csv) as $k) {
+        if (isset(PROJECT_OPTIONS[$k])) {
+            $out[] = PROJECT_OPTIONS[$k];
+        }
+    }
+    return $out ? implode(', ', $out) : '—';
+}
+
+function posted_options(): string
+{
+    $picked = array_filter((array) ($_POST['options'] ?? []), static fn ($k) => is_string($k) && isset(PROJECT_OPTIONS[$k]));
+    return implode(',', array_unique($picked));
 }
 
 function money(?string $v): string

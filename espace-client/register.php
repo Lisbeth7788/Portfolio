@@ -43,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int) $pdo->lastInsertId();
             $pdo->prepare("INSERT INTO login_attempts (email, ip) VALUES ('@inscription', ?)")->execute([$ip]);
             notify_admin('Nouveau compte client', "Nouveau compte créé : $name ($email).");
+            log_activity($id, 'inscription');
             session_regenerate_id(true);
             $_SESSION['user_id'] = $id;
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
