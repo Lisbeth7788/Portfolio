@@ -460,18 +460,18 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
         . '<nav class="site-nav" aria-label="Navigation du site">'
         . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
-        . '<a href="' . ($user && $user['role'] === 'client' ? 'tarifs.php' : '../index.html#tarifs') . '"' . (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'tarifs.php' ? ' aria-current="page" class="active"' : '') . '>Tarifs</a>'
+        . '<a href="../index.html#tarifs">Tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>'
         . '<a href="' . ($user ? 'index.php' : 'login.php') . '"' . ($user ? '' : ' aria-current="page" class="active"') . '>' . ($user ? 'Mon espace' : 'Connexion') . '</a>'
         . '</nav></div></header>';
     if ($user) {
         $unread = unread_count($user);
         $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
-        echo '<div class="space-bar"><nav class="nav" aria-label="Mon espace">';
+        echo '<div class="space-bar"><nav class="nav" aria-label="Mon espace client"><span class="space-tag">Espace client</span>';
         if ($user['role'] === 'admin') {
             echo '<a href="admin.php">Administration</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
-            echo '<a href="dashboard.php">Mes projets</a><a href="tarifs.php">Tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
+            echo '<a href="dashboard.php">Mes projets</a><a href="tarifs.php">Composer ma commande</a><a href="messages.php">Messages' . $badge . '</a>'
                 . '';
         }
         echo '</nav><form method="post" action="logout.php">' . csrf_field()
