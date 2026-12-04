@@ -352,12 +352,39 @@ function unread_count(array $user): int
 
 function page_header(string $title, ?array $user = null): void
 {
+    $isAdmin = $user && $user['role'] === 'admin';
+    $GLOBALS['__admin_footer'] = $isAdmin;
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow">'
-        . '<title>' . e($title) . ' — Espace client</title>'
-        . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg"><link rel="stylesheet" href="espace.css"></head><body>'
-        . '<header class="site-banner"><div class="topbar">'
+        . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
+        . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg"><link rel="stylesheet" href="espace.css"></head><body'
+        . ($isAdmin ? ' class="is-admin"' : '') . '>';
+    if ($isAdmin) {
+        $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+        $tabNow = (string) ($_GET['tab'] ?? 'accueil');
+        $on = static fn (bool $c): string => $c ? ' class="on" aria-current="page"' : '';
+        $unread = unread_count($user);
+        try {
+            $new = (int) db()->query('SELECT COUNT(*) FROM projects WHERE admin_seen = 0')->fetchColumn();
+        } catch (Throwable $e) {
+            $new = 0;
+        }
+        $nb = static fn (int $n): string => $n > 0 ? ' <span class="badge">' . $n . '</span>' : '';
+        echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span>'
+            . '<span class="admin-brand">DUC DEV</span>'
+            . '<span class="admin-user">' . e($user['name']) . '</span>'
+            . '<a class="admin-site" href="../index.html">Voir le site public</a>'
+            . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Se déconnecter</button></form></div>'
+            . '<nav class="admin-nav" aria-label="Administration">'
+            . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
+            . '<a href="admin.php?tab=clients"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
+            . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'
+            . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Tarifs</a>'
+            . '</nav></header><main class="wrap">';
+        return;
+    }
+    echo '<header class="site-banner"><div class="topbar">'
         . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
         . '<nav class="site-nav" aria-label="Navigation du site">'
@@ -384,6 +411,10 @@ function page_header(string $title, ?array $user = null): void
 
 function page_footer(): void
 {
+    if (!empty($GLOBALS['__admin_footer'])) {
+        echo '</main></body></html>';
+        return;
+    }
     echo '</main><footer class="site-footer"><div class="footer-inner"><p>© ' . date('Y') . ' DUC DEV</p>'
         . '<nav class="footer-links" aria-label="Informations légales">'
         . '<a href="../mentions-legales.html">Mentions légales</a><a href="../cgv.html">Conditions générales</a>'

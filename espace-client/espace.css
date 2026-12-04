@@ -154,3 +154,23 @@ main.wrap { flex:1 0 auto; width:100%; box-sizing:border-box; }
 .wrap form.reply { max-width:none; margin-top:1rem; padding:1rem; background:#fff; border:1px solid var(--line); border-radius:16px; }
 .wrap .convos { display:grid; gap:.6rem; text-align:left; }
 .wrap .convos a.convo { margin:0; }
+
+/* Habillage administrateur distinct */
+body.is-admin { background:#eef0f6; }
+.admin-bar { position:sticky; top:0; z-index:20; background:#1d2145; color:#fff; border-bottom:4px solid #ffb020; }
+.admin-top { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; padding:.6rem max(3%,1rem); }
+.admin-tag { background:#ffb020; color:#1d2145; font-weight:800; text-transform:uppercase; letter-spacing:.08em; font-size:.78rem; padding:.25rem .7rem; border-radius:6px; }
+.admin-brand { font-weight:800; letter-spacing:.04em; }
+.admin-user { margin-left:auto; color:#c8cdf0; font-size:.92rem; }
+.admin-site { color:#c8cdf0; font-size:.9rem; }
+.admin-top form { margin:0; }
+.admin-nav { display:flex; flex-wrap:wrap; gap:.25rem; padding:0 max(3%,1rem) .5rem; }
+.admin-nav a { color:#fff; text-decoration:none; padding:.5rem 1rem; border-radius:8px; font-weight:600; font-size:.95rem; }
+.admin-nav a:hover, .admin-nav a:focus-visible { background:rgba(255,255,255,.12); outline:none; }
+.admin-nav a.on { background:#fff; color:#1d2145; }
+.is-admin .badge { background:#ffb020; color:#1d2145; }
+.is-admin .btn:not(.ghost):not(.ghost-dark) { background:#1d2145; }
+.is-admin .btn.ghost { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.5); }
+.is-admin .wrap .btn.ghost { color:#1d2145; border-color:#1d2145; }
+.is-admin .tabs a.on { background:#1d2145; }
+@media (max-width:640px) { .admin-user { margin-left:0; } .admin-nav a { padding:.65rem .9rem; } }

@@ -195,12 +195,6 @@ function confirm_delete(string $action, int $id, string $self, string $label = '
 page_header('Administration', $admin);
 $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="on" aria-current="page"' : '';
 ?>
-<nav class="tabs" aria-label="Sections de l’administration">
-  <a href="admin.php"<?= $on(['accueil']) ?>>Tableau de bord</a>
-  <a href="admin.php?tab=clients"<?= $on(['clients', 'client', 'projet']) ?>>Clients et projets<?= $newCount > 0 ? ' <span class="badge">' . (int) $newCount . '</span>' : '' ?></a>
-  <a href="admin.php?tab=tarifs"<?= $on(['tarifs']) ?>>Tarifs</a>
-  <a href="messages.php">Messages<?= $unread > 0 ? ' <span class="badge">' . (int) $unread . '</span>' : '' ?></a>
-</nav>
 <?php if ($message): ?><div class="alert ok" role="status"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 
