@@ -68,3 +68,17 @@ select { width:100%; padding:.75rem .85rem; border:1px solid #aab1a9; border-rad
 
 .wrap .auth label, .auth form.stack, .auth .alert, .auth input { text-align: center; }
 .auth .small { text-align: center; }
+
+.auth-tag { margin: 0 0 .6rem; color: var(--green, #216653); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.auth-admin { background: #111917; border-color: #111917; color: #fff; }
+.auth-admin h1, .auth-admin label, .auth-admin .small { color: #fff; }
+.auth-admin .auth-tag { color: #d8ff57; }
+.auth-admin a { color: #d8ff57; }
+.auth-admin input { background: #fff; color: #111917; }
+.auth-admin .btn { background: #d8ff57; color: #111917; }
+.site-footer { margin-top: 3rem; background: #111917; color: rgba(255,255,255,.7); }
+.footer-inner { display: flex; width: min(88%, 1240px); margin: auto; padding: 1.5rem 0; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: .75rem; }
+.footer-inner p { margin: 0; }
+.footer-links { display: flex; gap: 1.25rem; flex-wrap: wrap; justify-content: center; }
+.footer-inner a { color: #fff; font-weight: 700; text-decoration: none; }
+.footer-inner a:hover, .footer-links a:hover { text-decoration: underline; }

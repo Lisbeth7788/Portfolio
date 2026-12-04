@@ -62,6 +62,7 @@ page_header('Créer un compte');
   <label>Mot de passe (12 caractères minimum)<input type="password" name="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
   <label>Confirmer le mot de passe<input type="password" name="confirm" required minlength="12" maxlength="200" autocomplete="new-password"></label>
   <button class="btn" type="submit">Créer mon compte</button>
+  <p class="small">En créant un compte, vous acceptez les <a href="../cgv.html">conditions générales</a> et la <a href="../confidentialite.html">politique de confidentialité</a>.</p>
 </form>
 <p class="small">Déjà un compte ? <a href="login.php">Se connecter</a></p>
 </div>

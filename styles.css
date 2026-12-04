@@ -307,3 +307,15 @@ ul { margin: 0; }
 .process-intro { margin-bottom: 4rem; }
 @media (max-width: 1000px) { .process-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2.5rem; } }
 @media (max-width: 600px) { .process-steps { grid-template-columns: 1fr; } }
+
+/* Pages legales et pied de page */
+.footer-inner { flex-wrap: wrap; justify-content: center; text-align: center; }
+.footer-links { display: flex; gap: 1.25rem; flex-wrap: wrap; justify-content: center; }
+.footer-inner a:hover { text-decoration: underline; }
+.legal { width: min(86%, 820px); margin: 0 auto; padding: clamp(3rem, 7vw, 6rem) 0; }
+.legal h1 { margin-bottom: .5rem; text-align: center; font-size: clamp(2rem, 5vw, 3.2rem); }
+.legal-date { margin-bottom: 2.5rem; color: var(--muted); font-size: .8rem; text-align: center; }
+.legal h2 { margin: 2.2rem 0 .7rem; font-size: 1.3rem; text-align: left; }
+.legal p, .legal li { color: var(--ink); font-size: .95rem; line-height: 1.7; }
+.legal ul { padding-left: 1.2rem; }
+.legal a { color: var(--green-dark); text-decoration: underline; }

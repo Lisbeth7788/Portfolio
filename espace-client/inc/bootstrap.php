@@ -106,7 +106,7 @@ function require_login(?string $role = null): array
 {
     $user = current_user();
     if (!$user) {
-        redirect('login.php');
+        redirect($role === 'admin' ? 'admin-login.php' : 'login.php');
     }
     if ($role !== null && $user['role'] !== $role) {
         http_response_code(403);
@@ -172,7 +172,7 @@ function page_header(string $title, ?array $user = null): void
         . '<a href="../index.html">Accueil</a><a href="../index.html#projets">Projets</a>'
         . '<a href="../index.html#services">Services</a><a href="../index.html#tarifs">Tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../contact.html">Contact</a>'
-        . '<a href="login.php"' . ($user ? '' : ' aria-current="page" class="active"') . '>' . ($user ? 'Mon espace' : 'Connexion') . '</a>'
+        . '<a href="' . ($user ? 'index.php' : 'login.php') . '"' . ($user ? '' : ' aria-current="page" class="active"') . '>' . ($user ? 'Mon espace' : 'Connexion') . '</a>'
         . '</nav></div></header>';
     if ($user) {
         $unread = unread_count($user);
@@ -192,5 +192,8 @@ function page_header(string $title, ?array $user = null): void
 
 function page_footer(): void
 {
-    echo '</main></body></html>';
+    echo '</main><footer class="site-footer"><div class="footer-inner"><p>© ' . date('Y') . ' DUC DEV</p>'
+        . '<nav class="footer-links" aria-label="Informations légales">'
+        . '<a href="../mentions-legales.html">Mentions légales</a><a href="../cgv.html">Conditions générales</a>'
+        . '<a href="../confidentialite.html">Confidentialité</a></nav></div></footer></body></html>';
 }
