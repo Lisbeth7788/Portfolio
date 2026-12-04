@@ -11,6 +11,35 @@ if (!$project) {
     redirect('dashboard.php');
 }
 
+if (empty($GLOBALS['config']['stripe_secret'])) {
+    // Mode démonstration : aucune vraie banque, aucune donnée de carte envoyée ni enregistrée.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        require_post();
+        db()->prepare("UPDATE projects SET status = 'paye', stripe_session = 'demo', admin_seen = 0 WHERE id = ? AND user_id = ? AND status = 'apayer'")->execute([$project['id'], $user['id']]);
+        log_activity((int) $user['id'], 'demande', (string) $project['title']);
+        notify_admin('Paiement simulé reçu', $user['name'] . ' (' . $user['email'] . ') a payé en mode démonstration : ' . $project['title'] . ' — ' . money((string) $project['price']));
+        redirect('dashboard.php?paiement=demo');
+    }
+    page_header('Paiement', $user);
+    ?>
+<h1>Paiement</h1>
+<form class="card stack" method="post" action="pay.php?projet=<?= (int) $project['id'] ?>">
+  <?= csrf_field() ?>
+  <p class="small"><strong>Mode démonstration :</strong> aucun vrai paiement n’est effectué, vous pouvez saisir n’importe quoi.</p>
+  <p><?= e($project['title']) ?> — <strong><?= e(money((string) $project['price'])) ?></strong></p>
+  <label>Numéro de carte<input inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242"></label>
+  <label>Expiration<input autocomplete="off" placeholder="MM/AA"></label>
+  <label>Cryptogramme<input autocomplete="off" placeholder="123"></label>
+  <div class="row">
+    <button class="btn" type="submit">Payer <?= e(money((string) $project['price'])) ?></button>
+    <a class="btn ghost-dark" href="dashboard.php?projet=<?= (int) $project['id'] ?>">Annuler</a>
+  </div>
+</form>
+<?php
+    page_footer();
+    exit;
+}
+
 $session = stripe_request('POST', 'checkout/sessions', [
     'mode' => 'payment',
     'customer_email' => $user['email'],
