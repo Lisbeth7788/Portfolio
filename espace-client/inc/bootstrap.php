@@ -472,7 +472,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             echo '<a href="admin.php">Administration</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
             echo '<a href="dashboard.php">Mes projets</a><a href="tarifs.php">Tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
-                . (($user['real_role'] ?? '') === 'admin' ? '<a href="switch.php">Retour à l’administration</a>' : '');
+                . ((!empty($_SESSION['preview']) && ($user['real_role'] ?? '') === 'admin') ? '<a href="switch.php">Retour à l’administration</a>' : '');
         }
         echo '</nav><form method="post" action="logout.php">' . csrf_field()
             . '<span class="who">' . e($user['name']) . '</span>'

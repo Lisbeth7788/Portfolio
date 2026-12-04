@@ -4,13 +4,20 @@ require __DIR__ . '/inc/bootstrap.php';
 
 // Permet au compte administrateur de basculer entre le mode administrateur et le mode client (aperçu).
 $user = current_user();
-if (!$user || $user['real_role'] !== 'admin') {
+if (!$user || $user['real_role'] !== 'admin' || ($user['role'] === 'client' && empty($_SESSION['preview']))) {
     redirect('login.php');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post();
-    $_SESSION['mode'] = ($_POST['mode'] ?? '') === 'client' ? 'client' : 'admin';
+    $toClientMode = ($_POST['mode'] ?? '') === 'client';
+    if ($toClientMode && $user['role'] === 'admin') {
+        $_SESSION['mode'] = 'client';
+        $_SESSION['preview'] = 1;
+    } elseif (!$toClientMode && !empty($_SESSION['preview'])) {
+        $_SESSION['mode'] = 'admin';
+        unset($_SESSION['preview']);
+    }
     redirect('index.php');
 }
 
