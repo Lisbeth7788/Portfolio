@@ -44,7 +44,7 @@ if ($isAdmin && $clientId === 0) {
         FROM users u WHERE u.role = 'client' AND u.password_hash IS NOT NULL
         ORDER BY unread DESC, last_at DESC, u.name")->fetchAll();
     ?>
-    $reviews = $pdo->query("SELECT m.user_id, m.body, m.rating, m.created_at, u.name FROM messages m JOIN users u ON u.id = m.user_id WHERE m.rating IS NOT NULL ORDER BY m.created_at DESC LIMIT 50")->fetchAll();
+    <?php $reviews = $pdo->query("SELECT m.user_id, m.body, m.rating, m.created_at, u.name FROM messages m JOIN users u ON u.id = m.user_id WHERE m.rating IS NOT NULL ORDER BY m.created_at DESC LIMIT 50")->fetchAll();
     $totalUnread = array_sum(array_map(static fn ($r) => (int) $r['unread'], $rows));
     ?>
     <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Les échanges avec vos clients et les notes qu’ils vous laissent.</p></div></div>
