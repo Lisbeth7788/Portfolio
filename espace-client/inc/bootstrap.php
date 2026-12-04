@@ -576,7 +576,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             . '<a href="login.php" aria-current="page" class="active">Connexion</a>'
             . '</nav></div></header>';
     }
-    echo '<main class="wrap">' . back_link($user) . $spaceLinks;
+    echo '<main class="wrap">' . $spaceLinks;
 }
 
 function page_footer(): void
