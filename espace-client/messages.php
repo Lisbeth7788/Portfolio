@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $clientId = (int) ($_POST['client'] ?? 0);
     }
     $body = trim((string) ($_POST['body'] ?? ''));
-    $target = $pdo->prepare("SELECT id FROM users WHERE id = ? AND role = 'client'");
+    $target = $pdo->prepare("SELECT id FROM users WHERE id = ? AND (role = 'client' OR id = " . (int) $user['id'] . ')');
     $target->execute([$clientId]);
     if ($action === 'review') {
         // l'erreur de l'avis est déjà définie

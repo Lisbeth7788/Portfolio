@@ -118,6 +118,10 @@ function current_user(): ?array
         $_SESSION = [];
         return null;
     }
+    $user['real_role'] = $user['role'];
+    if ($user['role'] === 'admin' && ($_SESSION['mode'] ?? 'admin') === 'client') {
+        $user['role'] = 'client';
+    }
     return $user;
 }
 
@@ -126,6 +130,9 @@ function require_login(?string $role = null): array
     $user = current_user();
     if (!$user) {
         redirect($role === 'admin' ? 'admin-login.php' : 'login.php');
+    }
+    if ($role === 'admin' && $user['real_role'] === 'admin') {
+        redirect('switch.php');
     }
     if ($role !== null && $user['role'] !== $role) {
         http_response_code(403);
@@ -366,9 +373,9 @@ function unread_count(array $user): int
     return (int) $stmt->fetchColumn();
 }
 
-function page_header(string $title, ?array $user = null): void
+function page_header(string $title, ?array $user = null, bool $adminTheme = false): void
 {
-    $isAdmin = $user && $user['role'] === 'admin';
+    $isAdmin = $adminTheme || ($user && $user['role'] === 'admin');
     $GLOBALS['__admin_footer'] = $isAdmin;
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -376,6 +383,11 @@ function page_header(string $title, ?array $user = null): void
         . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg"><link rel="stylesheet" href="espace.css"></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
+    if ($isAdmin && !$user) {
+        echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span><span class="admin-brand">DUC DEV</span>'
+            . '<a class="admin-site" href="login.php">Espace client</a><a class="admin-site" href="../index.html">Site public</a></div></header><main class="wrap">';
+        return;
+    }
     if ($isAdmin) {
         $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
         $tabNow = (string) ($_GET['tab'] ?? 'accueil');
@@ -390,7 +402,7 @@ function page_header(string $title, ?array $user = null): void
         echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span>'
             . '<span class="admin-brand">DUC DEV</span>'
             . '<span class="admin-user">' . e($user['name']) . '</span>'
-            . '<a class="admin-site" href="../index.html">Voir le site public</a>'
+            . '<a class="admin-site" href="switch.php">Voir en mode client</a><a class="admin-site" href="../index.html">Site public</a>'
             . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Se déconnecter</button></form></div>'
             . '<nav class="admin-nav" aria-label="Administration">'
             . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
@@ -416,7 +428,8 @@ function page_header(string $title, ?array $user = null): void
         if ($user['role'] === 'admin') {
             echo '<a href="admin.php">Administration</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
-            echo '<a href="dashboard.php">Mes tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
+            echo '<a href="dashboard.php">Mes tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
+                . (($user['real_role'] ?? '') === 'admin' ? '<a href="switch.php">Retour à l’administration</a>' : '');
         }
         echo '</nav><form method="post" action="logout.php">' . csrf_field()
             . '<span class="who">' . e($user['name']) . '</span>'

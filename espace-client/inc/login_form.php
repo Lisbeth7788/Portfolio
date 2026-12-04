@@ -30,13 +30,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Hash factice pour garder un temps de réponse comparable si le compte n'existe pas.
         $hash = $row['password_hash'] ?? password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);
         $valid = password_verify($password, $hash) && $row && $row['is_active'] && $row['password_hash'] !== null
-            && $row['role'] === $loginRole;
+            && ($row['role'] === $loginRole || $row['role'] === 'admin');
 
         if ($valid) {
             $pdo->prepare('DELETE FROM login_attempts WHERE email = ?')->execute([$email]);
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int) $row['id'];
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            $_SESSION['mode'] = $loginRole;
             log_activity((int) $row['id'], 'connexion');
             if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
                 $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $row['id']]);
@@ -44,14 +45,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('index.php');
         }
         $pdo->prepare('INSERT INTO login_attempts (email, ip) VALUES (?, ?)')->execute([substr($email, 0, 190), $ip]);
-        if ($row && $row['role'] === $loginRole) {
+        if ($row && ($row['role'] === $loginRole || $row['role'] === 'admin')) {
             log_activity((int) $row['id'], 'echec');
         }
         $error = 'Identifiants incorrects.';
     }
 }
 
-page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion');
+page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isAdminLogin);
 ?>
 <div class="auth<?= $isAdminLogin ? ' auth-admin' : '' ?>">
 <p class="auth-tag"><?= $isAdminLogin ? 'Espace administrateur' : 'Espace client' ?></p>
