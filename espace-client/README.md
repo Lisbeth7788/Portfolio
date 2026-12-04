@@ -13,6 +13,13 @@ Ce dossier n'est **pas** publié sur GitHub Pages (qui ne peut pas exécuter de 
 ## Test local (XAMPP)
 `php -S 127.0.0.1:8000 -t <racine du projet>` puis ouvrir `http://127.0.0.1:8000/espace-client/`.
 
+## Projets et messages
+Chaque projet permet au client d'enregistrer ses précisions et d'échanger avec l'administration dans une conversation séparée. Les anciens messages restent dans la conversation générale, accessible avec les avis. Les messages d'un projet supprimé ou réattribué sont conservés dans la conversation générale de leur ancien propriétaire.
+
+Pour réattribuer un projet à un autre compte, l'administration doit d'abord retirer les précisions de l'ancien client afin de ne pas les communiquer au nouveau.
+
+La colonne `messages.project_id` est ajoutée automatiquement à la première utilisation sur les installations existantes. L'utilisateur MySQL doit disposer du droit `ALTER` sur cette table.
+
 ## Sécurité en place
 Mots de passe hachés (`password_hash`), requêtes préparées PDO, jetons CSRF, session `HttpOnly`/`SameSite=Strict` régénérée à la connexion, expiration après 30 min d'inactivité, verrouillage après 5 échecs par e-mail / 20 par IP (15 min), invitations à jeton aléatoire haché, rôles contrôlés côté serveur, échappement HTML, en-têtes CSP et `noindex`.
 

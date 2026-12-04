@@ -6,6 +6,7 @@ $admin = require_login('admin');
 $pdo = db();
 ensure_crm_columns();
 ensure_offers_schema();
+ensure_messages_table();
 
 $message = '';
 $error = '';
@@ -17,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'save_project') {
         $title = trim((string) ($_POST['title'] ?? ''));
-        $description = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
+        $description = trim((string) ($_POST['description'] ?? ''));
         $delay = trim((string) ($_POST['delay_label'] ?? ''));
         $status = (string) ($_POST['status'] ?? 'demande');
         $userId = (int) ($_POST['user_id'] ?? 0);
@@ -28,17 +29,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $note = mb_substr(trim((string) ($_POST['admin_note'] ?? '')), 0, 3000);
         $priceRaw = str_replace([' ', ','], ['', '.'], trim((string) ($_POST['price'] ?? '')));
         $price = $priceRaw === '' ? null : $priceRaw;
-        if ($title === '' || mb_strlen($title) > 150 || mb_strlen($delay) > 80 || !isset(PROJECT_STATUSES[$status])
+        if ($title === '' || mb_strlen($title) > 150 || mb_strlen($description) > 3000 || mb_strlen($delay) > 80 || !isset(PROJECT_STATUSES[$status])
             || ($service !== '' && !isset(SERVICES[$service])) || !isset(BUDGETS[$budget]) || !isset(WANTED_DELAYS[$wanted])) {
-            $error = 'Titre obligatoire (150 caractères max.), délai limité à 80 caractères.';
+            $error = 'Titre obligatoire (150 caractères max.), précisions limitées à 3000 caractères et délai à 80 caractères.';
         } elseif ($price !== null && (!is_numeric($price) || (float) $price < 0 || (float) $price > 9999999)) {
             $error = 'Prix invalide.';
         } else {
             $uid = $userId > 0 ? $userId : null;
             if ($id > 0) {
-                $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ? WHERE id = ?')
-                    ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note, $id]);
-                $message = 'Projet enregistré.';
+                $pdo->beginTransaction();
+                $lock = $pdo->prepare('SELECT user_id, description FROM projects WHERE id = ? FOR UPDATE');
+                $lock->execute([$id]);
+                $current = $lock->fetch();
+                if (!$current) {
+                    $pdo->rollBack();
+                    $error = 'Projet introuvable.';
+                } elseif (!hash_equals(hash('sha256', (string) $current['description']), (string) ($_POST['description_version'] ?? ''))) {
+                    $pdo->rollBack();
+                    $error = 'Les précisions ont changé depuis l’ouverture de cette page. Vérifiez-les avant de réenregistrer le projet.';
+                } elseif ($current['user_id'] !== null && (int) $current['user_id'] !== (int) $uid && trim((string) $current['description']) !== '') {
+                    $pdo->rollBack();
+                    $error = 'Pour protéger les informations du client, effacez d’abord ses précisions avant de réattribuer le projet.';
+                } else {
+                    $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND (user_id <> ? OR ? IS NULL)')
+                        ->execute([$id, $uid, $uid]);
+                    $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ? WHERE id = ?')
+                        ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note, $id]);
+                    $pdo->commit();
+                    $message = 'Projet enregistré.';
+                }
             } else {
                 $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                     ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note]);
@@ -60,7 +79,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif ($action === 'delete_project') {
+        $pdo->beginTransaction();
+        $lock = $pdo->prepare('SELECT id FROM projects WHERE id = ? FOR UPDATE');
+        $lock->execute([$id]);
+        $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
+        $pdo->commit();
         $message = 'Projet supprimé.';
     } elseif ($action === 'save_client_notes') {
         $pdo->prepare("UPDATE users SET admin_notes = ? WHERE id = ? AND role = 'client'")
@@ -305,7 +329,9 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <label>Délai souhaité
     <select name="wanted_delay"><?php foreach (WANTED_DELAYS as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['wanted_delay'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
   </label>
+  <?php if ($project): ?><input type="hidden" name="description_version" value="<?= e(hash('sha256', (string) $project['description'])) ?>"><?php endif; ?>
   <label>Précisions du client<textarea name="description" rows="5" maxlength="3000"><?= e($project['description'] ?? '') ?></textarea></label>
+  <?php if ($project && $project['user_id']): ?><p><a class="btn ghost-dark" href="messages.php?client=<?= (int) $project['user_id'] ?>&amp;projet=<?= (int) $project['id'] ?>">Conversation de ce projet</a></p><?php endif; ?>
   <h2>Votre proposition</h2>
   <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($project['price'] ?? '') ?>" placeholder="ex. 1200"></label>
   <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($project['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
@@ -412,6 +438,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
     <p><?= pill($p['status']) ?></p>
     <?= request_summary($p) ?>
     <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
+    <p><a href="messages.php?client=<?= (int) $client['id'] ?>&amp;projet=<?= (int) $p['id'] ?>">Conversation de ce projet</a></p>
   </div>
   <?php endforeach; ?>
 </div>
@@ -432,6 +459,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 </table></div>
 <?= pager($pg, 'admin.php?tab=client&id=' . (int) $client['id'] . '&') ?>
 <?php endif; ?>
+<p><a class="btn" href="messages.php?client=<?= (int) $client['id'] ?>">Voir les conversations</a></p>
 <?php if ($client['role'] === 'client'): ?>
 <form class="card stack" method="post" action="<?= e($self) ?>">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $client['id'] ?>">
@@ -439,7 +467,6 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
   <button class="btn" name="action" value="save_client_notes">Enregistrer</button>
 </form>
 <div class="row actions">
-  <a class="btn" href="messages.php?client=<?= (int) $client['id'] ?>">Ouvrir la conversation</a>
   <form method="post" action="<?= e($self) ?>" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $client['id'] ?>">
     <?php if ($client['activated']): ?><button class="btn" name="action" value="toggle_client"><?= $client['is_active'] ? 'Désactiver le compte' : 'Réactiver le compte' ?></button><?php endif; ?>
   </form>

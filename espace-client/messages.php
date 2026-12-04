@@ -6,16 +6,37 @@ $user = require_login();
 $isAdmin = $user['role'] === 'admin';
 ensure_messages_table();
 ensure_reviews_table();
+ensure_crm_columns();
 $pdo = db();
 $error = '';
 $reviewPayment = 'unpaid';
 if (!$isAdmin && $user['real_role'] === 'client') {
-    ensure_crm_columns();
     ensure_offers_schema();
     $reviewPayment = review_payment_status((int) $user['id']);
 }
 
 $clientId = $isAdmin ? (int) ($_GET['client'] ?? 0) : (int) $user['id'];
+$projectId = (int) ($_GET['projet'] ?? 0);
+$client = $user;
+if ($isAdmin && $clientId > 0) {
+    $stmt = $pdo->prepare("SELECT id, name, email, role FROM users WHERE id = ? AND role IN ('client', 'admin')");
+    $stmt->execute([$clientId]);
+    $client = $stmt->fetch();
+    if (!$client) {
+        http_response_code(404);
+        exit('Client introuvable.');
+    }
+}
+$project = null;
+if (isset($_GET['projet'])) {
+    $stmt = $pdo->prepare('SELECT id, title FROM projects WHERE id = ? AND user_id = ?');
+    $stmt->execute([$projectId, $clientId]);
+    $project = $stmt->fetch();
+    if (!$project) {
+        http_response_code(404);
+        exit('Projet introuvable.');
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post();
@@ -46,26 +67,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('messages.php?avis_envoye=1#avis');
         }
     }
-    if ($isAdmin) {
-        $clientId = (int) ($_POST['client'] ?? 0);
-    }
     $body = trim((string) ($_POST['body'] ?? ''));
-    $target = $pdo->prepare("SELECT id FROM users WHERE id = ? AND (role = 'client' OR id = " . (int) $user['id'] . ')');
-    $target->execute([$clientId]);
     if ($action === 'review') {
         // l'erreur de l'avis est déjà définie
-    } elseif (!$target->fetch()) {
+    } elseif ($clientId <= 0) {
         $error = 'Client introuvable.';
     } elseif ($body === '' || mb_strlen($body) > 3000) {
         $error = 'Le message doit contenir entre 1 et 3000 caractères.';
     } else {
-        $pdo->prepare('INSERT INTO messages (user_id, sender, body, rating) VALUES (?, ?, ?, ?)')
-            ->execute([$clientId, $isAdmin ? 'admin' : 'client', $body, null]);
+        if ($project) {
+            $pdo->beginTransaction();
+            $locked = $pdo->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? FOR UPDATE');
+            $locked->execute([$projectId, $clientId]);
+            if (!$locked->fetch()) {
+                $pdo->rollBack();
+                http_response_code(404);
+                exit('Projet introuvable.');
+            }
+        }
+        $pdo->prepare('INSERT INTO messages (user_id, project_id, sender, body, rating) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$clientId, $project ? $projectId : null, $isAdmin ? 'admin' : 'client', $body, null]);
+        if ($project) {
+            $pdo->commit();
+        }
         if (!$isAdmin) {
             log_activity((int) $user['id'], 'message');
-            notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ") vous a écrit :\n\n" . mb_substr($body, 0, 500));
+            notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ') vous a écrit'
+                . ($project ? ' au sujet du projet « ' . $project['title'] . ' »' : '') . " :\n\n" . mb_substr($body, 0, 500));
         }
-        redirect('messages.php' . ($isAdmin ? '?client=' . $clientId : '') . '#bas');
+        $params = [];
+        if ($isAdmin) {
+            $params['client'] = $clientId;
+        }
+        if ($project) {
+            $params['projet'] = $projectId;
+        }
+        redirect('messages.php' . ($params ? '?' . http_build_query($params) : '') . '#bas');
     }
 }
 
@@ -79,7 +116,8 @@ if ($isAdmin && $clientId === 0) {
     $rows = $pdo->query("SELECT u.id, u.name, u.email,
             (SELECT COUNT(*) FROM messages m WHERE m.user_id = u.id AND m.sender = 'client' AND m.read_at IS NULL) AS unread,
             (SELECT MAX(m.created_at) FROM messages m WHERE m.user_id = u.id) AS last_at
-        FROM users u WHERE u.role = 'client' AND u.password_hash IS NOT NULL
+        FROM users u WHERE (u.role = 'client' AND u.password_hash IS NOT NULL)
+            OR (u.role = 'admin' AND (EXISTS (SELECT 1 FROM projects p WHERE p.user_id = u.id) OR EXISTS (SELECT 1 FROM messages m WHERE m.user_id = u.id)))
         ORDER BY unread DESC, last_at DESC, u.name")->fetchAll();
     $totalUnread = array_sum(array_map(static fn ($r) => (int) $r['unread'], $rows));
     $counts = $pdo->query('SELECT status, COUNT(*) FROM reviews GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -136,36 +174,54 @@ if ($isAdmin && $clientId === 0) {
     exit;
 }
 
-$client = $user;
-if ($isAdmin) {
-    $stmt = $pdo->prepare("SELECT id, name, email, role FROM users WHERE id = ? AND role = 'client'");
-    $stmt->execute([$clientId]);
-    $client = $stmt->fetch();
-    if (!$client) {
-        redirect('messages.php');
-    }
-}
+$scope = $project ? 'project_id = ?' : 'project_id IS NULL';
+$scopeParams = $project ? [$clientId, $projectId] : [$clientId];
+$mark = $pdo->prepare('UPDATE messages SET read_at = NOW() WHERE user_id = ? AND ' . $scope . ' AND sender = ? AND read_at IS NULL');
+$mark->execute(array_merge($scopeParams, [$isAdmin ? 'client' : 'admin']));
 
-$mark = $pdo->prepare('UPDATE messages SET read_at = NOW() WHERE user_id = ? AND sender = ? AND read_at IS NULL');
-$mark->execute([$clientId, $isAdmin ? 'client' : 'admin']);
-
-$stmt = $pdo->prepare('SELECT sender, body, rating, created_at FROM messages WHERE user_id = ? ORDER BY created_at, id');
-$stmt->execute([$clientId]);
+$stmt = $pdo->prepare('SELECT sender, body, rating, created_at FROM messages WHERE user_id = ? AND ' . $scope . ' ORDER BY created_at, id');
+$stmt->execute($scopeParams);
 $thread = $stmt->fetchAll();
 
-$myReviews = $pdo->prepare('SELECT rating, body, status, created_at FROM reviews WHERE user_id = ? ORDER BY created_at DESC');
-$myReviews->execute([$clientId]);
-$myReviews = $myReviews->fetchAll();
+$stmt = $pdo->prepare('SELECT p.id, p.title,
+    (SELECT COUNT(*) FROM messages m WHERE m.user_id = p.user_id AND m.project_id = p.id AND m.sender = ? AND m.read_at IS NULL) AS unread
+    FROM projects p WHERE p.user_id = ? ORDER BY p.created_at DESC, p.id DESC');
+$stmt->execute([$isAdmin ? 'client' : 'admin', $clientId]);
+$projectConversations = $stmt->fetchAll();
+$stmt = $pdo->prepare('SELECT COUNT(*) FROM messages WHERE user_id = ? AND project_id IS NULL AND sender = ? AND read_at IS NULL');
+$stmt->execute([$clientId, $isAdmin ? 'client' : 'admin']);
+$generalUnread = (int) $stmt->fetchColumn();
+$baseConversation = 'messages.php' . ($isAdmin ? '?client=' . $clientId : '');
+$projectSeparator = $isAdmin ? '&' : '?';
+
+if (!$isAdmin && !$project) {
+    $myReviews = $pdo->prepare('SELECT rating, body, status, created_at FROM reviews WHERE user_id = ? ORDER BY created_at DESC');
+    $myReviews->execute([$clientId]);
+    $myReviews = $myReviews->fetchAll();
+}
 ?>
 <?php if ($isAdmin): ?>
   <div class="msg-head"><div><h1><?= e($client['name']) ?></h1><p class="small"><?= e($client['email']) ?></p></div>
     <span><a class="btn ghost" href="messages.php">← Tous les messages</a> <a class="btn ghost" href="admin.php?tab=client&amp;id=<?= (int) $clientId ?>">Fiche client</a></span></div>
 <?php else: ?>
-  <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Écrivez-nous pour une question ou un devis, ou laissez un avis sur notre collaboration.</p></div></div>
+  <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Échangez avec DUC DEV au sujet de chacun de vos projets.</p></div></div>
 <?php endif; ?>
 
+<section class="panel" aria-labelledby="h-list">
+  <h2 id="h-list">Vos conversations</h2>
+  <div class="convos">
+    <a class="card convo" href="<?= e($baseConversation) ?>">Conversation générale<?= $generalUnread ? ' · ' . $generalUnread . ' non lu(s)' : '' ?></a>
+    <?php foreach ($projectConversations as $conversation): ?>
+    <a class="card convo" href="<?= e($baseConversation . $projectSeparator . 'projet=' . (int) $conversation['id']) ?>">
+      Projet : <?= e($conversation['title']) ?><?= (int) $conversation['unread'] ? ' · ' . (int) $conversation['unread'] . ' non lu(s)' : '' ?>
+    </a>
+    <?php endforeach; ?>
+  </div>
+</section>
+
 <section class="panel" aria-labelledby="h-conv">
-<h2 id="h-conv">Conversation</h2>
+<h2 id="h-conv"><?= $project ? 'Projet : ' . e($project['title']) : 'Conversation générale' ?></h2>
+<?php if ($project): ?><p class="small"><a href="<?= $isAdmin ? 'admin.php?tab=projet&amp;id=' : 'dashboard.php?projet=' ?><?= $projectId ?>">Voir le projet et ses précisions</a></p><?php endif; ?>
 <div class="thread">
 <?php foreach ($thread as $m): $mine = ($m['sender'] === 'admin') === $isAdmin; ?>
   <div class="bubble <?= $mine ? 'mine' : 'theirs' ?>">
@@ -181,14 +237,13 @@ $myReviews = $myReviews->fetchAll();
 <?php if ($error && ($_POST['action'] ?? '') !== 'review'): ?><div class="alert"><?= e($error) ?></div><?php endif; ?>
 <form method="post" class="stack wide reply">
   <?= csrf_field() ?>
-  <input type="hidden" name="client" value="<?= (int) $clientId ?>">
   <label><?= $isAdmin ? 'Votre réponse' : 'Votre message' ?>
-    <textarea name="body" rows="4" maxlength="3000" required></textarea></label>
+    <textarea name="body" rows="4" maxlength="3000" required><?= $error && ($_POST['action'] ?? '') !== 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
   <button class="btn" type="submit"><?= $isAdmin ? 'Répondre' : 'Envoyer' ?></button>
 </form>
 </section>
 
-<?php if (!$isAdmin): ?>
+<?php if (!$isAdmin && !$project): ?>
 <section class="panel" id="avis" aria-labelledby="h-avis">
   <h2 id="h-avis">Laisser un avis</h2>
   <p class="small">Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>

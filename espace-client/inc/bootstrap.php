@@ -159,17 +159,34 @@ function password_error(string $password): ?string
 
 function ensure_messages_table(): void
 {
+    static $ready = false;
+    if ($ready) {
+        return;
+    }
     db()->exec('CREATE TABLE IF NOT EXISTS messages (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         user_id INT UNSIGNED NOT NULL,
+        project_id INT UNSIGNED NULL,
         sender ENUM(\'client\',\'admin\') NOT NULL,
         body TEXT NOT NULL,
         rating TINYINT UNSIGNED NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         read_at TIMESTAMP NULL DEFAULT NULL,
         INDEX idx_messages_user (user_id, created_at),
+        INDEX idx_messages_project (project_id),
         INDEX idx_messages_unread (sender, read_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    $has = db()->query("SHOW COLUMNS FROM messages LIKE 'project_id'");
+    if (!$has->fetch()) {
+        try {
+            db()->exec('ALTER TABLE messages ADD COLUMN project_id INT UNSIGNED NULL, ADD INDEX idx_messages_project (project_id)');
+        } catch (PDOException $exception) {
+            if ($exception->getCode() !== '42S21') {
+                throw $exception;
+            }
+        }
+    }
+    $ready = true;
 }
 
 function ensure_reviews_table(): void
@@ -566,8 +583,10 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<a href="' . ($user && !$isAdmin ? 'tarifs.php' : '../index.html#tarifs') . '"' . $on($script === 'tarifs.php') . '>Tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
     if ($user) {
+        $unread = !$isAdmin ? unread_count($user) : 0;
         echo '<a href="' . ($isAdmin ? 'admin.php' : 'dashboard.php') . '"' . $on($script === 'dashboard.php' || $script === 'admin.php') . '>'
             . ($isAdmin ? 'Administration' : 'Mon espace') . '</a>'
+            . (!$isAdmin ? '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . ($unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '') . '</a>' : '')
             . '<form method="post" action="logout.php">' . csrf_field() . '<button type="submit">Déconnexion</button></form>';
     } else {
         echo '<a href="login.php"' . $on($script === 'login.php') . '>Connexion</a>';

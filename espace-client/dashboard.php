@@ -45,6 +45,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
                 . "\n\n" . mb_substr($description, 0, 500));
             $notice = 'Votre demande a bien été envoyée. Vous recevrez une réponse dans votre espace.';
         }
+    } elseif ($action === 'details') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $description = trim((string) ($_POST['description'] ?? ''));
+        $editId = $id;
+        if (mb_strlen($description) > 3000) {
+            $error = 'Les précisions sont limitées à 3000 caractères.';
+        } else {
+            $pdo->beginTransaction();
+            $q = $pdo->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? FOR UPDATE');
+            $q->execute([$id, $user['id']]);
+            if (!$q->fetch()) {
+                $pdo->rollBack();
+                $error = 'Projet introuvable.';
+            } else {
+                $pdo->prepare('UPDATE projects SET description = ?, admin_seen = 0 WHERE id = ? AND user_id = ?')->execute([$description, $id, $user['id']]);
+                $pdo->commit();
+                $notice = 'Vos précisions ont bien été enregistrées.';
+            }
+        }
     } else {
         $id = (int) ($_POST['id'] ?? 0);
         $q = $pdo->prepare("SELECT * FROM projects WHERE id = ? AND user_id = ? AND status IN ('brouillon', 'demande', 'apayer')");
@@ -53,8 +72,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
         if (!$project) {
             $error = 'Projet introuvable ou déjà en cours de traitement.';
         } elseif ($action === 'delete') {
-            $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$id, $user['id']]);
-            $notice = 'Projet supprimé.';
+            ensure_messages_table();
+            $pdo->beginTransaction();
+            $lock = $pdo->prepare("SELECT id FROM projects WHERE id = ? AND user_id = ? AND status IN ('brouillon', 'demande', 'apayer') FOR UPDATE");
+            $lock->execute([$id, $user['id']]);
+            if (!$lock->fetch()) {
+                $pdo->rollBack();
+                $error = 'Projet introuvable ou déjà en cours de traitement.';
+            } else {
+                $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND user_id = ?')->execute([$id, $user['id']]);
+                $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$id, $user['id']]);
+                $pdo->commit();
+                $notice = 'Projet supprimé. Les messages restent dans la conversation générale.';
+            }
             $editId = 0;
         } elseif ($action === 'reopen' && $project['status'] === 'apayer') {
             $pdo->prepare("UPDATE projects SET status = 'brouillon' WHERE id = ? AND user_id = ?")->execute([$id, $user['id']]);
@@ -123,7 +153,7 @@ if (($_GET['paiement'] ?? '') === 'indisponible') {
     $error = 'Le paiement en ligne n’est pas encore activé. Nous vous contactons par message pour finaliser.';
 }
 if ($editId > 0 && $isClient) {
-    $q = $pdo->prepare("SELECT * FROM projects WHERE id = ? AND user_id = ? AND status IN ('brouillon', 'demande', 'apayer')");
+    $q = $pdo->prepare('SELECT * FROM projects WHERE id = ? AND user_id = ?');
     $q->execute([$editId, $user['id']]);
     $edit = $q->fetch() ?: null;
 }
@@ -138,10 +168,10 @@ page_header('Mon espace', $user);
 <?php if ($notice): ?><div class="alert ok" role="status"><?= e($notice) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 
-<?php if ($edit): $chosen = array_filter(explode(',', (string) $edit['options'])); $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer';
+<?php if ($edit): $chosen = array_filter(explode(',', (string) $edit['options'])); $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer'; $canEditOrder = in_array($edit['status'], ['brouillon', 'demande', 'apayer'], true);
     $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']); ?>
 <section class="panel" aria-labelledby="h-edit">
-  <h2 id="h-edit"><?= $toPay ? 'Paiement' : ($isDraft ? 'Finaliser ma commande' : 'Modifier ma demande') ?> : <?= e($edit['title']) ?></h2>
+  <h2 id="h-edit"><?= $canEditOrder ? ($toPay ? 'Paiement' : ($isDraft ? 'Finaliser ma commande' : 'Modifier ma demande')) : 'Mon projet' ?> : <?= e($edit['title']) ?></h2>
   <?php if ($est['lines']): ?>
   <table class="quote" aria-label="Estimation">
     <?php foreach ($est['lines'] as [$label, $amount]): ?><tr><td><?= e($label) ?></td><td><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></td></tr><?php endforeach; ?>
@@ -154,16 +184,26 @@ page_header('Mon espace', $user);
     <a class="btn" href="pay.php?projet=<?= (int) $edit['id'] ?>">Payer <?= e(money((string) $edit['price'])) ?></a>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen">Modifier ma commande</button></form>
   </div>
-  <?php else: ?>
+  <?php elseif ($canEditOrder): ?>
   <?php if ($est['complete']): ?>
   <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
     <button class="btn" type="submit" name="action" value="accept">Je suis d’accord, passer au paiement</button>
   </form>
   <?php endif; ?>
   <?php endif; ?>
-  <details class="confirm" id="supprimer"><summary>Supprimer ce projet</summary>
+  <?php if ($canEditOrder): ?><details class="confirm" id="supprimer"><summary>Supprimer ce projet</summary>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn danger" type="submit" name="action" value="delete">Confirmer la suppression</button></form>
-  </details>
+  </details><?php endif; ?>
+</section>
+<section class="panel" aria-labelledby="h-details">
+  <h2 id="h-details">Précisions sur mon projet</h2>
+  <p class="small">Décrivez votre activité, le thème, les couleurs souhaitées et tout autre besoin particulier. Enregistrez vos précisions avant de quitter cette page : elles seront visibles par DUC DEV.</p>
+  <form method="post" class="stack wide">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
+    <label>Vos besoins<textarea name="description" rows="6" maxlength="3000"><?= e($error && ($_POST['action'] ?? '') === 'details' ? (string) ($_POST['description'] ?? '') : (string) $edit['description']) ?></textarea></label>
+    <button class="btn" type="submit" name="action" value="details">Enregistrer mes précisions</button>
+  </form>
+  <p><a class="btn ghost-dark" href="messages.php?projet=<?= (int) $edit['id'] ?>">Conversation de ce projet</a></p>
 </section>
 <?php endif; ?>
 
@@ -173,7 +213,7 @@ page_header('Mon espace', $user);
   <tr><th>Projet</th><th>Statut</th><th>Prix</th><th>Délai</th><th></th></tr>
   <?php foreach ($mine as $p): ?>
   <tr><td><?= e($p['title']) ?></td><td><span class="pill st-<?= e($p['status']) ?>"><?= e(PROJECT_STATUSES[$p['status']] ?? $p['status']) ?></span></td><td><?= e(money($p['price'])) ?></td><td><?= e($p['delay_label'] ?: '—') ?></td>
-  <td><?php if ($isClient && in_array($p['status'], ['brouillon', 'demande', 'apayer'], true)): ?><a href="dashboard.php?projet=<?= (int) $p['id'] ?>">Modifier</a> · <a href="dashboard.php?projet=<?= (int) $p['id'] ?>#supprimer">Supprimer</a><?php endif; ?></td></tr>
+  <td><a href="dashboard.php?projet=<?= (int) $p['id'] ?>">Précisions</a> · <a href="messages.php?projet=<?= (int) $p['id'] ?>">Messages</a><?php if ($isClient && in_array($p['status'], ['brouillon', 'demande', 'apayer'], true)): ?> · <a href="dashboard.php?projet=<?= (int) $p['id'] ?>#supprimer">Supprimer</a><?php endif; ?></td></tr>
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>
