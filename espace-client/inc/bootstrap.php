@@ -165,22 +165,29 @@ function page_header(string $title, ?array $user = null): void
         . '<meta name="robots" content="noindex, nofollow">'
         . '<title>' . e($title) . ' — Espace client</title>'
         . '<link rel="stylesheet" href="espace.css"></head><body>'
-        . '<header class="bar"><a class="brand" href="' . ($user && $user['role'] === 'admin' ? 'admin.php' : 'dashboard.php') . '">Lisbeth Ducteil</a>';
+        . '<header class="site-banner"><div class="topbar">'
+        . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
+        . '<span class="logo-mark" aria-hidden="true">DD</span><span>DUC DEV</span></a>'
+        . '<nav class="site-nav" aria-label="Navigation du site">'
+        . '<a href="../index.html">Accueil</a><a href="../index.html#projets">Projets</a>'
+        . '<a href="../index.html#services">Services</a><a href="../index.html#tarifs">Tarifs</a>'
+        . '<a href="../index.html#demarche">Méthode</a><a href="../contact.html">Contact</a>'
+        . '<a href="login.php"' . ($user ? '' : ' aria-current="page" class="active"') . '>' . ($user ? 'Mon espace' : 'Connexion') . '</a>'
+        . '</nav></div></header>';
     if ($user) {
         $unread = unread_count($user);
         $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
-        echo '<nav class="nav" aria-label="Navigation">';
+        echo '<div class="space-bar"><nav class="nav" aria-label="Mon espace">';
         if ($user['role'] === 'admin') {
-            echo '<a href="admin.php">Clients et tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
-                . '<a href="../index.html" target="_blank" rel="noopener">Voir le site ↗</a>';
+            echo '<a href="admin.php">Clients et tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
             echo '<a href="dashboard.php">Mes tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
         }
         echo '</nav><form method="post" action="logout.php">' . csrf_field()
             . '<span class="who">' . e($user['name']) . '</span>'
-            . '<button class="btn ghost" type="submit">Se déconnecter</button></form>';
+            . '<button class="btn ghost" type="submit">Se déconnecter</button></form></div>';
     }
-    echo '</header><main class="wrap">';
+    echo '<main class="wrap">';
 }
 
 function page_footer(): void

@@ -47,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header('Connexion');
 ?>
+<div class="auth">
 <h1>Connexion</h1>
 <p class="lead">Espace réservé aux clients invités et à l’administratrice.</p>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
@@ -57,4 +58,5 @@ page_header('Connexion');
   <button class="btn" type="submit">Se connecter</button>
 </form>
 <p class="small">Pas encore de compte ? L’accès se fait sur invitation : <a href="../contact.html#formulaire-contact">demandez-le ici</a>.</p>
+</div>
 <?php page_footer();
