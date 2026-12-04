@@ -1,5 +1,5 @@
 (() => {
-  const form = document.querySelector('form');
+  const form = document.getElementById('composer');
   const total = document.getElementById('total');
   if (!form || !total) return;
 

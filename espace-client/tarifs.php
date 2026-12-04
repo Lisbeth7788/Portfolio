@@ -44,10 +44,10 @@ $optPrices = option_prices();
 page_header('Composer ma commande', $user);
 ?>
 <div class="msg-head centered"><div><h1>Tarifs détaillés</h1>
-<p class="small">Composez votre projet : choisissez une offre et vos options, puis finalisez votre commande dans votre espace. Les prix indiqués sont des estimations.</p></div></div>
+<p class="small">Composez votre projet : choisissez une offre et vos options, puis finalisez votre commande dans votre espace.</p></div></div>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 
-<form method="post"><?= csrf_field() ?>
+<form method="post" id="composer"><?= csrf_field() ?>
 <h2 class="steps-title">1. Choisissez une offre (facultatif)</h2>
 <div class="offer-grid">
   <label class="pick"><input type="radio" name="offer_id" value="0" data-price="0" checked><h3>À la carte</h3><p>Sans offre de base : composez votre devis uniquement avec les options ci-dessous.</p></label>
@@ -69,10 +69,7 @@ page_header('Composer ma commande', $user);
   <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>" data-price="<?= e((string) ($optPrices[$key] ?? 0)) ?>"> <?= e($label) ?><?php if (isset($optPrices[$key])): ?> <strong>+ <?= e(money((string) $optPrices[$key])) ?></strong><?php endif; ?></label>
 <?php endforeach; ?>
 </div>
-<div class="live-total" aria-live="polite">Votre estimation : <strong id="total">0 €</strong></div>
-<p class="small">Estimation indicative, mise à jour à chaque choix. Vous pourrez tout modifier dans votre espace avant de payer.</p>
-<p><button class="btn" type="submit">Voir mon estimation</button></p>
+<p><button class="btn live-total" type="submit" aria-live="polite">Votre estimation : <strong id="total">0 €</strong></button></p>
 </form>
-<p class="small">Un projet particulier ? <a href="dashboard.php#devis">Demandez un devis personnalisé</a>.</p>
 <script src="tarifs.js" defer></script>
 <?php page_footer();
