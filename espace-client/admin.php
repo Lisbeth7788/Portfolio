@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $uid = $userId > 0 ? $userId : null;
             if ($id > 0) {
                 $pdo->beginTransaction();
-                $lock = $pdo->prepare('SELECT user_id, description FROM projects WHERE id = ? FOR UPDATE');
+                $lock = $pdo->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
                 $lock->execute([$id]);
                 $current = $lock->fetch();
                 if (!$current) {
@@ -70,18 +70,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif ($current['user_id'] !== null && (int) $current['user_id'] !== (int) $uid && trim((string) $current['description']) !== '') {
                     $pdo->rollBack();
                     $error = 'Pour protéger les informations du client, effacez d’abord ses précisions avant de réattribuer le projet.';
+                } elseif (in_array($current['status'], ['accepte', 'paye', 'encours', 'termine'], true)
+                    && ((int) $current['user_id'] !== (int) $uid || payment_cents($current['price']) !== payment_cents($price))) {
+                    $pdo->rollBack();
+                    $error = 'Le client ou le prix ne peut pas être modifié après le début du projet.';
                 } else {
-                    $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND (user_id <> ? OR ? IS NULL)')
-                        ->execute([$id, $uid, $uid]);
-                    $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ? WHERE id = ?')
-                        ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note, $id]);
-                    $pdo->commit();
-                    $message = 'Projet enregistré.';
+                    $candidate = $current;
+                    $candidate['user_id'] = $uid;
+                    $candidate['price'] = $price;
+                    $candidate['status'] = $status;
+                    $error = active_checkout_change_error($current, $candidate);
+                    if ($error === '') {
+                        $candidate['status'] = $current['status'];
+                        $error = project_status_error($candidate, $status);
+                    }
+                    if ($error !== '') {
+                        $pdo->rollBack();
+                    } else {
+                        $changedPayment = (int) $current['user_id'] !== (int) $uid
+                            || payment_cents($current['price']) !== payment_cents($price);
+                        $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND (user_id <> ? OR ? IS NULL)')
+                            ->execute([$id, $uid, $uid]);
+                        $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ?, stripe_session = ?, confirmed_payment_session = ?, confirmed_payment_amount = ?, confirmed_payment_user_id = ? WHERE id = ?')
+                            ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note,
+                                $changedPayment ? null : $current['stripe_session'],
+                                $changedPayment ? null : $current['confirmed_payment_session'],
+                                $changedPayment ? null : $current['confirmed_payment_amount'],
+                                $changedPayment ? null : $current['confirmed_payment_user_id'], $id]);
+                        $pdo->commit();
+                        $message = 'Projet enregistré.';
+                    }
                 }
             } else {
-                $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                    ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note]);
-                $message = 'Projet ajouté.';
+                $error = project_status_error(['user_id' => $uid, 'price' => $price], $status);
+                if ($error === '') {
+                    $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                        ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note]);
+                    $message = 'Projet ajouté.';
+                }
             }
         }
     } elseif ($action === 'set_status') {
@@ -89,27 +115,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!isset(PROJECT_STATUSES[$status])) {
             $error = 'Choisissez un statut valide.';
         } else {
-            $stmt = $pdo->prepare('SELECT id FROM projects WHERE id = ?');
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
             $stmt->execute([$id]);
-            if (!$stmt->fetch()) {
+            $current = $stmt->fetch();
+            if (!$current) {
+                $pdo->rollBack();
                 $error = 'Projet introuvable.';
             } else {
-                $pdo->prepare('UPDATE projects SET status = ? WHERE id = ?')->execute([$status, $id]);
-                $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
+                $candidate = $current;
+                $candidate['status'] = $status;
+                $error = active_checkout_change_error($current, $candidate);
+                if ($error === '') {
+                    $error = project_status_error($current, $status);
+                }
+                if ($error !== '') {
+                    $pdo->rollBack();
+                } else {
+                    $pdo->prepare('UPDATE projects SET status = ? WHERE id = ?')->execute([$status, $id]);
+                    $pdo->commit();
+                    $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
+                }
             }
         }
     } elseif ($action === 'delete_project') {
         $pdo->beginTransaction();
-        $lock = $pdo->prepare('SELECT id FROM projects WHERE id = ? FOR UPDATE');
+        $lock = $pdo->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
         $lock->execute([$id]);
-        if (!$lock->fetch()) {
+        $current = $lock->fetch();
+        if (!$current) {
             $pdo->rollBack();
             $error = 'Projet introuvable.';
         } else {
-            $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ?')->execute([$id]);
-            $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
-            $pdo->commit();
-            $message = 'Projet supprimé. Les messages restent dans la conversation générale.';
+            $error = active_checkout_change_error($current, ['status' => 'deleted']);
+            if ($error !== '') {
+                $pdo->rollBack();
+            } else {
+                $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ?')->execute([$id]);
+                $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
+                $pdo->commit();
+                $message = 'Projet supprimé. Les messages restent dans la conversation générale.';
+            }
         }
     } elseif ($action === 'save_client_notes') {
         $pdo->prepare("UPDATE users SET admin_notes = ? WHERE id = ? AND role = 'client'")
@@ -119,14 +165,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("UPDATE users SET is_active = 1 - is_active WHERE id = ? AND role = 'client'")->execute([$id]);
         $message = 'Compte mis à jour.';
     } elseif ($action === 'delete_client') {
-        $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND role = 'client'");
+        $pdo->beginTransaction();
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND role = 'client' FOR UPDATE");
         $stmt->execute([$id]);
         if (!$stmt->fetch()) {
+            $pdo->rollBack();
             $error = 'Ce compte client est introuvable.';
         } else {
-            $pdo->prepare('DELETE FROM projects WHERE user_id = ?')->execute([$id]);
-            $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'client'")->execute([$id]);
-            $message = 'Client supprimé.';
+            $stmt = $pdo->prepare('SELECT * FROM projects WHERE user_id = ? FOR UPDATE');
+            $stmt->execute([$id]);
+            foreach ($stmt->fetchAll() as $clientProject) {
+                $error = active_checkout_change_error($clientProject, ['status' => 'deleted']);
+                if ($error !== '') {
+                    break;
+                }
+            }
+            if ($error !== '') {
+                $pdo->rollBack();
+            } else {
+                $pdo->prepare('DELETE FROM projects WHERE user_id = ?')->execute([$id]);
+                $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'client'")->execute([$id]);
+                $pdo->commit();
+                $message = 'Client supprimé.';
+            }
         }
     } elseif ($action === 'save_offer') {
         $title = trim((string) ($_POST['title'] ?? ''));
@@ -261,9 +322,9 @@ function request_summary(array $p): string
     return $html . '</dl>';
 }
 
-function pill(string $s): string
+function pill(string $s, ?array $project = null): string
 {
-    return '<span class="pill st-' . e($s) . '">' . e(PROJECT_STATUSES[$s] ?? $s) . '</span>';
+    return '<span class="pill st-' . e($s) . '">' . e($project ? project_status_label($project) : (PROJECT_STATUSES[$s] ?? $s)) . '</span>';
 }
 
 function status_form(array $project, string $action): string
@@ -299,7 +360,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <?php if ($tab === 'accueil'): ?>
 <h1>Tableau de bord</h1>
 <div class="stats">
-  <a class="stat" href="admin.php?tab=clients&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>Demandes à traiter</span></a>
+  <a class="stat" href="admin.php?tab=clients&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>Devis à préparer</span></a>
   <a class="stat" href="admin.php?tab=clients&amp;status=actifs"><b><?= (int) $count['accepte'] + (int) $count['paye'] + (int) $count['encours'] ?></b><span>Acceptés / payés / en cours</span></a>
   <div class="stat"><b><?= $unpricedProjects > 0 && $pricedProjects === 0 ? 'À chiffrer' : e(money((string) $revenue)) ?></b><span>Chiffre d’affaires potentiel</span></div>
   <div class="stat" id="completed-receipts" data-csrf="<?= e(csrf_token()) ?>">
@@ -313,7 +374,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <p class="alert" data-receipts-error role="alert" hidden></p>
 <?php if ($unpricedProjects > 0): ?><p class="small"><?= $unpricedProjects ?> projet(s) sans prix ne sont pas inclus dans le potentiel.</p><?php endif; ?>
 <h2>Statut des projets</h2>
-<p class="small">Les demandes à traiter sont celles au statut « À traiter » ; les projets à finaliser ou en attente de paiement ont leur propre statut.</p>
+<p class="small">Les demandes de devis, les commandes en attente de paiement et les projets payés ont des statuts distincts.</p>
 <?php if (!$projects): ?><p class="empty-box">Aucun projet pour le moment.</p><?php else: ?>
 <?php $pg = paginate($projects, 'page', 10);
 $statusAction = 'admin.php' . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '');
@@ -324,7 +385,7 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
     <summary class="client-summary">
       <span><strong><?= e($p['title']) ?></strong><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br>
         <span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?><?= ($clientRoles[(int) $p['user_id']] ?? '') === 'admin' ? ' · Compte administrateur (test)' : '' ?> · <?= e(money($p['price'])) ?></span></span>
-      <?= pill($p['status']) ?>
+      <?= pill($p['status'], $p) ?>
     </summary>
     <p><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>">Voir le projet et ses précisions</a></p>
     <?= status_form($p, $statusAction) ?>
@@ -339,6 +400,9 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
 <?php elseif ($tab === 'projet'): ?>
 <p class="small"><a href="admin.php?tab=clients">← Retour aux clients et projets</a></p>
 <h1><?= $project ? 'Modifier le projet' : 'Nouveau projet' ?></h1>
+<?php if ($project && in_array($project['status'], ['accepte', 'paye', 'encours', 'termine'], true) && empty($project['confirmed_payment_session'])): ?>
+<p class="alert" role="alert">Statut existant conservé : aucun paiement confirmé n’a été enregistré avec ce nouveau parcours. Vérifiez ce projet avant de poursuivre.</p>
+<?php endif; ?>
 <form class="card stack" method="post" action="<?= e($self) ?>">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) ($project['id'] ?? 0) ?>">
   <label>Titre<input name="title" required maxlength="150" value="<?= e($project['title'] ?? '') ?>"></label>
@@ -370,6 +434,7 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
   <label>Précisions du client<textarea name="description" rows="5" maxlength="3000"><?= e($project['description'] ?? '') ?></textarea></label>
   <?php if ($project && $project['user_id']): ?><p><a class="btn ghost-dark" href="messages.php?client=<?= (int) $project['user_id'] ?>&amp;projet=<?= (int) $project['id'] ?>">Conversation de ce projet</a></p><?php endif; ?>
   <h2>Votre proposition</h2>
+  <p class="small">Pour envoyer un devis, indiquez un prix et choisissez « Paiement en attente ». Le projet ne peut commencer qu’après le paiement intégral confirmé (ou simulé pendant les tests).</p>
   <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($project['price'] ?? '') ?>" placeholder="ex. 1200"></label>
   <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($project['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
   <label>Statut
@@ -385,7 +450,7 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
 <?php elseif ($tab === 'clients'): ?>
 <h1>Clients et projets</h1>
 <p class="small"><?= count($projects) ?> projet(s) au total, tous statuts confondus. <span id="project-unread-total" aria-live="polite"><?= $newCount ?> nouveauté(s) à consulter.</span></p>
-<p class="small">Modifiez le statut de chaque projet ci-dessous : il sera visible dans l’espace du client. Le statut « Payé » ne vérifie pas et ne déclenche pas de paiement.</p>
+<p class="small">Un paiement intégral confirmé est nécessaire avant de marquer un projet accepté, payé, en cours ou terminé. En mode test, seul un paiement explicitement simulé permet ces statuts.</p>
 <form class="filters" method="get">
   <input type="hidden" name="tab" value="clients">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher un client" maxlength="100" aria-label="Rechercher">
@@ -429,7 +494,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
       <?php foreach ($mine as $p): ?>
       <tr>
         <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br><span class="small"><?= e(SERVICES[$p['service']] ?? '') ?><br>Options : <?= e(option_labels((string) $p['options'])) ?></span></td>
-        <td><?= pill($p['status']) ?></td>
+        <td><?= pill($p['status'], $p) ?></td>
         <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?></td>
       </tr>
       <tr><td colspan="3"><?= status_form($p, $statusAction) ?><?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?></td></tr>
@@ -445,7 +510,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 <p class="small">Ouvrez un projet pour marquer sa nouveauté comme consultée.</p>
 <div class="card"><table class="projects">
   <?php foreach ($orphans as $p): ?>
-  <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?></td><td><?= pill($p['status']) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
+  <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?></td><td><?= pill($p['status'], $p) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
   <tr><td colspan="3"><?= status_form($p, $statusAction) ?><?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?></td></tr>
   <?php endforeach; ?>
 </table></div>
@@ -476,7 +541,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
   <?php foreach ($mine as $p): ?>
   <div class="card client">
     <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></h3>
-    <p><?= pill($p['status']) ?></p>
+    <p><?= pill($p['status'], $p) ?></p>
     <?= request_summary($p) ?>
     <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
     <p><a href="messages.php?client=<?= (int) $client['id'] ?>&amp;projet=<?= (int) $p['id'] ?>">Conversation de ce projet</a></p>

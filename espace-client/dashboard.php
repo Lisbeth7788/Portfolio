@@ -74,20 +74,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
         } elseif ($action === 'delete') {
             ensure_messages_table();
             $pdo->beginTransaction();
-            $lock = $pdo->prepare("SELECT id FROM projects WHERE id = ? AND user_id = ? AND status IN ('brouillon', 'demande', 'apayer') FOR UPDATE");
+            $lock = $pdo->prepare("SELECT * FROM projects WHERE id = ? AND user_id = ? AND status IN ('brouillon', 'demande', 'apayer') FOR UPDATE");
             $lock->execute([$id, $user['id']]);
-            if (!$lock->fetch()) {
+            $current = $lock->fetch();
+            if (!$current) {
                 $pdo->rollBack();
                 $error = 'Projet introuvable ou déjà en cours de traitement.';
             } else {
-                $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND user_id = ?')->execute([$id, $user['id']]);
-                $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$id, $user['id']]);
-                $pdo->commit();
-                $notice = 'Projet supprimé. Les messages restent dans la conversation générale.';
+                $error = active_checkout_change_error($current, ['status' => 'deleted']);
+                if ($error !== '') {
+                    $pdo->rollBack();
+                } else {
+                    $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND user_id = ?')->execute([$id, $user['id']]);
+                    $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$id, $user['id']]);
+                    $pdo->commit();
+                    $notice = 'Projet supprimé. Les messages restent dans la conversation générale.';
+                }
             }
             $editId = 0;
         } elseif ($action === 'reopen' && $project['status'] === 'apayer') {
-            $pdo->prepare("UPDATE projects SET status = 'brouillon' WHERE id = ? AND user_id = ?")->execute([$id, $user['id']]);
+            $pdo->beginTransaction();
+            $lock = $pdo->prepare("SELECT * FROM projects WHERE id = ? AND user_id = ? AND status = 'apayer' FOR UPDATE");
+            $lock->execute([$id, $user['id']]);
+            $current = $lock->fetch();
+            $error = $current ? active_checkout_change_error($current, ['status' => 'brouillon']) : 'Projet introuvable ou déjà modifié.';
+            if ($error !== '') {
+                $pdo->rollBack();
+            } else {
+                $pdo->prepare("UPDATE projects SET status = 'brouillon', stripe_session = NULL WHERE id = ? AND user_id = ?")->execute([$id, $user['id']]);
+                $pdo->commit();
+            }
             $editId = $id;
         } elseif ($action === 'accept' && in_array($project['status'], ['brouillon', 'demande'], true)) {
             $est = quote($project['offer_id'] ? (int) $project['offer_id'] : null, (string) $project['options']);
@@ -101,9 +117,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
                 $editId = $id;
             }
         } elseif ($action === 'save' || $action === 'submit') {
-            $budget = (string) ($_POST['budget'] ?? '');
-            $wantedDelay = (string) ($_POST['wanted_delay'] ?? '');
-            $description = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
+            $budget = (string) ($_POST['budget'] ?? $project['budget']);
+            $wantedDelay = (string) ($_POST['wanted_delay'] ?? $project['wanted_delay']);
+            $description = $action === 'submit' ? (string) $project['description'] : mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
             $options = (string) $project['options'];
             $editId = $id;
             if (!isset(BUDGETS[$budget]) || !isset(WANTED_DELAYS[$wantedDelay])) {
@@ -119,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
                     notify_admin('Nouvelle commande', $user['name'] . ' (' . $user['email'] . ") :\n" . $project['title']
                         . "\nOptions : " . option_labels($options) . "\nBudget : " . BUDGETS[$budget] . "\nDélai souhaité : " . WANTED_DELAYS[$wantedDelay]
                         . "\n\n" . mb_substr($description, 0, 500));
-                    $notice = 'Votre commande a bien été envoyée. Vous recevrez une réponse dans votre espace.';
+                    $notice = 'Votre demande de devis a bien été envoyée. Vous recevrez un prix dans votre espace avant le paiement.';
                     $editId = 0;
                 } else {
                     $notice = 'Modifications enregistrées.';
@@ -131,26 +147,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
 
 $edit = null;
 if (($_GET['paiement'] ?? '') === 'retour' && $editId > 0 && $isClient) {
-    $q = $pdo->prepare("SELECT id, title, stripe_session, price FROM projects WHERE id = ? AND user_id = ? AND status = 'apayer'");
+    $q = $pdo->prepare("SELECT id, title, user_id, stripe_session, price FROM projects WHERE id = ? AND user_id = ? AND status = 'apayer'");
     $q->execute([$editId, $user['id']]);
     if (($pp = $q->fetch()) && $pp['stripe_session']) {
-        $session = stripe_request('GET', 'checkout/sessions/' . rawurlencode((string) $pp['stripe_session']));
-        if ($session && ($session['payment_status'] ?? '') === 'paid') {
-            $pdo->prepare("UPDATE projects SET status = 'paye', admin_seen = 0 WHERE id = ? AND user_id = ?")->execute([$editId, $user['id']]);
-            log_activity((int) $user['id'], 'demande', (string) $pp['title']);
-            notify_admin('Paiement reçu', $user['name'] . ' (' . $user['email'] . ') a payé : ' . $pp['title'] . ' — ' . money((string) $pp['price']));
-            $notice = 'Paiement reçu, merci ! Nous revenons vers vous très vite dans votre espace.';
-            $editId = 0;
+        $key = (string) ($GLOBALS['config']['stripe_secret'] ?? '');
+        $live = str_starts_with($key, 'sk_live_') || str_starts_with($key, 'rk_live_');
+        $test = str_starts_with($key, 'sk_test_') || str_starts_with($key, 'rk_test_');
+        $sessionId = (string) $pp['stripe_session'];
+        $session = stripe_request('GET', 'checkout/sessions/' . rawurlencode($sessionId), ['expand' => ['payment_intent.latest_charge']]);
+        if (($live && str_starts_with($sessionId, 'cs_live_') || $test && str_starts_with($sessionId, 'cs_test_'))
+            && $session && checkout_payment_confirmed($session, $pp, $live)) {
+            $update = $pdo->prepare("UPDATE projects SET status = 'paye', confirmed_payment_session = ?, confirmed_payment_amount = price, confirmed_payment_user_id = user_id, admin_seen = 0 WHERE id = ? AND user_id = ? AND status = 'apayer' AND stripe_session = ? AND price = ?");
+            $update->execute([$sessionId, $editId, $user['id'], $sessionId, $pp['price']]);
+            if ($update->rowCount() === 1) {
+                log_activity((int) $user['id'], 'demande', (string) $pp['title']);
+                notify_admin($live ? 'Paiement reçu' : 'Paiement Stripe de test', $user['name'] . ' (' . $user['email'] . ') : ' . $pp['title'] . ' — ' . money((string) $pp['price']));
+                $notice = $live ? 'Paiement reçu, merci ! Nous revenons vers vous très vite dans votre espace.' : 'Paiement Stripe de test confirmé : aucun argent réel n’a été débité.';
+                $editId = 0;
+            } else {
+                $error = 'Le projet a changé pendant le paiement. Contactez-nous pour vérifier votre règlement.';
+            }
         } else {
             $error = 'Le paiement n’a pas été confirmé. Vous pouvez réessayer.';
         }
     }
 }
 if (($_GET['paiement'] ?? '') === 'demo') {
-    $notice = 'Paiement reçu, merci ! Nous revenons vers vous très vite dans votre espace.';
+    $notice = 'Paiement simulé confirmé pour le test : aucun argent réel n’a été débité.';
 }
 if (($_GET['paiement'] ?? '') === 'indisponible') {
-    $error = 'Le paiement en ligne n’est pas encore activé. Nous vous contactons par message pour finaliser.';
+    $error = 'Le paiement ne peut pas être lancé ou vérifié pour le moment. Réessayez plus tard ou contactez-nous.';
 }
 if ($editId > 0 && $isClient) {
     $q = $pdo->prepare('SELECT * FROM projects WHERE id = ? AND user_id = ?');
@@ -158,7 +184,7 @@ if ($editId > 0 && $isClient) {
     $edit = $q->fetch() ?: null;
 }
 
-$mine = $pdo->prepare('SELECT id, title, status, price, delay_label, created_at FROM projects WHERE user_id = ? ORDER BY created_at DESC');
+$mine = $pdo->prepare('SELECT id, title, status, price, delay_label, created_at, stripe_session, confirmed_payment_session FROM projects WHERE user_id = ? ORDER BY created_at DESC');
 $mine->execute([$user['id']]);
 $mine = $mine->fetchAll();
 
@@ -172,7 +198,7 @@ page_header('Mon espace', $user);
     $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']); ?>
 <section class="panel" aria-labelledby="h-edit">
   <h2 id="h-edit"><?= $canEditOrder ? ($toPay ? 'Paiement' : ($isDraft ? 'Finaliser ma commande' : 'Modifier ma demande')) : 'Mon projet' ?> : <?= e($edit['title']) ?></h2>
-  <p>Statut : <span class="pill st-<?= e($edit['status']) ?>"><?= e(PROJECT_STATUSES[$edit['status']] ?? $edit['status']) ?></span></p>
+  <p>Statut : <span class="pill st-<?= e($edit['status']) ?>"><?= e(project_status_label($edit)) ?></span></p>
   <?php if ($est['lines']): ?>
   <table class="quote" aria-label="Estimation">
     <?php foreach ($est['lines'] as [$label, $amount]): ?><tr><td><?= e($label) ?></td><td><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></td></tr><?php endforeach; ?>
@@ -180,7 +206,7 @@ page_header('Mon espace', $user);
   </table>
   <?php endif; ?>
   <?php if ($toPay): ?>
-  <p class="small">Vous avez accepté cette estimation. Le paiement par carte est sécurisé.</p>
+  <p class="small">Montant proposé : <strong><?= e(money((string) $edit['price'])) ?></strong>. L’étude du projet commence après le paiement intégral confirmé.</p>
   <div class="row">
     <a class="btn" href="pay.php?projet=<?= (int) $edit['id'] ?>">Payer <?= e(money((string) $edit['price'])) ?></a>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen">Modifier ma commande</button></form>
@@ -190,6 +216,13 @@ page_header('Mon espace', $user);
   <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
     <button class="btn" type="submit" name="action" value="accept">Je suis d’accord, passer au paiement</button>
   </form>
+  <?php elseif ($isDraft): ?>
+  <p class="small">Un devis est nécessaire avant le paiement.</p>
+  <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
+    <button class="btn" type="submit" name="action" value="submit">Demander un devis</button>
+  </form>
+  <?php else: ?>
+  <p class="small">Votre demande est en attente d’un devis. Vous pourrez payer après réception du prix proposé.</p>
   <?php endif; ?>
   <?php endif; ?>
   <?php if ($canEditOrder): ?><details class="confirm" id="supprimer"><summary>Supprimer ce projet</summary>
@@ -213,7 +246,7 @@ page_header('Mon espace', $user);
 <div class="card"><table class="projects">
   <tr><th>Projet</th><th>Statut</th><th>Prix</th><th>Délai</th><th></th></tr>
   <?php foreach ($mine as $p): ?>
-  <tr><td><?= e($p['title']) ?></td><td><span class="pill st-<?= e($p['status']) ?>"><?= e(PROJECT_STATUSES[$p['status']] ?? $p['status']) ?></span></td><td><?= e(money($p['price'])) ?></td><td><?= e($p['delay_label'] ?: '—') ?></td>
+  <tr><td><?= e($p['title']) ?></td><td><span class="pill st-<?= e($p['status']) ?>"><?= e(project_status_label($p)) ?></span></td><td><?= e(money($p['price'])) ?></td><td><?= e($p['delay_label'] ?: '—') ?></td>
   <td><a href="dashboard.php?projet=<?= (int) $p['id'] ?>">Précisions</a> · <a href="messages.php?projet=<?= (int) $p['id'] ?>">Messages</a><?php if ($isClient && in_array($p['status'], ['brouillon', 'demande', 'apayer'], true)): ?> · <a href="dashboard.php?projet=<?= (int) $p['id'] ?>#supprimer">Supprimer</a><?php endif; ?></td></tr>
   <?php endforeach; ?>
 </table></div>

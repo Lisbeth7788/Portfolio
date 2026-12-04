@@ -8,6 +8,7 @@ if (!is_file($configFile)) {
 }
 $config = require $configFile;
 require_once __DIR__ . '/stripe-receipts.php';
+require_once __DIR__ . '/project-payment.php';
 
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
@@ -208,7 +209,7 @@ const REVIEW_STATUSES = ['attente' => 'À valider', 'publie' => 'Publié', 'refu
 
 const PROJECT_STATUSES = [
     'brouillon' => 'À finaliser',
-    'demande' => 'À traiter',
+    'demande' => 'Devis à préparer',
     'accepte' => 'Accepté',
     'apayer' => 'Paiement en attente',
     'paye' => 'Payé',
@@ -239,7 +240,11 @@ function ensure_offers_schema(): void
         }
     }
     $pdo->exec('CREATE TABLE IF NOT EXISTS option_prices (opt_key VARCHAR(40) PRIMARY KEY, amount DECIMAL(10,2) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-    foreach (['offers' => ['price_amount' => 'DECIMAL(10,2) NULL'], 'projects' => ['offer_id' => 'INT NULL', 'stripe_session' => 'VARCHAR(120) NULL']] as $table => $cols) {
+    foreach (['offers' => ['price_amount' => 'DECIMAL(10,2) NULL'], 'projects' => [
+        'offer_id' => 'INT NULL', 'stripe_session' => 'VARCHAR(120) NULL',
+        'confirmed_payment_session' => 'VARCHAR(120) NULL', 'confirmed_payment_amount' => 'DECIMAL(10,2) NULL',
+        'confirmed_payment_user_id' => 'INT UNSIGNED NULL',
+    ]] as $table => $cols) {
         foreach ($cols as $col => $def) {
             $has = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
             $has->execute([$table, $col]);
