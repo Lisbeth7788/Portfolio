@@ -167,7 +167,7 @@ function page_header(string $title, ?array $user = null): void
         . '<link rel="stylesheet" href="espace.css"></head><body>'
         . '<header class="site-banner"><div class="topbar">'
         . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
-        . '<span class="logo-mark" aria-hidden="true">DD</span><span>DUC DEV</span></a>'
+        . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
         . '<nav class="site-nav" aria-label="Navigation du site">'
         . '<a href="../index.html">Accueil</a><a href="../index.html#projets">Projets</a>'
         . '<a href="../index.html#services">Services</a><a href="../index.html#tarifs">Tarifs</a>'

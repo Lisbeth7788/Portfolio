@@ -3,8 +3,13 @@
 body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui, "Segoe UI", sans-serif; }
 .site-banner { position:sticky; top:0; z-index:20; background:rgba(250,248,242,.96); border-bottom:1px solid rgba(215,205,192,.85); }
 .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1.5rem; width:min(94%,1240px); min-height:4.5rem; margin:auto; padding:.4rem 0; }
-.logo { display:inline-flex; align-items:center; gap:.75rem; color:var(--ink); font-size:.83rem; font-weight:800; letter-spacing:.04em; text-decoration:none; text-transform:uppercase; }
-.logo-mark { display:grid; width:2.25rem; height:2.25rem; border-radius:50%; background:#216653; color:#fff; font-size:.72rem; place-items:center; }
+.logo { display:inline-flex; align-items:center; gap:.7rem; color:var(--ink); font-size:1.05rem; font-weight:800; letter-spacing:.02em; text-decoration:none; }
+.logo-icon { display:block; width:2.5rem; height:2.5rem; transition:transform .25s ease; }
+.logo:hover .logo-icon, .logo:focus-visible .logo-icon { transform:rotate(-8deg) scale(1.06); }
+.logo-word { display:inline-flex; align-items:baseline; gap:.12em; line-height:1; }
+.logo-word b { font-weight:800; letter-spacing:-.02em; }
+.logo-word em { color:#216653; font-style:normal; font-weight:500; letter-spacing:-.02em; }
+.logo-word em::before { content:"/"; margin-right:.12em; color:#ff6846; font-weight:800; }
 .site-nav { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem 1.4rem; }
 .site-nav a { position:relative; padding:.35rem 0; color:var(--muted); font-size:.84rem; font-weight:700; text-decoration:none; }
 .site-nav a::after { content:""; position:absolute; right:0; bottom:0; left:0; height:2px; background:#ff6846; transform:scaleX(0); transform-origin:right; transition:transform .25s ease; }
