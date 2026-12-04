@@ -43,10 +43,9 @@ ul { margin: 0; }
 .logo-mark { display: grid; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--green); color: var(--white); font-family: var(--mono); font-size: .72rem; place-items: center; }
 .navigation { display: flex; align-items: center; gap: 1.8rem; }
 .navigation a { position: relative; color: var(--muted); font-size: .84rem; font-weight: 700; text-decoration: none; }
-.navigation a:not(.nav-contact)::after { position: absolute; right: 0; bottom: -.4rem; left: 0; height: 2px; background: var(--coral); content: ""; transform: scaleX(0); transform-origin: right; transition: transform .25s ease; }
+.navigation a::after { position: absolute; right: 0; bottom: -.4rem; left: 0; height: 2px; background: var(--coral); content: ""; transform: scaleX(0); transform-origin: right; transition: transform .25s ease; }
 .navigation a:hover, .navigation a:focus-visible, .navigation a.active { color: var(--ink); }
 .navigation a:hover::after, .navigation a:focus-visible::after, .navigation a.active::after { transform: scaleX(1); transform-origin: left; }
-.nav-contact { padding: .65rem .95rem; border: 1px solid var(--green); border-radius: 999px; }
 .menu-toggle { display: none; border: 0; background: none; cursor: pointer; }
 
 .hero { position: relative; min-height: calc(100vh - 5rem); overflow: hidden; background: var(--sand); border-bottom: 1px solid var(--line); }
@@ -237,7 +236,6 @@ ul { margin: 0; }
   .navigation { position: fixed; top: 4.75rem; right: 0; bottom: 0; left: 0; display: flex; min-height: calc(100vh - 4.75rem); padding: 3rem 1.5rem; align-items: stretch; flex-direction: column; gap: 0; overflow-y: auto; background: var(--paper); opacity: 0; pointer-events: none; transform: translateY(-1rem); transition: opacity .2s ease, transform .2s ease; }
   .navigation.is-open { background: var(--paper); opacity: 1; pointer-events: auto; transform: translateY(0); }
   .navigation a { padding: 1rem 0; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: 1.8rem; }
-  .navigation .nav-contact { margin-top: 1.5rem; padding: .8rem; border: 1px solid var(--green); font-family: var(--sans); font-size: .9rem; text-align: center; }
   .hero-grid { width: 88%; min-height: auto; padding: 3.5rem 0 5rem; gap: 3.5rem; }
   h1 { font-size: clamp(2.8rem, 14.5vw, 4.5rem); }
   .hero-actions { flex-direction: column; }

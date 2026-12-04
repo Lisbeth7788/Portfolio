@@ -131,6 +131,33 @@ function password_error(string $password): ?string
     return null;
 }
 
+function ensure_messages_table(): void
+{
+    db()->exec('CREATE TABLE IF NOT EXISTS messages (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        sender ENUM(\'client\',\'admin\') NOT NULL,
+        body TEXT NOT NULL,
+        rating TINYINT UNSIGNED NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        read_at TIMESTAMP NULL DEFAULT NULL,
+        INDEX idx_messages_user (user_id, created_at),
+        INDEX idx_messages_unread (sender, read_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
+function unread_count(array $user): int
+{
+    ensure_messages_table();
+    if ($user['role'] === 'admin') {
+        $stmt = db()->query("SELECT COUNT(*) FROM messages WHERE sender = 'client' AND read_at IS NULL");
+    } else {
+        $stmt = db()->prepare("SELECT COUNT(*) FROM messages WHERE sender = 'admin' AND read_at IS NULL AND user_id = ?");
+        $stmt->execute([$user['id']]);
+    }
+    return (int) $stmt->fetchColumn();
+}
+
 function page_header(string $title, ?array $user = null): void
 {
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
@@ -138,17 +165,18 @@ function page_header(string $title, ?array $user = null): void
         . '<meta name="robots" content="noindex, nofollow">'
         . '<title>' . e($title) . ' — Espace client</title>'
         . '<link rel="stylesheet" href="espace.css"></head><body>'
-        . '<header class="bar"><a class="brand" href="../index.html">Lisbeth Ducteil</a>'
-        . '<nav class="nav" aria-label="Navigation">';
+        . '<header class="bar"><a class="brand" href="' . ($user && $user['role'] === 'admin' ? 'admin.php' : 'dashboard.php') . '">Lisbeth Ducteil</a>';
     if ($user) {
+        $unread = unread_count($user);
+        $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
+        echo '<nav class="nav" aria-label="Navigation">';
         if ($user['role'] === 'admin') {
-            echo '<a href="admin.php">Administration</a>';
+            echo '<a href="admin.php">Clients et tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
+                . '<a href="../index.html" target="_blank" rel="noopener">Voir le site ↗</a>';
+        } else {
+            echo '<a href="dashboard.php">Mes tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
         }
-        echo '<a href="dashboard.php">Mes tarifs</a>';
-    }
-    echo '<a href="../index.html">Voir le site</a><a href="../contact.html">Contact</a></nav>';
-    if ($user) {
-        echo '<form method="post" action="logout.php">' . csrf_field()
+        echo '</nav><form method="post" action="logout.php">' . csrf_field()
             . '<span class="who">' . e($user['name']) . '</span>'
             . '<button class="btn ghost" type="submit">Se déconnecter</button></form>';
     }
