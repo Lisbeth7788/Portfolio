@@ -156,28 +156,7 @@ page_header('Mon espace', $user);
   <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
     <button class="btn" type="submit" name="action" value="accept">Je suis d’accord, passer au paiement</button>
   </form>
-  <p class="small">Estimation à titre indicatif, calculée avec les options que vous avez choisies.</p>
-  <?php else: ?>
-  <p class="small">Certains éléments sont sur devis : envoyez votre commande, vous recevrez un prix dans votre espace.</p>
   <?php endif; ?>
-  <form class="stack" method="post">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
-    <label>Budget envisagé
-      <select name="budget"><?php foreach (BUDGETS as $key => $label): ?><option value="<?= e($key) ?>"<?= $edit['budget'] === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
-    </label>
-    <label>Délai souhaité
-      <select name="wanted_delay"><?php foreach (WANTED_DELAYS as $key => $label): ?><option value="<?= e($key) ?>"<?= $edit['wanted_delay'] === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
-    </label>
-    <label>Précisions<textarea name="description" rows="5" maxlength="3000"><?= e((string) $edit['description']) ?></textarea></label>
-    <div class="row">
-      <?php if ($isDraft): ?>
-      <button class="btn" type="submit" name="action" value="submit">Envoyer ma commande</button>
-      <button class="btn ghost-dark" type="submit" name="action" value="save">Enregistrer</button>
-      <?php else: ?>
-      <button class="btn" type="submit" name="action" value="save">Mettre à jour</button>
-      <?php endif; ?>
-    </div>
-  </form>
   <?php endif; ?>
   <details class="confirm" id="supprimer"><summary>Supprimer ce projet</summary>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn danger" type="submit" name="action" value="delete">Confirmer la suppression</button></form>
