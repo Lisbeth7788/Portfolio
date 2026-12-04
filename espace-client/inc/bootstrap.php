@@ -138,7 +138,15 @@ function page_header(string $title, ?array $user = null): void
         . '<meta name="robots" content="noindex, nofollow">'
         . '<title>' . e($title) . ' — Espace client</title>'
         . '<link rel="stylesheet" href="espace.css"></head><body>'
-        . '<header class="bar"><a class="brand" href="../index.html">Lisbeth Ducteil</a>';
+        . '<header class="bar"><a class="brand" href="../index.html">Lisbeth Ducteil</a>'
+        . '<nav class="nav" aria-label="Navigation">';
+    if ($user) {
+        if ($user['role'] === 'admin') {
+            echo '<a href="admin.php">Administration</a>';
+        }
+        echo '<a href="dashboard.php">Mes tarifs</a>';
+    }
+    echo '<a href="../index.html">Voir le site</a><a href="../contact.html">Contact</a></nav>';
     if ($user) {
         echo '<form method="post" action="logout.php">' . csrf_field()
             . '<span class="who">' . e($user['name']) . '</span>'
