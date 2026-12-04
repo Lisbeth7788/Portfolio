@@ -13,6 +13,9 @@ Ce dossier n'est **pas** publié sur GitHub Pages (qui ne peut pas exécuter de 
 ## Test local (XAMPP)
 `php -S 127.0.0.1:8000 -t <racine du projet>` puis ouvrir `http://127.0.0.1:8000/espace-client/`.
 
+## Formulaire de contact public
+Le formulaire public envoie les demandes à l'adresse de contact DUC DEV via `mail()` sur l'hébergement PHP, y compris depuis le miroir GitHub Pages. L'envoi n'est confirmé que si le serveur accepte le message ; cela ne garantit pas sa livraison dans la boîte de réception. L'hébergement doit autoriser `mail()` et l'utilisateur MySQL doit pouvoir créer la table `contact_rate_limits`. Celle-ci limite les demandes par empreinte IP ; les entrées de plus de 24 heures sont supprimées lors d'une demande ultérieure. Le contenu des messages n'est pas enregistré dans la base. Vérifier la réception des e-mails après déploiement.
+
 ## Projets et messages
 Chaque projet permet au client d'enregistrer ses précisions et d'échanger avec l'administration dans une conversation séparée. Les anciens messages restent dans la conversation générale, accessible avec les avis. Les messages d'un projet supprimé ou réattribué sont conservés dans la conversation générale de leur ancien propriétaire.
 

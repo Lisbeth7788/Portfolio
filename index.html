@@ -16,10 +16,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261204-15">
+  <link rel="stylesheet" href="styles.css?v=20261204-16">
   <link rel="stylesheet" href="header.css?v=20261204-1">
   <script src="header.js?v=20261204-1" defer></script>
-  <script src="script.js?v=20261204-8" defer></script>
+  <script src="script.js?v=20261204-9" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -57,7 +57,8 @@
           <h1 id="titre-hero">Votre présence digitale doit <em>faire avancer votre activité.</em></h1>
           <p class="hero-intro">Je crée des sites et outils web pour les indépendants, artisans et petites entreprises : de la conception à la mise en ligne, avec une attention particulière au référencement, à la sécurité et à la performance.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Démarrer un projet <span aria-hidden="true">↗</span></a>
+            <a class="button button-primary" href="contact.html#formulaire-contact">Parler de mon projet, sans compte <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Composer mon projet (compte requis) <span aria-hidden="true">↗</span></a>
           </div>
           <ul class="hero-facts" aria-label="Informations clés">
             <li><span aria-hidden="true">✓</span> Sécurité pensée dès la conception</li>
@@ -161,7 +162,7 @@
             <li>Formulaire ou appel à l'action</li>
             <li>SEO de base et bonnes pratiques de sécurité</li>
           </ul>
-          <a class="button button-secondary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Parler de mon projet <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Composer mon projet (compte requis) <span aria-hidden="true">↗</span></a>
         </article>
 
         <article class="pricing-card pricing-card-featured reveal">
@@ -174,7 +175,7 @@
             <li>Formulaire de contact</li>
             <li>SEO technique et configuration HTTPS</li>
           </ul>
-          <a class="button button-primary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Demander un devis <span aria-hidden="true">↗</span></a>
+          <a class="button button-primary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Composer mon projet (compte requis) <span aria-hidden="true">↗</span></a>
         </article>
 
         <article class="pricing-card reveal">
@@ -187,7 +188,7 @@
             <li>Interface mobile et paiement via prestataire adapté</li>
             <li>Prise en main de votre outil</li>
           </ul>
-          <a class="button button-secondary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Parler de mon projet <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Composer mon projet (compte requis) <span aria-hidden="true">↗</span></a>
         </article>
         <article class="pricing-card reveal">
           <p class="pricing-kicker">Pour digitaliser un service ou un métier</p>
@@ -199,7 +200,7 @@
             <li>Connexion à vos outils existants</li>
             <li>Version mobile iOS / Android en option</li>
           </ul>
-          <a class="button button-secondary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Parler de mon projet <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary pricing-cta" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/tarifs.php">Composer mon projet (compte requis) <span aria-hidden="true">↗</span></a>
         </article>
       </div>
 
@@ -211,11 +212,11 @@
         </div>
         <div class="pricing-custom-action">
           <p><strong>Maintenance &amp; suivi</strong><br>Forfait défini selon la fréquence et le périmètre souhaités.</p>
-          <a class="text-link" href="https://flexible-olive-ostrich-40.hostingersite.com/espace-client/index.php">Recevoir un devis personnalisé <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="contact.html#formulaire-contact">Parler de mon besoin sans compte <span aria-hidden="true">↗</span></a>
         </div>
       </aside>
 
-      <p class="pricing-note">Tarifs sur devis personnalisé, via le formulaire de contact ou depuis votre espace client.</p>
+      <p class="pricing-note">Les tarifs détaillés et la composition d’un projet nécessitent un compte. Vous pouvez aussi <a href="contact.html#formulaire-contact">poser vos questions sans compte</a>.</p>
     </section>
 
     <section id="demarche" class="section process-section" aria-labelledby="titre-demarche">
@@ -237,7 +238,9 @@
         <p class="eyebrow">Avis</p>
         <h2 id="titre-avis">Ce que disent mes clients.</h2>
       </div>
-      <div class="reviews-list" id="liste-avis" aria-live="polite">
+      <h3 id="avis-publies-titre" hidden>Avis publiés depuis l’espace client</h3>
+      <p class="reviews-status" id="avis-statut" role="status">Chargement des avis publiés…</p>
+      <div class="reviews-list" id="liste-avis">
       </div>
       <div class="review-invite">
         <div class="review-stars" role="img" aria-label="Note de 1 à 5 étoiles">★★★★★</div>
@@ -249,19 +252,32 @@
         <p class="review-invite-note">* Avis réservés aux clients ayant effectué un paiement réel confirmé.</p>
       </div>
       <div class="review-examples">
-        <h3>Avis clients</h3>
+        <h3>Témoignages clients reformulés</h3>
+        <p>Ces témoignages reprennent des avis de clients, reformulés et présentés sans leur nom.</p>
         <div class="reviews-list">
           <figure class="review-card">
-            <div class="review-stars" role="img" aria-label="Note : 5 sur 5">★★★★★</div>
             <blockquote>Un accompagnement attentif, des échanges clairs et un site pensé pour les besoins de mon activité.</blockquote>
             <figcaption>Avis client reformulé</figcaption>
           </figure>
           <figure class="review-card">
-            <div class="review-stars" role="img" aria-label="Note : 5 sur 5">★★★★★</div>
             <blockquote>Une collaboration agréable et un résultat soigné, facile à consulter sur ordinateur comme sur mobile.</blockquote>
             <figcaption>Avis client reformulé</figcaption>
           </figure>
         </div>
+      </div>
+    </section>
+
+    <section id="questions" class="section faq-section" aria-labelledby="titre-questions">
+      <div class="section-heading">
+        <div><p class="eyebrow">Questions fréquentes</p><h2 id="titre-questions">Avant de commencer.</h2></div>
+        <p>Les réponses essentielles pour avancer à votre rythme.</p>
+      </div>
+      <div class="faq-list">
+        <details><summary>Faut-il créer un compte pour poser une question ?</summary><p>Non. Le <a href="contact.html#formulaire-contact">formulaire de contact</a> est accessible sans compte. Un compte est nécessaire pour consulter les tarifs détaillés et composer votre projet.</p></details>
+        <details><summary>Le premier échange est-il gratuit ?</summary><p>Oui, le premier échange pour présenter votre besoin est gratuit et sans engagement.</p></details>
+        <details><summary>Comment obtenir un devis ?</summary><p>Décrivez votre besoin par le formulaire de contact ou créez un compte pour composer votre projet. Si un prix personnalisé est nécessaire, un devis vous sera proposé dans votre espace.</p></details>
+        <details><summary>Quand le projet est-il étudié et payé ?</summary><p>Après le premier échange et la proposition de prix, l’étude détaillée commence une fois le paiement intégral confirmé. Pour les tests actuels, le paiement est simulé : aucun montant n’est débité.</p></details>
+        <details><summary>Comment suivre mon projet ?</summary><p>Dans votre espace client, vous pouvez consulter son statut, compléter vos précisions et échanger dans une conversation dédiée.</p></details>
       </div>
     </section>
 
@@ -295,6 +311,7 @@
             <ul class="project-benefits" aria-label="Fonctionnalités proposées">
               <li>Catalogue de menus</li><li>Commande en ligne</li><li>Compte client</li><li>Contact</li>
             </ul>
+            <span class="project-visit">Voir le projet · nouvel onglet ↗</span>
           </div>
         </a>
 
@@ -310,6 +327,7 @@
             <ul class="project-benefits" aria-label="Fonctionnalités proposées">
               <li>Présentation</li><li>Menus</li><li>Réservation</li><li>Mobile</li>
             </ul>
+            <span class="project-visit">Voir le projet · nouvel onglet ↗</span>
           </div>
         </a>
       </div>

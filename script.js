@@ -54,34 +54,41 @@ copyButton?.addEventListener('click', async () => {
 const contactForm = document.querySelector('#formulaire-contact');
 const formFeedback = contactForm?.querySelector('.form-feedback');
 
-contactForm?.addEventListener('submit', (event) => {
+contactForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
 
   if (!contactForm.reportValidity()) {
     formFeedback.textContent = 'Merci de compléter les champs requis.';
+    formFeedback.classList.add('error');
     return;
   }
 
-  const data = new FormData(contactForm);
-  const name = data.get('nom').trim();
-  const email = data.get('email').trim();
-  const project = data.get('projet');
-  const message = data.get('message').trim();
-  const subject = project === "Demande d'accès à l'espace client"
-    ? `Demande d’accès à l’espace client — ${name}`
-    : `Demande de projet — ${project}`;
-  const body = [
-    `Bonjour Lisbeth,`,
-    '',
-    message,
-    '',
-    `Besoin : ${project}`,
-    `Nom : ${name}`,
-    `E-mail : ${email}`
-  ].join('\n');
-
-  formFeedback.textContent = 'Votre demande est prête dans votre messagerie.';
-  window.location.href = `mailto:ducteillisbeth36@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const button = contactForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  formFeedback.classList.remove('error');
+  formFeedback.textContent = 'Envoi en cours…';
+  try {
+    const response = await fetch(contactForm.action, {
+      method: 'POST',
+      body: new FormData(contactForm),
+      headers: { Accept: 'application/json' },
+      credentials: 'omit'
+    });
+    const result = await response.json();
+    if (!response.ok || result.ok !== true) {
+      formFeedback.classList.add('error');
+      formFeedback.textContent = result.message || 'L’envoi a échoué. Écrivez-nous directement par e-mail.';
+      return;
+    }
+    contactForm.reset();
+    formFeedback.textContent = result.message;
+  } catch (error) {
+    console.error('Erreur lors de l’envoi du formulaire de contact.', error);
+    formFeedback.classList.add('error');
+    formFeedback.textContent = 'L’envoi n’a pas pu être confirmé. Écrivez-nous directement par e-mail.';
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.querySelector('#annee').textContent = new Date().getFullYear();
@@ -97,10 +104,21 @@ if (window.location.hash === '#formulaire-contact') {
 const reviewsList = document.querySelector('#liste-avis');
 
 if (reviewsList) {
+  const reviewsStatus = document.querySelector('#avis-statut');
+  const reviewsTitle = document.querySelector('#avis-publies-titre');
   fetch('https://flexible-olive-ostrich-40.hostingersite.com/espace-client/avis-publics.php', { credentials: 'omit' })
-    .then((response) => (response.ok ? response.json() : { reviews: [] }))
+    .then((response) => {
+      if (!response.ok) throw new Error('Avis indisponibles');
+      return response.json();
+    })
     .then(({ reviews }) => {
-      if (!reviews?.length) return;
+      if (!Array.isArray(reviews)) throw new Error('Réponse des avis invalide');
+      if (!reviews.length) {
+        reviewsStatus.textContent = 'Aucun avis publié depuis l’espace client pour le moment.';
+        return;
+      }
+      reviewsTitle.hidden = false;
+      reviewsStatus.textContent = '';
       reviewsList.replaceChildren(...reviews.map((review) => {
         const card = document.createElement('figure');
         card.className = 'review-card';
@@ -117,7 +135,10 @@ if (reviewsList) {
         return card;
       }));
     })
-    .catch(() => {});
+    .catch((error) => {
+      console.error('Impossible de charger les avis publiés.', error);
+      reviewsStatus.textContent = 'Les avis publiés sont momentanément indisponibles.';
+    });
 }
 
 const accountLink = document.querySelector('.navigation a[href$="espace-client/login.php"]');

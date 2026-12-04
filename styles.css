@@ -98,6 +98,7 @@ ul { margin: 0; }
 .project-highlights li::before { margin-right: .6rem; color: var(--coral); content: "—"; }
 .project-benefits { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: auto; padding: 1rem 0 0; border-top: 1px solid var(--line); list-style: none; }
 .project-benefits li { padding: .35rem .6rem; border-radius: 999px; background: #e7efe9; color: var(--green-dark); font-family: var(--mono); font-size: .63rem; }
+.project-visit { margin-top: 1rem; color: var(--green); font-size: .8rem; font-weight: 800; }
 .text-link { display: inline-flex; margin-top: 1.5rem; gap: 1.2rem; border-bottom: 1px solid var(--green); color: var(--green-dark); font-size: .82rem; font-weight: 800; text-decoration: none; }
 
 .skills-section { background: var(--green-dark); color: var(--white); }
@@ -142,6 +143,10 @@ ul { margin: 0; }
 .process-steps article::before { position: absolute; top: 2.7rem; left: 0; width: .55rem; height: .55rem; border-radius: 50%; background: var(--coral); content: ""; }
 .process-steps h3 { margin-bottom: .5rem; font-family: var(--serif); font-size: 1.7rem; }
 .process-steps p { margin-bottom: 0; color: var(--muted); font-size: .92rem; }
+.faq-list { max-width: 860px; margin: auto; border-top: 1px solid var(--line); }
+.faq-list details { padding: 1.15rem 0; border-bottom: 1px solid var(--line); }
+.faq-list summary { cursor: pointer; font-weight: 800; }
+.faq-list p { margin: .8rem 0 0; color: var(--muted); }
 
 .contact-teaser { display: flex; width: min(82%, 1176px); margin: 0 auto 6rem; padding: 2rem 2.25rem; align-items: center; justify-content: space-between; gap: 3rem; border: 1px solid var(--line); border-radius: 1.25rem; }
 .contact-teaser .eyebrow { margin-bottom: .45rem; }
@@ -157,6 +162,9 @@ ul { margin: 0; }
 .form-submit { width: 100%; margin-top: .25rem; justify-content: space-between; cursor: pointer; }
 .form-note { margin: -.3rem 0 0; color: #584c43; font-size: .68rem; text-align: center; }
 .form-feedback { min-height: 1.2rem; margin: -.5rem 0 0; color: var(--green-dark); font-size: .72rem; font-weight: 700; text-align: center; }
+.form-feedback.error { color: #a12622; }
+.form-submit:disabled { cursor: wait; opacity: .7; }
+.contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .contact-email { display: flex; padding: 1rem 0; align-items: center; justify-content: space-between; border-top: 1px solid rgba(23,39,36,.3); border-bottom: 1px solid rgba(23,39,36,.3); font-family: var(--serif); font-size: clamp(1.05rem, 2vw, 1.4rem); text-decoration: none; }
 .copy-email { display: flex; width: 100%; margin-top: .8rem; padding: .65rem 0; justify-content: space-between; border: 0; background: transparent; color: var(--green-dark); font-size: .73rem; font-weight: 800; cursor: pointer; }
 .copy-feedback { min-height: 1.5rem; margin: 0 !important; color: var(--green-dark) !important; font-size: .72rem !important; }
@@ -299,6 +307,7 @@ ul { margin: 0; }
 .review-card figcaption { color: var(--muted); font-size: .85rem; font-weight: 700; }
 .reviews-empty { grid-column: 1 / -1; margin: 0; padding: 1.5rem; border: 2px dashed var(--line, #d9ddd5); border-radius: 1rem; text-align: center; color: #5d6763; }
 .review-examples { margin-top: 2.5rem; text-align: center; }
+.review-examples > p, .reviews-status { color: var(--muted); font-size: .85rem; text-align: center; }
 .review-examples h3 { margin-bottom: .35rem; font-size: 1.1rem; }
 .review-examples .reviews-list { max-width: 52rem; margin-top: 1.25rem; text-align: left; }
 .reviews-list:empty { display: none; }
