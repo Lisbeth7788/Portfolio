@@ -30,11 +30,13 @@ Le tableau de bord administratif distingue les devis à préparer des projets ac
 
 La rubrique « À faire » donne accès aux demandes de devis, aux projets dont le paiement est enregistré et aux conversations avec des messages non lus. Elle distingue les simulations des paiements Stripe et signale les anciens statuts « Payé » sans confirmation enregistrée. Un paiement Stripe doit toujours être vérifié avant de démarrer le projet.
 
+L'administration peut définir une date d'échéance interne facultative pour chaque projet, distincte du délai indicatif communiqué au client. La rubrique « À faire » signale les échéances dépassées et celles des trois prochains jours, selon la date à Paris. Les projets terminés ou refusés ne déclenchent plus d'alerte ; les autres statuts sont inclus, même avant le paiement. Aucun e-mail n'est envoyé et la date interne n'est pas visible par le client.
+
 Les encaissements confirmés concernent uniquement les projets actuellement au statut « Terminé » et les paiements Stripe live effectués depuis cet espace. Ils additionnent les sommes capturées, moins les remboursements et avant les frais Stripe ; les paiements de démonstration, les paiements de test et les paiements hors Stripe ne sont pas inclus. Ce n'est pas une comptabilité exhaustive : supprimer un projet ou changer son statut le retire du calcul. La vérification nécessite une clé Stripe live dans `inc/config.php`, autorisée à lire les sessions Checkout, leurs PaymentIntents et leurs charges. Si elle échoue, si une charge est contestée ou si plus de 2 500 sessions doivent être vérifiées, le montant est indiqué comme indisponible plutôt que partiel.
 
 Dans « Clients et projets », le total comprend tous les projets, tandis que le badge indique les nouveautés non consultées. Ouvrir un client marque ses projets comme consultés. L'administration peut supprimer un projet quel que soit son statut après confirmation ; ses messages restent dans la conversation générale.
 
-Les colonnes `messages.project_id` et les colonnes de confirmation de paiement de `projects` sont ajoutées automatiquement à la première utilisation sur les installations existantes. L'utilisateur MySQL doit disposer du droit `ALTER` sur ces tables.
+Les colonnes `messages.project_id`, `projects.due_date` et les colonnes de confirmation de paiement de `projects` sont ajoutées automatiquement à la première utilisation sur les installations existantes. L'utilisateur MySQL doit disposer du droit `ALTER` sur ces tables.
 
 ## Sécurité en place
 Mots de passe hachés (`password_hash`), requêtes préparées PDO, jetons CSRF, session `HttpOnly`/`SameSite=Strict` régénérée à la connexion, expiration après 30 min d'inactivité, verrouillage après 5 échecs par e-mail / 20 par IP (15 min), invitations à jeton aléatoire haché, rôles contrôlés côté serveur, échappement HTML, en-têtes CSP et `noindex`.

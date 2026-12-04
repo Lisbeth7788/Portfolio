@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 require_once __DIR__ . '/inc/admin-prices.php';
+require_once __DIR__ . '/inc/project-deadlines.php';
 
 $admin = require_login('admin');
 $pdo = db();
@@ -11,6 +12,7 @@ ensure_messages_table();
 
 $message = '';
 $error = '';
+$invalidDueDate = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post();
@@ -41,6 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title = trim((string) ($_POST['title'] ?? ''));
         $description = trim((string) ($_POST['description'] ?? ''));
         $delay = trim((string) ($_POST['delay_label'] ?? ''));
+        $hasDueDate = array_key_exists('due_date', $_POST);
+        $dueDate = trim((string) ($_POST['due_date'] ?? ''));
         $status = (string) ($_POST['status'] ?? 'demande');
         $userId = (int) ($_POST['user_id'] ?? 0);
         $service = (string) ($_POST['service'] ?? '');
@@ -55,7 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Titre obligatoire (150 caractères max.), précisions limitées à 3000 caractères et délai à 80 caractères.';
         } elseif ($price !== null && (!is_numeric($price) || (float) $price < 0 || (float) $price > 9999999)) {
             $error = 'Prix invalide.';
+        } elseif ($dueDate !== '' && !valid_project_deadline($dueDate)) {
+            $error = 'Date d’échéance invalide. Choisissez une date valide ou laissez le champ vide.';
+            $invalidDueDate = true;
         } else {
+            $dueDate = $dueDate === '' ? null : $dueDate;
             $uid = $userId > 0 ? $userId : null;
             if ($id > 0) {
                 $pdo->beginTransaction();
@@ -88,12 +96,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($error !== '') {
                         $pdo->rollBack();
                     } else {
+                        if (!$hasDueDate) {
+                            $dueDate = $current['due_date'];
+                        }
                         $changedPayment = (int) $current['user_id'] !== (int) $uid
                             || payment_cents($current['price']) !== payment_cents($price);
                         $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND (user_id <> ? OR ? IS NULL)')
                             ->execute([$id, $uid, $uid]);
-                        $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ?, stripe_session = ?, confirmed_payment_session = ?, confirmed_payment_amount = ?, confirmed_payment_user_id = ? WHERE id = ?')
-                            ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note,
+                        $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, due_date = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ?, stripe_session = ?, confirmed_payment_session = ?, confirmed_payment_amount = ?, confirmed_payment_user_id = ? WHERE id = ?')
+                            ->execute([$uid, $title, $description, $price, $delay, $dueDate, $status, $service, $options, $budget, $wanted, $note,
                                 $changedPayment ? null : $current['stripe_session'],
                                 $changedPayment ? null : $current['confirmed_payment_session'],
                                 $changedPayment ? null : $current['confirmed_payment_amount'],
@@ -105,8 +116,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $error = project_status_error(['user_id' => $uid, 'price' => $price], $status);
                 if ($error === '') {
-                    $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                        ->execute([$uid, $title, $description, $price, $delay, $status, $service, $options, $budget, $wanted, $note]);
+                    $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, due_date, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                        ->execute([$uid, $title, $description, $price, $delay, $dueDate, $status, $service, $options, $budget, $wanted, $note]);
                     $message = 'Projet ajouté.';
                 }
             }
@@ -255,8 +266,14 @@ $quoteTasks = [];
 $paidTasks = [];
 $unverifiedPaid = 0;
 $unreadConversations = [];
+$deadlineTasks = [];
+$today = new DateTimeImmutable('today', new DateTimeZone('Europe/Paris'));
 if ($tab === 'accueil') {
     foreach (array_reverse($projects) as $p) {
+        $deadlineAlert = project_deadline_alert($p, $today);
+        if ($deadlineAlert !== null) {
+            $deadlineTasks[] = ['project' => $p, 'alert' => $deadlineAlert];
+        }
         if ($p['status'] === 'demande') {
             $quoteTasks[] = $p;
         } elseif ($p['status'] === 'paye') {
@@ -268,6 +285,7 @@ if ($tab === 'accueil') {
             }
         }
     }
+    usort($deadlineTasks, static fn ($a, $b) => strcmp($a['project']['due_date'], $b['project']['due_date']) ?: ($a['project']['id'] <=> $b['project']['id']));
     if ($unread > 0) {
         $unreadConversations = $pdo->query("SELECT m.user_id, m.project_id, u.id AS client_id, u.name AS client_name, u.role AS client_role,
                 p.id AS valid_project_id, p.title AS project_title, COUNT(*) AS unread_count, MIN(m.created_at) AS first_unread
@@ -371,6 +389,13 @@ function pill(string $s, ?array $project = null): string
     return '<span class="pill st-' . e($s) . '">' . e($project ? project_status_label($project) : (PROJECT_STATUSES[$s] ?? $s)) . '</span>';
 }
 
+function deadline_label(?string $date): string
+{
+    return $date !== null && valid_project_deadline($date)
+        ? substr($date, 8, 2) . '/' . substr($date, 5, 2) . '/' . substr($date, 0, 4)
+        : 'Non renseignée';
+}
+
 function status_form(array $project, string $action): string
 {
     $html = '<form class="project-status" method="post" action="' . e($action) . '">'
@@ -406,6 +431,26 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <section class="panel" aria-labelledby="h-todo">
   <h2 id="h-todo">À faire</h2>
   <div class="todo-grid">
+    <div class="card todo-card">
+      <h3>Échéances proches ou dépassées <span class="badge"><?= count($deadlineTasks) ?></span></h3>
+      <?php if (!$deadlineTasks): ?><p class="small">Aucune échéance dans les trois prochains jours ni en retard.</p><?php else: ?>
+      <ul>
+        <?php foreach (array_slice($deadlineTasks, 0, 3) as $task): $p = $task['project']; ?>
+        <li><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><br><span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?> · <?= e($task['alert']) ?> : <?= e(deadline_label($p['due_date'])) ?></span></li>
+        <?php endforeach; ?>
+      </ul>
+      <?php if (count($deadlineTasks) > 3): ?>
+      <details>
+        <summary>Voir les <?= count($deadlineTasks) - 3 ?> autres échéances</summary>
+        <ul>
+          <?php foreach (array_slice($deadlineTasks, 3) as $task): $p = $task['project']; ?>
+          <li><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><br><span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?> · <?= e($task['alert']) ?> : <?= e(deadline_label($p['due_date'])) ?></span></li>
+          <?php endforeach; ?>
+        </ul>
+      </details>
+      <?php endif; ?>
+      <?php endif; ?>
+    </div>
     <div class="card todo-card">
       <h3>Devis à préparer <span class="badge"><?= count($quoteTasks) ?></span></h3>
       <?php if (!$quoteTasks): ?><p class="small">Aucun devis à préparer.</p><?php else: ?>
@@ -474,7 +519,7 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
   <details class="card client"<?= $updatedProjectId === (int) $p['id'] ? ' open' : '' ?>>
     <summary class="client-summary">
       <span><strong><?= e($p['title']) ?></strong><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br>
-        <span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?><?= ($clientRoles[(int) $p['user_id']] ?? '') === 'admin' ? ' · Compte administrateur (test)' : '' ?> · <?= e(money($p['price'])) ?></span></span>
+        <span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?><?= ($clientRoles[(int) $p['user_id']] ?? '') === 'admin' ? ' · Compte administrateur (test)' : '' ?> · <?= e(money($p['price'])) ?><?= $p['due_date'] ? ' · Échéance : ' . e(deadline_label($p['due_date'])) : '' ?></span></span>
       <?= pill($p['status'], $p) ?>
     </summary>
     <p><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>">Voir le projet et ses précisions</a></p>
@@ -493,46 +538,57 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
 <?php if ($project && in_array($project['status'], ['accepte', 'paye', 'encours', 'termine'], true) && empty($project['confirmed_payment_session'])): ?>
 <p class="alert" role="alert">Statut existant conservé : aucun paiement confirmé n’a été enregistré avec ce nouveau parcours. Vérifiez ce projet avant de poursuivre.</p>
 <?php endif; ?>
+<?php
+$formProject = $project ?? [];
+if ($invalidDueDate) {
+    foreach (['title', 'user_id', 'service', 'budget', 'wanted_delay', 'description', 'price', 'delay_label', 'due_date', 'status', 'admin_note'] as $field) {
+        $formProject[$field] = (string) ($_POST[$field] ?? '');
+    }
+    $formProject['options'] = posted_options();
+}
+?>
 <form class="card stack" method="post" action="<?= e($self) ?>">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) ($project['id'] ?? 0) ?>">
-  <label>Titre<input name="title" required maxlength="150" value="<?= e($project['title'] ?? '') ?>"></label>
+  <label>Titre<input name="title" required maxlength="150" value="<?= e($formProject['title'] ?? '') ?>"></label>
   <label>Client
     <select name="user_id">
       <option value="0">Non renseigné</option>
-      <?php foreach ($clients as $c): ?><option value="<?= (int) $c['id'] ?>"<?= (int) ($project['user_id'] ?? 0) === (int) $c['id'] ? ' selected' : '' ?>><?= e($c['name']) ?> (<?= e($c['email']) ?>)</option><?php endforeach; ?>
+      <?php foreach ($clients as $c): ?><option value="<?= (int) $c['id'] ?>"<?= (int) ($formProject['user_id'] ?? 0) === (int) $c['id'] ? ' selected' : '' ?>><?= e($c['name']) ?> (<?= e($c['email']) ?>)</option><?php endforeach; ?>
     </select>
   </label>
   <h2>Ce que le client demande</h2>
   <label>Type de projet
     <select name="service"><option value="">Non précisé</option>
-      <?php foreach (SERVICES as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['service'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+      <?php foreach (SERVICES as $key => $label): ?><option value="<?= e($key) ?>"<?= ($formProject['service'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
     </select>
   </label>
   <fieldset>
     <legend>Options</legend>
-    <?php $picked = explode(',', (string) ($project['options'] ?? '')); foreach (PROJECT_OPTIONS as $key => $label): ?>
+    <?php $picked = explode(',', (string) ($formProject['options'] ?? '')); foreach (PROJECT_OPTIONS as $key => $label): ?>
     <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"<?= in_array($key, $picked, true) ? ' checked' : '' ?>> <?= e($label) ?></label>
     <?php endforeach; ?>
   </fieldset>
   <label>Budget envisagé
-    <select name="budget"><?php foreach (BUDGETS as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['budget'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+    <select name="budget"><?php foreach (BUDGETS as $key => $label): ?><option value="<?= e($key) ?>"<?= ($formProject['budget'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
   </label>
   <label>Délai souhaité
-    <select name="wanted_delay"><?php foreach (WANTED_DELAYS as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['wanted_delay'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+    <select name="wanted_delay"><?php foreach (WANTED_DELAYS as $key => $label): ?><option value="<?= e($key) ?>"<?= ($formProject['wanted_delay'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
   </label>
-  <?php if ($project): ?><input type="hidden" name="description_version" value="<?= e(hash('sha256', (string) $project['description'])) ?>"><?php endif; ?>
-  <label>Précisions du client<textarea name="description" rows="5" maxlength="3000"><?= e($project['description'] ?? '') ?></textarea></label>
+  <?php if ($project): ?><input type="hidden" name="description_version" value="<?= e($invalidDueDate ? (string) ($_POST['description_version'] ?? '') : hash('sha256', (string) $project['description'])) ?>"><?php endif; ?>
+  <label>Précisions du client<textarea name="description" rows="5" maxlength="3000"><?= e($formProject['description'] ?? '') ?></textarea></label>
   <?php if ($project && $project['user_id']): ?><p><a class="btn ghost-dark" href="messages.php?client=<?= (int) $project['user_id'] ?>&amp;projet=<?= (int) $project['id'] ?>">Conversation de ce projet</a></p><?php endif; ?>
   <h2>Votre proposition</h2>
   <p class="small">Pour envoyer un devis, indiquez un prix et choisissez « Paiement en attente ». Le projet ne peut commencer qu’après le paiement intégral confirmé (ou simulé pendant les tests).</p>
-  <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($project['price'] ?? '') ?>" placeholder="ex. 1200"></label>
-  <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($project['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
+  <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($formProject['price'] ?? '') ?>" placeholder="ex. 1200"></label>
+  <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($formProject['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
+  <label>Date d’échéance interne (facultative)<input type="date" name="due_date" min="1000-01-01" max="9999-12-31" value="<?= e($formProject['due_date'] ?? '') ?>"></label>
+  <p class="small">Visible uniquement par l’administration. Une alerte apparaît trois jours avant la date et reste affichée en cas de retard, sauf si le projet est terminé ou refusé.</p>
   <label>Statut
     <select name="status">
-      <?php foreach (PROJECT_STATUSES as $key => $label): ?><option value="<?= e($key) ?>"<?= ($project['status'] ?? 'demande') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+      <?php foreach (PROJECT_STATUSES as $key => $label): ?><option value="<?= e($key) ?>"<?= ($formProject['status'] ?? 'demande') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
     </select>
   </label>
-  <label>Note interne (invisible pour le client)<textarea name="admin_note" rows="3" maxlength="3000"><?= e($project['admin_note'] ?? '') ?></textarea></label>
+  <label>Note interne (invisible pour le client)<textarea name="admin_note" rows="3" maxlength="3000"><?= e($formProject['admin_note'] ?? '') ?></textarea></label>
   <button class="btn" name="action" value="save_project">Enregistrer</button>
 </form>
 <?php if ($project): ?><div class="actions"><?= confirm_delete('delete_project', (int) $project['id'], 'admin.php?tab=clients', 'Supprimer ce projet', $deleteProjectExplanation) ?></div><?php endif; ?>
@@ -585,7 +641,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
       <tr>
         <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br><span class="small"><?= e(SERVICES[$p['service']] ?? '') ?><br>Options : <?= e(option_labels((string) $p['options'])) ?></span></td>
         <td><?= pill($p['status'], $p) ?></td>
-        <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?></td>
+        <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?><?= $p['due_date'] ? '<br>Échéance : ' . e(deadline_label($p['due_date'])) : '' ?></td>
       </tr>
       <tr><td colspan="3"><?= status_form($p, $statusAction) ?><?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?></td></tr>
       <?php endforeach; ?>
@@ -633,7 +689,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
     <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></h3>
     <p><?= pill($p['status'], $p) ?></p>
     <?= request_summary($p) ?>
-    <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
+    <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?><?= $p['due_date'] ? ' · Échéance : ' . e(deadline_label($p['due_date'])) : '' ?></p>
     <p><a href="messages.php?client=<?= (int) $client['id'] ?>&amp;projet=<?= (int) $p['id'] ?>">Conversation de ce projet</a></p>
   </div>
   <?php endforeach; ?>

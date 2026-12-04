@@ -435,6 +435,15 @@ function ensure_crm_columns(): void
         db()->exec('ALTER TABLE projects ADD COLUMN admin_seen TINYINT(1) NOT NULL DEFAULT 0');
         db()->exec('UPDATE projects SET admin_seen = 1');
     }
+    if (!db()->query("SHOW COLUMNS FROM projects LIKE 'due_date'")->fetchAll()) {
+        try {
+            db()->exec('ALTER TABLE projects ADD COLUMN due_date DATE NULL');
+        } catch (PDOException $exception) {
+            if ($exception->getCode() !== '42S21') {
+                throw $exception;
+            }
+        }
+    }
 }
 
 const MAX_PENDING_REQUESTS = 1000;
