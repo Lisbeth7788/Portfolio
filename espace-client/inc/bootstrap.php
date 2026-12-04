@@ -165,6 +165,23 @@ function ensure_messages_table(): void
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 
+const PROJECT_STATUSES = [
+    'nouvelle' => 'Nouvelle demande',
+    'discussion' => 'En discussion',
+    'devis' => 'Devis envoyé',
+    'encours' => 'Projet en cours',
+    'terminee' => 'Terminé',
+    'archivee' => 'Archivé',
+];
+
+function ensure_crm_columns(): void
+{
+    $cols = db()->query("SHOW COLUMNS FROM users LIKE 'project_status'")->fetchAll();
+    if (!$cols) {
+        db()->exec("ALTER TABLE users ADD COLUMN project_status VARCHAR(20) NOT NULL DEFAULT 'nouvelle', ADD COLUMN admin_notes TEXT NULL");
+    }
+}
+
 function unread_count(array $user): int
 {
     ensure_messages_table();
@@ -198,7 +215,7 @@ function page_header(string $title, ?array $user = null): void
         $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
         echo '<div class="space-bar"><nav class="nav" aria-label="Mon espace">';
         if ($user['role'] === 'admin') {
-            echo '<a href="admin.php">Clients et tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
+            echo '<a href="admin.php">Tableau de bord</a><a href="admin.php?tab=clients">Clients</a><a href="admin.php?tab=tarifs">Tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
             echo '<a href="dashboard.php">Mes tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
         }
