@@ -155,6 +155,12 @@ if (accountLink && window.location.hostname.endsWith('hostingersite.com')) {
       spaceLink.textContent = status.mode === 'admin' ? 'Administration' : 'Mon espace';
       accountLink.before(spaceLink);
 
+      if (status.mode !== 'admin') {
+        document.querySelectorAll('a[href$="#tarifs"]').forEach((link) => {
+          link.href = '/espace-client/tarifs.php';
+        });
+      }
+
       accountLink.textContent = 'Déconnexion';
       accountLink.href = '#';
       accountLink.addEventListener('click', async (event) => {

@@ -5,6 +5,7 @@ require __DIR__ . '/inc/bootstrap.php';
 $admin = require_login('admin');
 $pdo = db();
 ensure_crm_columns();
+ensure_offers_schema();
 
 $message = '';
 $error = '';
@@ -69,13 +70,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $description = trim((string) ($_POST['description'] ?? ''));
         $price = trim((string) ($_POST['price_label'] ?? ''));
         $order = (int) ($_POST['sort_order'] ?? 0);
+        $delay = mb_substr(trim((string) ($_POST['delay_label'] ?? '')), 0, 80);
+        $features = mb_substr(trim((string) ($_POST['features'] ?? '')), 0, 1500);
+        $offerService = isset(SERVICES[$_POST['service'] ?? '']) ? (string) $_POST['service'] : '';
         if ($title === '' || $price === '' || mb_strlen($title) > 120 || mb_strlen($description) > 500 || mb_strlen($price) > 80) {
             $error = 'Titre et prix sont obligatoires (longueurs limitées).';
         } elseif ($id > 0) {
-            $pdo->prepare('UPDATE offers SET title = ?, description = ?, price_label = ?, sort_order = ? WHERE id = ?')->execute([$title, $description, $price, $order, $id]);
+            $pdo->prepare('UPDATE offers SET title = ?, description = ?, price_label = ?, delay_label = ?, features = ?, sort_order = ?, service = ? WHERE id = ?')->execute([$title, $description, $price, $delay, $features, $order, $offerService, $id]);
             $message = 'Tarif mis à jour.';
         } else {
-            $pdo->prepare('INSERT INTO offers (title, description, price_label, sort_order) VALUES (?, ?, ?, ?)')->execute([$title, $description, $price, $order]);
+            $pdo->prepare('INSERT INTO offers (title, description, price_label, delay_label, features, sort_order, service) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$title, $description, $price, $delay, $features, $order, $offerService]);
             $message = 'Tarif ajouté.';
         }
     } elseif ($action === 'delete_offer') {
@@ -90,7 +94,7 @@ $itemId = (int) ($_GET['id'] ?? 0);
 $clients = $pdo->query("SELECT id, name, email, is_active, created_at FROM users WHERE role = 'client' ORDER BY name")->fetchAll();
 $clientNames = array_column($clients, 'name', 'id');
 $projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC')->fetchAll();
-$offers = $pdo->query('SELECT id, title, description, price_label, sort_order FROM offers ORDER BY sort_order, id')->fetchAll();
+$offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service FROM offers ORDER BY sort_order, id')->fetchAll();
 $unread = unread_count($admin);
 
 $count = array_fill_keys(array_keys(PROJECT_STATUSES), 0);
@@ -401,6 +405,9 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
         <label>Titre<input name="title" required maxlength="120" value="<?= e($o['title']) ?>"></label>
         <label>Description<textarea name="description" maxlength="500" rows="2"><?= e($o['description']) ?></textarea></label>
         <label>Prix affiché<input name="price_label" required maxlength="80" value="<?= e($o['price_label']) ?>"></label>
+        <label>Type de projet<select name="service"><option value="">—</option><?php foreach (SERVICES as $k => $l): ?><option value="<?= e($k) ?>"<?= $o['service'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
+        <label>Délai indicatif<input name="delay_label" maxlength="80" value="<?= e($o['delay_label']) ?>" placeholder="ex. 3 à 5 semaines"></label>
+        <label>Ce qui est inclus (une ligne par élément)<textarea name="features" rows="5" maxlength="1500"><?= e($o['features']) ?></textarea></label>
         <label>Ordre d’affichage<input type="number" name="sort_order" value="<?= (int) $o['sort_order'] ?>"></label>
         <button class="btn" name="action" value="save_offer">Enregistrer</button>
       </form>
@@ -418,6 +425,9 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
     <label>Titre<input name="title" required maxlength="120"></label>
     <label>Description<textarea name="description" maxlength="500" rows="2"></textarea></label>
     <label>Prix affiché (ex. « À partir de … € »)<input name="price_label" required maxlength="80"></label>
+    <label>Type de projet<select name="service"><option value="">—</option><?php foreach (SERVICES as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+    <label>Délai indicatif<input name="delay_label" maxlength="80" placeholder="ex. 3 à 5 semaines"></label>
+    <label>Ce qui est inclus (une ligne par élément)<textarea name="features" rows="5" maxlength="1500"></textarea></label>
     <label>Ordre d’affichage<input type="number" name="sort_order" value="0"></label>
     <button class="btn" type="submit">Ajouter l’offre</button>
   </form>

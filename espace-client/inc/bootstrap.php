@@ -189,6 +189,7 @@ function ensure_reviews_table(): void
 const REVIEW_STATUSES = ['attente' => 'À valider', 'publie' => 'Publié', 'refuse' => 'Non publié'];
 
 const PROJECT_STATUSES = [
+    'brouillon' => 'À finaliser',
     'demande' => 'À traiter',
     'accepte' => 'Accepté',
     'encours' => 'En cours',
@@ -200,11 +201,48 @@ const SERVICES = [
     'page-unique' => 'Page unique',
     'vitrine' => 'Site vitrine',
     'boutique' => 'Boutique en ligne',
+    'application' => 'Application web ou mobile',
     'refonte' => 'Refonte d’un site existant',
-    'outil' => 'Outil métier / application',
+    'outil' => 'Outil métier sur mesure',
     'visibilite' => 'Visibilité et performance (SEO)',
     'suivi' => 'Sécurité, mise en ligne et suivi',
 ];
+
+function ensure_offers_schema(): void
+{
+    $pdo = db();
+    foreach (['features' => 'TEXT NULL', 'delay_label' => "VARCHAR(80) NOT NULL DEFAULT ''", 'service' => "VARCHAR(30) NOT NULL DEFAULT ''"] as $col => $def) {
+        $has = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'offers\' AND COLUMN_NAME = ?');
+        $has->execute([$col]);
+        if ((int) $has->fetchColumn() === 0) {
+            $pdo->exec('ALTER TABLE offers ADD COLUMN ' . $col . ' ' . $def);
+        }
+    }
+    $pdo->exec('CREATE TABLE IF NOT EXISTS app_flags (name VARCHAR(60) PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    $done = $pdo->prepare('INSERT IGNORE INTO app_flags (name) VALUES (?)');
+    $done->execute(['offers_seed_v1']);
+    if ($done->rowCount() === 0 || (int) $pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn() > 0) {
+        return;
+    }
+    $seed = $pdo->prepare('INSERT INTO offers (title, description, price_label, delay_label, features, sort_order, service) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $defaults = [
+        ['Page unique', 'Une page claire et soignée pour présenter votre activité et encourager la prise de contact.', 'Sur devis', '1 à 2 semaines',
+            "Design adapté à votre activité\nVersion mobile\nFormulaire ou appel à l’action\nSEO de base et bonnes pratiques de sécurité"],
+        ['Site vitrine', 'Un site de 3 à 5 pages pour présenter votre entreprise, vos offres et vos réalisations.', 'Sur devis', '3 à 5 semaines',
+            "Structure pensée pour vos visiteurs\nDesign sur mesure et version mobile\nFormulaire de contact\nSEO technique et configuration HTTPS"],
+        ['Boutique en ligne', 'Une boutique simple, conçue autour de votre catalogue et de votre parcours de commande.', 'Sur devis', '5 à 8 semaines',
+            "Catalogue et fiches produits\nPanier et parcours de commande\nPaiement via un prestataire adapté\nPrise en main de votre outil"],
+        ['Application web ou mobile', 'Une application sur mesure pour vos clients ou votre équipe : comptes utilisateurs, tableau de bord, réservations, suivi.', 'Sur devis', '2 à 4 mois',
+            "Cahier des charges et maquettes\nComptes utilisateurs et espace sécurisé\nTableau de bord et notifications\nVersion web adaptée au mobile (ou application mobile selon le besoin)\nTests, mise en ligne et formation"],
+        ['Refonte d’un site existant', 'Moderniser un site : design, performance, sécurité et référencement.', 'Sur devis', '3 à 6 semaines',
+            "Audit de l’existant\nNouveau design et version mobile\nConservation du référencement\nMise en ligne accompagnée"],
+        ['Maintenance et suivi', 'Un accompagnement régulier pour garder votre site ou votre application à jour et sécurisé.', 'Forfait mensuel sur devis', 'Selon le forfait',
+            "Mises à jour et sauvegardes\nSurveillance de la sécurité\nCorrections et petites évolutions\nSupport par messagerie"],
+    ];
+    foreach ($defaults as $i => $d) {
+        $seed->execute([$d[0], $d[1], $d[2], $d[3], $d[4], ($i + 1) * 10, ['page-unique', 'vitrine', 'boutique', 'application', 'refonte', 'suivi'][$i]]);
+    }
+}
 
 const PROJECT_OPTIONS = [
     'seo' => 'Référencement (SEO)',
@@ -215,6 +253,11 @@ const PROJECT_OPTIONS = [
     'identite' => 'Logo / identité visuelle',
     'maintenance' => 'Maintenance et suivi',
     'formation' => 'Formation à la gestion du site',
+    'comptes' => 'Comptes utilisateurs et espace sécurisé',
+    'notifications' => 'Notifications (e-mail, mobile)',
+    'appli-mobile' => 'Application mobile (iOS / Android)',
+    'tableau-bord' => 'Tableau de bord et statistiques',
+    'api' => 'Connexion à d’autres outils (API)',
 ];
 
 const BUDGETS = [
@@ -428,7 +471,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         if ($user['role'] === 'admin') {
             echo '<a href="admin.php">Administration</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
-            echo '<a href="dashboard.php">Mes tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
+            echo '<a href="dashboard.php">Mes projets</a><a href="tarifs.php">Tarifs</a><a href="messages.php">Messages' . $badge . '</a>'
                 . (($user['real_role'] ?? '') === 'admin' ? '<a href="switch.php">Retour à l’administration</a>' : '');
         }
         echo '</nav><form method="post" action="logout.php">' . csrf_field()
