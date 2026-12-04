@@ -231,6 +231,22 @@ function ensure_offers_schema(): void
         }
     }
     $pdo->exec('CREATE TABLE IF NOT EXISTS app_flags (name VARCHAR(60) PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    // Estimations de départ, modifiables dans l'administration ; appliquées une seule fois.
+    $priced = $pdo->prepare('INSERT IGNORE INTO app_flags (name) VALUES (?)');
+    $priced->execute(['prices_seed_v1']);
+    if ($priced->rowCount() === 1) {
+        $offerBase = ['page-unique' => 490, 'vitrine' => 1290, 'boutique' => 2490, 'application' => 4900, 'refonte' => 1490, 'suivi' => 49];
+        $upd = $pdo->prepare("UPDATE offers SET price_amount = ? WHERE service = ? AND price_amount IS NULL");
+        foreach ($offerBase as $svc => $amt) {
+            $upd->execute([$amt, $svc]);
+        }
+        $optBase = ['seo' => 290, 'multilingue' => 390, 'reservation' => 450, 'paiement' => 350, 'contenus' => 400, 'identite' => 350, 'maintenance' => 49,
+            'formation' => 150, 'comptes' => 600, 'notifications' => 300, 'appli-mobile' => 2500, 'tableau-bord' => 700, 'api' => 500];
+        $ins = $pdo->prepare('INSERT IGNORE INTO option_prices (opt_key, amount) VALUES (?, ?)');
+        foreach ($optBase as $k => $amt) {
+            $ins->execute([$k, $amt]);
+        }
+    }
     $done = $pdo->prepare('INSERT IGNORE INTO app_flags (name) VALUES (?)');
     $done->execute(['offers_seed_v1']);
     if ($done->rowCount() === 0 || (int) $pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn() > 0) {

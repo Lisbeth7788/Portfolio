@@ -243,3 +243,6 @@ body.is-admin { background:#eef0f6; }
 .wrap .space-links { display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem; margin:0 0 1.25rem; }
 .wrap .space-links a { padding:.45rem 1rem; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); font-weight:700; font-size:.9rem; text-decoration:none; }
 .wrap .space-links a.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+
+.wrap .live-total { position:sticky; bottom:.75rem; z-index:5; display:inline-block; margin:1rem auto; padding:.7rem 1.4rem; background:var(--ink); color:#fff; border-radius:999px; font-size:1.1rem; box-shadow:0 8px 24px rgba(17,25,23,.25); }
+.wrap .live-total strong { color:var(--lime); font-size:1.25rem; }

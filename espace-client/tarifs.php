@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 
+header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 $user = require_login();
 if ($user['role'] === 'admin') {
     redirect('admin.php');
@@ -49,10 +50,10 @@ page_header('Composer ma commande', $user);
 <form method="post"><?= csrf_field() ?>
 <h2 class="steps-title">1. Choisissez une offre (facultatif)</h2>
 <div class="offer-grid">
-  <label class="pick"><input type="radio" name="offer_id" value="0" checked><h3>À la carte</h3><p>Sans offre de base : composez votre devis uniquement avec les options ci-dessous.</p></label>
+  <label class="pick"><input type="radio" name="offer_id" value="0" data-price="0" checked><h3>À la carte</h3><p>Sans offre de base : composez votre devis uniquement avec les options ci-dessous.</p></label>
 <?php foreach ($offers as $o): ?>
   <?php $lines = array_filter(array_map('trim', preg_split('/\R/u', (string) $o['features']))); ?>
-  <label class="pick"><input type="radio" name="offer_id" value="<?= (int) $o['id'] ?>">
+  <label class="pick"><input type="radio" name="offer_id" value="<?= (int) $o['id'] ?>" data-price="<?= e((string) ($o['price_amount'] ?? 0)) ?>">
     <h3><?= e($o['title']) ?></h3>
     <?php if ($o['description'] !== ''): ?><p><?= e($o['description']) ?></p><?php endif; ?>
     <p class="offer-price"><?= $o['price_amount'] !== null ? 'À partir de ' . e(money($o['price_amount'])) : e($o['price_label']) ?></p>
@@ -65,11 +66,13 @@ page_header('Composer ma commande', $user);
 <h2 class="steps-title">2. Composez votre menu à la carte</h2>
 <div class="palette">
 <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
-  <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"> <?= e($label) ?> <strong><?= isset($optPrices[$key]) ? '+ ' . e(money((string) $optPrices[$key])) : '(sur devis)' ?></strong></label>
+  <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>" data-price="<?= e((string) ($optPrices[$key] ?? 0)) ?>"> <?= e($label) ?><?php if (isset($optPrices[$key])): ?> <strong>+ <?= e(money((string) $optPrices[$key])) ?></strong><?php endif; ?></label>
 <?php endforeach; ?>
 </div>
-<p class="small">Votre estimation (offre + options) vous sera présentée dans votre espace avant tout paiement. Vous pourrez tout modifier.</p>
+<div class="live-total" aria-live="polite">Votre estimation : <strong id="total">0 €</strong></div>
+<p class="small">Estimation indicative, mise à jour à chaque choix. Vous pourrez tout modifier dans votre espace avant de payer.</p>
 <p><button class="btn" type="submit">Voir mon estimation</button></p>
 </form>
 <p class="small">Un projet particulier ? <a href="dashboard.php#devis">Demandez un devis personnalisé</a>.</p>
+<script src="tarifs.js" defer></script>
 <?php page_footer();
