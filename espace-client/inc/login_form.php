@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
                 $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $row['id']]);
             }
-            redirect('index.php');
+            redirect($loginRole === 'client' ? '../index.html' : 'index.php');
         }
         $pdo->prepare('INSERT INTO login_attempts (email, ip) VALUES (?, ?)')->execute([substr($email, 0, 190), $ip]);
         if ($row && ($row['role'] === $loginRole || $row['role'] === 'admin')) {
