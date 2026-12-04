@@ -49,7 +49,6 @@ page_header('Connexion');
 ?>
 <div class="auth">
 <h1>Connexion</h1>
-<p class="lead">Espace réservé aux clients invités et à l’administratrice.</p>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 <form class="stack" method="post" autocomplete="on">
   <?= csrf_field() ?>
