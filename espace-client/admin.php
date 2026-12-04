@@ -16,7 +16,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     $id = (int) ($_POST['id'] ?? 0);
 
-    if ($action === 'mark_client_seen') {
+    if ($action === 'completed_receipts') {
+        header('Content-Type: application/json; charset=utf-8');
+        $ids = $pdo->query("SELECT id FROM projects WHERE status = 'termine'")->fetchAll(PDO::FETCH_COLUMN);
+        session_write_close();
+        echo json_encode(completed_stripe_receipts($ids));
+        exit;
+    } elseif ($action === 'mark_client_seen') {
         header('Content-Type: application/json; charset=utf-8');
         $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND (role = 'client' OR
             (role = 'admin' AND EXISTS (SELECT 1 FROM projects p WHERE p.user_id = users.id)))");
@@ -296,8 +302,15 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <a class="stat" href="admin.php?tab=clients&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>Demandes à traiter</span></a>
   <a class="stat" href="admin.php?tab=clients&amp;status=actifs"><b><?= (int) $count['accepte'] + (int) $count['paye'] + (int) $count['encours'] ?></b><span>Acceptés / payés / en cours</span></a>
   <div class="stat"><b><?= $unpricedProjects > 0 && $pricedProjects === 0 ? 'À chiffrer' : e(money((string) $revenue)) ?></b><span>Chiffre d’affaires potentiel</span></div>
+  <div class="stat" id="completed-receipts" data-csrf="<?= e(csrf_token()) ?>">
+    <b data-receipts-value role="status">En attente</b><span>Encaissements confirmés — projets terminés</span>
+    <span data-receipts-retry-container hidden><button class="btn ghost-dark" type="button" data-receipts-retry>Réessayer</button></span>
+    <noscript><span>Activez JavaScript pour vérifier les paiements.</span></noscript>
+  </div>
 </div>
 <p class="small">Le potentiel additionne les prix des projets acceptés, payés, en cours ou terminés, y compris les projets de test. Il ne correspond pas nécessairement aux paiements reçus.</p>
+<p class="small">Les encaissements comprennent uniquement les paiements Stripe réels confirmés pour les projets actuellement terminés, après remboursements et avant frais Stripe. Les autres paiements ne sont pas suivis ici ; supprimer un projet ou changer son statut modifie ce total.</p>
+<p class="alert" data-receipts-error role="alert" hidden></p>
 <?php if ($unpricedProjects > 0): ?><p class="small"><?= $unpricedProjects ?> projet(s) sans prix ne sont pas inclus dans le potentiel.</p><?php endif; ?>
 <h2>Statut des projets</h2>
 <p class="small">Les demandes à traiter sont celles au statut « À traiter » ; les projets à finaliser ou en attente de paiement ont leur propre statut.</p>
@@ -545,4 +558,5 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
     <button class="btn" type="submit">Ajouter l’offre</button>
   </form>
 </section><?php endif; ?>
+<script src="admin-dashboard.js?v=20261204-1" defer></script>
 <?php page_footer();

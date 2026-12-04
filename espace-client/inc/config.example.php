@@ -10,4 +10,6 @@ return [
     'setup_key' => '',
     // Mettre true en production (HTTPS) pour que le cookie de session soit sécurisé.
     'secure_cookies' => false,
+    // Clé secrète Stripe (facultative) : sans clé, les paiements sont simulés.
+    'stripe_secret' => '',
 ];

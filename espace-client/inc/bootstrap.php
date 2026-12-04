@@ -7,6 +7,7 @@ if (!is_file($configFile)) {
     exit('Configuration manquante : copiez inc/config.example.php en inc/config.php.');
 }
 $config = require $configFile;
+require_once __DIR__ . '/stripe-receipts.php';
 
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
@@ -357,14 +358,18 @@ function quote(?int $offerId, string $optionsCsv): array
     return ['lines' => $lines, 'total' => $total, 'complete' => $complete && $lines !== [] && $total > 0];
 }
 
-function stripe_request(string $method, string $path, array $params = []): ?array
+function stripe_request(string $method, string $path, array $params = [], int $timeout = 15): ?array
 {
     $key = (string) ($GLOBALS['config']['stripe_secret'] ?? '');
     if ($key === '' || !function_exists('curl_init')) {
         return null;
     }
-    $ch = curl_init('https://api.stripe.com/v1/' . $path);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_USERPWD => $key . ':', CURLOPT_CUSTOMREQUEST => $method]);
+    $url = 'https://api.stripe.com/v1/' . $path;
+    if ($method === 'GET' && $params) {
+        $url .= '?' . http_build_query($params);
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_USERPWD => $key . ':', CURLOPT_CUSTOMREQUEST => $method]);
     if ($method === 'POST') {
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
     }
@@ -569,7 +574,8 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
         . '<link rel="stylesheet" href="espace.css?v=20261204-3"><link rel="stylesheet" href="../header.css?v=20261204-1">'
-        . '<script src="../header.js?v=20261204-1" defer></script></head><body'
+        . '<script src="../header.js?v=20261204-1" defer></script>'
+        . '<script src="success-notices.js?v=20261204-1" defer></script></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
     $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
