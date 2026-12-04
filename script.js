@@ -141,3 +141,45 @@ if (reviewsList) {
     })
     .catch(() => {});
 }
+
+const accountLink = document.querySelector('.navigation a[href$="espace-client/login.php"]');
+
+if (accountLink && window.location.hostname.endsWith('hostingersite.com')) {
+  fetch('/espace-client/statut.php', { credentials: 'same-origin', cache: 'no-store' })
+    .then((response) => (response.ok ? response.json() : { connected: false }))
+    .then((status) => {
+      if (!status.connected) return;
+
+      const spaceLink = accountLink.cloneNode();
+      spaceLink.href = '/espace-client/index.php';
+      spaceLink.textContent = status.mode === 'admin' ? 'Administration' : 'Mon espace';
+      accountLink.before(spaceLink);
+
+      accountLink.textContent = 'Déconnexion';
+      accountLink.href = '#';
+      accountLink.addEventListener('click', async (event) => {
+        event.preventDefault();
+        const body = new URLSearchParams({ csrf: status.csrf });
+        await fetch('/espace-client/logout.php', { method: 'POST', body, credentials: 'same-origin' }).catch(() => {});
+        sessionStorage.removeItem('connexion-annoncee');
+        window.location.reload();
+      });
+
+      if (!sessionStorage.getItem('connexion-annoncee')) {
+        sessionStorage.setItem('connexion-annoncee', '1');
+        const notice = document.createElement('div');
+        notice.className = 'login-notice';
+        notice.setAttribute('role', 'status');
+        const text = document.createElement('span');
+        text.textContent = `Vous êtes connecté(e), ${status.name}.`;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = 'Fermer';
+        close.addEventListener('click', () => notice.remove());
+        notice.append(text, close);
+        document.body.prepend(notice);
+        window.setTimeout(() => notice.remove(), 8000);
+      }
+    })
+    .catch(() => {});
+}
