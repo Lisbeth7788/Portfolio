@@ -56,6 +56,6 @@ page_header('Connexion');
   <label>Mot de passe<input type="password" name="password" required autocomplete="current-password" maxlength="200"></label>
   <button class="btn" type="submit">Se connecter</button>
 </form>
-<p class="small">Pas encore de compte ? L’accès se fait sur invitation : <a href="../contact.html#formulaire-contact">demandez-le ici</a>.</p>
+<p class="small">Pas encore de compte ? <a href="register.php">Créer un compte</a></p>
 </div>
 <?php page_footer();
