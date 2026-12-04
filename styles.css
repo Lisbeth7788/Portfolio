@@ -202,6 +202,7 @@ ul { margin: 0; }
 }
 
 @media (max-width: 700px) {
+  .site-header { background: var(--paper); backdrop-filter: none; }
   .topbar { width: calc(100% - 2.4rem); min-height: 4.75rem; }
   .menu-toggle { display: inline-flex; min-width: 5.5rem; min-height: 2.9rem; padding: .65rem .85rem; align-items: center; justify-content: center; gap: .65rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); box-shadow: 0 5px 16px rgba(17,25,23,.16); color: var(--white); cursor: pointer; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
   .menu-toggle:hover, .menu-toggle:focus-visible, .menu-toggle[aria-expanded="true"] { border-color: var(--green); background: var(--green); }
@@ -211,8 +212,8 @@ ul { margin: 0; }
   .menu-icon i { display: block; width: 100%; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s ease; }
   .menu-toggle[aria-expanded="true"] .menu-icon i:first-child { transform: translateY(3px) rotate(45deg); }
   .menu-toggle[aria-expanded="true"] .menu-icon i:last-child { transform: translateY(-3px) rotate(-45deg); }
-  .navigation { position: fixed; top: 4.75rem; right: 0; bottom: 0; left: 0; display: flex; padding: 3rem 1.5rem; align-items: stretch; flex-direction: column; gap: 0; background: var(--paper); opacity: 0; pointer-events: none; transform: translateY(-1rem); transition: opacity .2s ease, transform .2s ease; }
-  .navigation.is-open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .navigation { position: fixed; top: 4.75rem; right: 0; bottom: 0; left: 0; display: flex; min-height: calc(100vh - 4.75rem); padding: 3rem 1.5rem; align-items: stretch; flex-direction: column; gap: 0; overflow-y: auto; background: var(--paper); opacity: 0; pointer-events: none; transform: translateY(-1rem); transition: opacity .2s ease, transform .2s ease; }
+  .navigation.is-open { background: var(--paper); opacity: 1; pointer-events: auto; transform: translateY(0); }
   .navigation a { padding: 1rem 0; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: 1.8rem; }
   .navigation .nav-contact { margin-top: 1.5rem; padding: .8rem; border: 1px solid var(--green); font-family: var(--sans); font-size: .9rem; text-align: center; }
   .hero-grid { width: 88%; min-height: auto; padding: 3.5rem 0 5rem; gap: 3.5rem; }
