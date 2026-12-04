@@ -168,7 +168,7 @@ page_header('Mon espace', $user);
 <?php endif; ?>
 
 <h2>Mes projets</h2>
-<?php if (!$mine): ?><p class="empty-box">Aucun projet pour le moment. <?php if ($isClient): ?><a href="tarifs.php">Composer ma commande</a><?php endif; ?></p><?php else: ?>
+<?php if (!$mine): ?><p class="empty-box">Aucun projet pour le moment. <?php if ($isClient): ?><a href="tarifs.php">Voir les tarifs</a><?php endif; ?></p><?php else: ?>
 <div class="card"><table class="projects">
   <tr><th>Projet</th><th>Statut</th><th>Prix</th><th>Délai</th><th></th></tr>
   <?php foreach ($mine as $p): ?>
@@ -178,6 +178,6 @@ page_header('Mon espace', $user);
 </table></div>
 <?php endif; ?>
 <?php if ($isClient): ?>
-<p><a class="btn" href="tarifs.php">Voir les tarifs et composer une commande</a></p>
+<p><a class="btn" href="tarifs.php">Voir les tarifs</a></p>
 <?php endif; ?>
 <?php page_footer();

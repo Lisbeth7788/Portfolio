@@ -568,12 +568,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             . '<a href="dashboard.php">Mon espace</a>'
             . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Déconnexion</button></form>'
             . '</nav></div></header>';
-        $cur = basename($_SERVER['SCRIPT_NAME'] ?? '');
-        $on = static fn (string $f): string => $cur === $f ? ' aria-current="page" class="on"' : '';
-        $spaceLinks = '<nav class="space-links" aria-label="Mon espace">'
-            . '<a href="dashboard.php"' . $on('dashboard.php') . '>Mes projets</a>'
-            . '<a href="tarifs.php"' . $on('tarifs.php') . '>Composer ma commande</a>'
-            . '<a href="messages.php"' . $on('messages.php') . '>Messages' . $badge . '</a></nav>';
+        $spaceLinks = '';
     } else {
         $spaceLinks = '';
         echo '<header class="site-banner"><div class="topbar">' . $logo

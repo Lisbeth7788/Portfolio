@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $offers = $pdo->query('SELECT id, title, description, price_label, price_amount, delay_label, features FROM offers ORDER BY sort_order, id')->fetchAll();
 $optPrices = option_prices();
 
-page_header('Composer ma commande', $user);
+page_header('Tarifs détaillés', $user);
 ?>
 <div class="msg-head centered"><div><h1>Tarifs détaillés</h1>
 <p class="small">Composez votre projet : choisissez une offre et vos options, puis finalisez votre commande dans votre espace.</p></div></div>
