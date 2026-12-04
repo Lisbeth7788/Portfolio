@@ -25,11 +25,11 @@ if (empty($GLOBALS['config']['stripe_secret'])) {
 <h1>Paiement</h1>
 <form class="card stack" method="post" action="pay.php?projet=<?= (int) $project['id'] ?>">
   <?= csrf_field() ?>
-  <p class="small"><strong>Mode démonstration :</strong> aucun vrai paiement n’est effectué, vous pouvez saisir n’importe quoi.</p>
   <p><?= e($project['title']) ?> — <strong><?= e(money((string) $project['price'])) ?></strong></p>
-  <label>Numéro de carte<input inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242"></label>
-  <label>Expiration<input autocomplete="off" placeholder="MM/AA"></label>
-  <label>Cryptogramme<input autocomplete="off" placeholder="123"></label>
+  <label>Nom du titulaire de la carte<input autocomplete="cc-name" placeholder="Prénom Nom"></label>
+  <label>Numéro de carte<input inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456"></label>
+  <label>Expiration<input autocomplete="cc-exp" placeholder="MM/AA"></label>
+  <label>Cryptogramme<input inputmode="numeric" autocomplete="cc-csc" placeholder="123"></label>
   <div class="row">
     <button class="btn" type="submit">Payer <?= e(money((string) $project['price'])) ?></button>
     <a class="btn ghost-dark" href="dashboard.php?projet=<?= (int) $project['id'] ?>">Annuler</a>

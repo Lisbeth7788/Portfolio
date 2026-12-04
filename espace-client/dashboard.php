@@ -117,7 +117,7 @@ if (($_GET['paiement'] ?? '') === 'retour' && $editId > 0 && $isClient) {
     }
 }
 if (($_GET['paiement'] ?? '') === 'demo') {
-    $notice = 'Paiement reçu (mode démonstration), merci ! Nous revenons vers vous très vite dans votre espace.';
+    $notice = 'Paiement reçu, merci ! Nous revenons vers vous très vite dans votre espace.';
 }
 if (($_GET['paiement'] ?? '') === 'indisponible') {
     $error = 'Le paiement en ligne n’est pas encore activé. Nous vous contactons par message pour finaliser.';
