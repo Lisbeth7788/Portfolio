@@ -593,10 +593,14 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261204-5"><link rel="stylesheet" href="../header.css?v=20261204-1">'
-        . '<script src="../header.js?v=20261204-1" defer></script>'
+        . '<link rel="stylesheet" href="espace.css?v=20261204-5"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<script src="../header.js?v=20261204-2" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
+    if ($user && !empty($_SESSION['just_connected'])) {
+        unset($_SESSION['just_connected']);
+        echo '<div data-auth-notice="connected" data-auth-name="' . e($user['name']) . '"></div>';
+    }
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
     render_main_navigation($user, $isAdmin, $script);
     if ($isAdmin && !$user) {

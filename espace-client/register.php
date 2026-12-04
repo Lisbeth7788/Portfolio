@@ -50,9 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['user_id'] = $id;
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
-            if ($returnDestination !== null) {
-                $_SESSION['just_connected'] = true;
-            }
+            $_SESSION['just_connected'] = true;
             redirect($returnDestination ?? 'index.php');
         }
     }

@@ -159,23 +159,22 @@ if (accountLink && window.location.hostname.endsWith('hostingersite.com')) {
       accountLink.addEventListener('click', async (event) => {
         event.preventDefault();
         const body = new URLSearchParams({ csrf: status.csrf });
-        await fetch('/espace-client/logout.php', { method: 'POST', body, credentials: 'same-origin' }).catch(() => {});
-        window.location.reload();
+        try {
+          const response = await fetch('/espace-client/logout.php', { method: 'POST', body, credentials: 'same-origin' });
+          if (!response.ok || !response.redirected || new URL(response.url).pathname !== '/espace-client/login.php') {
+            throw new Error('La déconnexion n’a pas été confirmée.');
+          }
+          const destination = new URL(window.location.href);
+          destination.searchParams.set('deconnexion', '1');
+          window.location.assign(destination.href);
+        } catch (error) {
+          console.error('Échec de la déconnexion.', error);
+          showAuthNotice('error');
+        }
       });
 
       if (status.justConnected) {
-        const notice = document.createElement('div');
-        notice.className = 'login-notice';
-        notice.setAttribute('role', 'status');
-        const text = document.createElement('span');
-        text.textContent = `Vous êtes connecté(e), ${status.name}.`;
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.textContent = 'Fermer';
-        close.addEventListener('click', () => notice.remove());
-        notice.append(text, close);
-        document.body.prepend(notice);
-        window.setTimeout(() => notice.remove(), 8000);
+        showAuthNotice('connected', status.name);
       }
     })
     .catch(() => {});

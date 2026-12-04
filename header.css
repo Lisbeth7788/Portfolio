@@ -17,6 +17,18 @@
 .menu-toggle { display: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 body.menu-open { overflow: hidden; }
 
+.auth-notice { position: fixed; z-index: 200; top: 1rem; left: 50%; display: flex; width: min(25rem, calc(100% - 2rem)); padding: .9rem 1rem; align-items: center; gap: .8rem; transform: translateX(-50%); border: 1px solid #d5e6db; border-radius: 1rem; background: #fff; box-shadow: 0 12px 40px rgba(17, 25, 23, .18); color: #111917; font: 14px/1.4 "Manrope", sans-serif; }
+.auth-notice__icon { display: grid; flex: 0 0 2.4rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #e2f2e7; color: #216653; font-size: 1.15rem; font-weight: 800; place-items: center; }
+.auth-notice__content { flex: 1; min-width: 0; }
+.auth-notice__content strong, .auth-notice__content span { display: block; }
+.auth-notice__content strong { font-weight: 800; }
+.auth-notice__content span { color: #5d6763; overflow-wrap: anywhere; }
+.auth-notice__close { flex: 0 0 2rem; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #5d6763; font: inherit; font-size: 1.4rem; cursor: pointer; }
+.auth-notice__close:hover, .auth-notice__close:focus-visible { background: #edf2ee; color: #111917; }
+.auth-notice__close:focus-visible { outline: 2px solid #216653; outline-offset: 2px; }
+.auth-notice--error { border-color: #e6b3b0; }
+.auth-notice--error .auth-notice__icon { background: #fff0ef; color: #a12622; }
+
 @media (max-width: 1050px) {
   .site-header { background: #f7f8f3; backdrop-filter: none; }
   .site-header .topbar { width: calc(100% - 2.4rem); min-height: 4.75rem; }

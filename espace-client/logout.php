@@ -9,4 +9,4 @@ if (ini_get('session.use_cookies')) {
     setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => 'Strict']);
 }
 session_destroy();
-redirect('login.php');
+redirect('login.php?deconnexion=1');

@@ -9,8 +9,6 @@ if (!$user) {
 if ($user['role'] === 'admin') {
     redirect('admin.php');
 }
-$justConnected = !empty($_SESSION['just_connected']);
-unset($_SESSION['just_connected']);
 $pdo = db();
 ensure_crm_columns();
 ensure_offers_schema();
@@ -47,7 +45,6 @@ $optPrices = option_prices();
 
 page_header('Tarifs détaillés', $user);
 ?>
-<?php if ($justConnected): ?><div class="alert ok login-notice" role="status">Vous êtes connecté(e), <?= e($user['name']) ?>. <button type="button">Fermer</button></div><?php endif; ?>
 <div class="msg-head centered"><div><h1>Tarifs détaillés</h1>
 <p class="small">Composez votre projet : choisissez une offre et vos options, puis finalisez votre commande dans votre espace.</p></div></div>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>

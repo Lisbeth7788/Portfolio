@@ -107,11 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 page_header('Messages', $user);
-if (!$isAdmin && !empty($_SESSION['just_connected'])) {
-    unset($_SESSION['just_connected']);
-    echo '<div class="alert ok" role="status">Vous êtes connecté(e), ' . e($user['name']) . '.</div>';
-}
-
 if ($isAdmin && $clientId === 0) {
     $rows = $pdo->query("SELECT u.id, u.name, u.email,
             (SELECT COUNT(*) FROM messages m WHERE m.user_id = u.id AND m.sender = 'client' AND m.read_at IS NULL) AS unread,

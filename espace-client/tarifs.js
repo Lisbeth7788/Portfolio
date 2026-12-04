@@ -1,10 +1,4 @@
 (() => {
-  const notice = document.querySelector('.login-notice');
-  if (notice) {
-    notice.querySelector('button').addEventListener('click', () => notice.remove());
-    window.setTimeout(() => notice.remove(), 8000);
-  }
-
   const form = document.getElementById('composer');
   const total = document.getElementById('total');
   if (!form || !total) return;
