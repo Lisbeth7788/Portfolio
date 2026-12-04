@@ -10,7 +10,25 @@ $error = '';
 $sent = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user['role'] === 'client') {
     require_post();
-    $title = trim((string) ($_POST['title'] ?? ''));
+    if (($_POST['action'] ?? '') === 'interest') {
+        $stmt = $pdo->prepare('SELECT title FROM offers WHERE id = ?');
+        $stmt->execute([(int) ($_POST['offer_id'] ?? 0)]);
+        $offerTitle = $stmt->fetchColumn();
+        $dup = $pdo->prepare("SELECT COUNT(*) FROM projects WHERE user_id = ? AND title = ? AND status = 'demande'");
+        $dup->execute([$user['id'], (string) $offerTitle]);
+        if ($offerTitle === false) {
+            $error = 'Offre introuvable.';
+        } elseif ((int) $dup->fetchColumn() > 0) {
+            $error = 'Vous avez déjà demandé cette offre. Elle est en cours de traitement.';
+        } elseif ((int) $pdo->query("SELECT COUNT(*) FROM projects WHERE status = 'demande'")->fetchColumn() >= MAX_PENDING_REQUESTS) {
+            $error = 'Les demandes sont momentanément suspendues. Merci de réessayer plus tard.';
+        } else {
+            $pdo->prepare("INSERT INTO projects (user_id, title, status) VALUES (?, ?, 'demande')")->execute([$user['id'], $offerTitle]);
+            log_activity((int) $user['id'], 'demande', (string) $offerTitle);
+            notify_admin('Un client est intéressé par une offre', $user['name'] . ' (' . $user['email'] . ') est intéressé(e) par : ' . $offerTitle);
+            $sent = true;
+        }
+    } else {
     $description = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
     $service = (string) ($_POST['service'] ?? '');
     $budget = (string) ($_POST['budget'] ?? '');
@@ -34,9 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user['role'] === 'client') {
             . "\n\n" . mb_substr($description, 0, 500));
         $sent = true;
     }
+    }
 }
 
-$offers = $pdo->query('SELECT title, description, price_label FROM offers ORDER BY sort_order, id')->fetchAll();
+$offers = $pdo->query('SELECT id, title, description, price_label FROM offers ORDER BY sort_order, id')->fetchAll();
 $mine = $pdo->prepare('SELECT title, status, price, delay_label, created_at FROM projects WHERE user_id = ? ORDER BY created_at DESC');
 $mine->execute([$user['id']]);
 $mine = $mine->fetchAll();
@@ -44,6 +63,8 @@ $mine = $mine->fetchAll();
 page_header('Mon espace', $user);
 ?>
 <h1>Mon espace</h1>
+<?php if ($sent): ?><div class="alert ok" role="status">Votre demande a bien été envoyée. Vous recevrez une réponse dans votre espace.</div><?php endif; ?>
+<?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 
 <h2>Mes projets</h2>
 <?php if (!$mine): ?><p class="small">Aucun projet pour le moment.</p><?php else: ?>
@@ -57,8 +78,6 @@ page_header('Mon espace', $user);
 
 <?php if ($user['role'] === 'client'): ?>
 <h2>Nouvelle demande de devis</h2>
-<?php if ($sent): ?><div class="alert ok" role="status">Votre demande a bien été envoyée. Vous recevrez une réponse dans votre espace.</div><?php endif; ?>
-<?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 <form class="card stack" method="post">
   <?= csrf_field() ?>
   <label>Type de projet
@@ -91,6 +110,9 @@ page_header('Mon espace', $user);
     <h3><?= e($offer['title']) ?></h3>
     <?php if ($offer['description'] !== ''): ?><p><?= e($offer['description']) ?></p><?php endif; ?>
     <p class="price"><?= e($offer['price_label']) ?></p>
+    <?php if ($user['role'] === 'client'): ?>
+    <form method="post" class="row quick"><?= csrf_field() ?><input type="hidden" name="action" value="interest"><input type="hidden" name="offer_id" value="<?= (int) $offer['id'] ?>"><button class="btn" type="submit">Cette offre m’intéresse</button></form>
+    <?php endif; ?>
   </article>
 <?php endforeach; ?>
 <?php if (!$offers): ?><p class="small">Les tarifs seront bientôt disponibles.</p><?php endif; ?>

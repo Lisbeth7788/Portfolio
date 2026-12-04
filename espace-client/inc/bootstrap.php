@@ -231,6 +231,10 @@ function ensure_crm_columns(): void
         db()->exec("ALTER TABLE projects ADD COLUMN service VARCHAR(30) NOT NULL DEFAULT '', ADD COLUMN options VARCHAR(255) NOT NULL DEFAULT '',
             ADD COLUMN budget VARCHAR(20) NOT NULL DEFAULT '', ADD COLUMN wanted_delay VARCHAR(20) NOT NULL DEFAULT '', ADD COLUMN admin_note TEXT NULL");
     }
+    if (!db()->query("SHOW COLUMNS FROM projects LIKE 'admin_seen'")->fetchAll()) {
+        db()->exec('ALTER TABLE projects ADD COLUMN admin_seen TINYINT(1) NOT NULL DEFAULT 0');
+        db()->exec('UPDATE projects SET admin_seen = 1');
+    }
 }
 
 const MAX_PENDING_REQUESTS = 1000;

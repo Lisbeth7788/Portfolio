@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$tab = in_array($_GET['tab'] ?? '', ['projets', 'projet', 'clients', 'client', 'tarifs'], true) ? $_GET['tab'] : 'accueil';
+$tab = in_array($_GET['tab'] ?? '', ['projet', 'clients', 'client', 'tarifs'], true) ? $_GET['tab'] : (($_GET['tab'] ?? '') === 'projets' ? 'clients' : 'accueil');
 $itemId = (int) ($_GET['id'] ?? 0);
 
 $clients = $pdo->query("SELECT id, name, email, is_active, created_at FROM users WHERE role = 'client' ORDER BY name")->fetchAll();
@@ -94,8 +94,12 @@ $offers = $pdo->query('SELECT id, title, description, price_label, sort_order FR
 $unread = unread_count($admin);
 
 $count = array_fill_keys(array_keys(PROJECT_STATUSES), 0);
+$newCount = 0;
 $revenue = 0.0;
 foreach ($projects as $p) {
+    if (!$p['admin_seen']) {
+        $newCount++;
+    }
     $count[$p['status']] = ($count[$p['status']] ?? 0) + 1;
     if (in_array($p['status'], ['accepte', 'encours', 'termine'], true) && $p['price'] !== null) {
         $revenue += (float) $p['price'];
@@ -108,6 +112,9 @@ if ($tab === 'projet' && $itemId > 0) {
     foreach ($projects as $p) {
         if ((int) $p['id'] === $itemId) {
             $project = $p;
+            if (!$p['admin_seen']) {
+                $pdo->prepare('UPDATE projects SET admin_seen = 1 WHERE id = ?')->execute([$itemId]);
+            }
         }
     }
 }
@@ -146,7 +153,7 @@ if ($tab === 'client') {
 }
 
 $filter = (string) ($_GET['status'] ?? '');
-$shown = array_values(array_filter($projects, static fn ($p) => $filter === '' || $p['status'] === $filter));
+$q = trim((string) ($_GET['q'] ?? ''));
 
 $self = 'admin.php' . ($tab === 'accueil' ? '' : '?tab=' . $tab . ($itemId > 0 && in_array($tab, ['projet', 'client'], true) ? '&id=' . $itemId : ''));
 
@@ -190,8 +197,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 ?>
 <nav class="tabs" aria-label="Sections de l’administration">
   <a href="admin.php"<?= $on(['accueil']) ?>>Tableau de bord</a>
-  <a href="admin.php?tab=projets"<?= $on(['projets', 'projet']) ?>>Projets</a>
-  <a href="admin.php?tab=clients"<?= $on(['clients', 'client']) ?>>Clients</a>
+  <a href="admin.php?tab=clients"<?= $on(['clients', 'client', 'projet']) ?>>Clients et projets<?= $newCount > 0 ? ' <span class="badge">' . (int) $newCount . '</span>' : '' ?></a>
   <a href="admin.php?tab=tarifs"<?= $on(['tarifs']) ?>>Tarifs</a>
   <a href="messages.php">Messages<?= $unread > 0 ? ' <span class="badge">' . (int) $unread . '</span>' : '' ?></a>
 </nav>
@@ -214,8 +220,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <div class="cards">
 <?php foreach ($pg['items'] as $p): ?>
   <div class="card client">
-    <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></h3>
-    <p class="small"><?= e($p['client_name'] ?? 'Client non renseigné') ?> · <?= e(substr((string) $p['created_at'], 0, 10)) ?></p>
+    <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?></h3> · <?= e(substr((string) $p['created_at'], 0, 10)) ?></p>
     <?= request_summary($p) ?>
     <?php if ($p['description']): ?><p><?= e(mb_substr($p['description'], 0, 160)) ?></p><?php endif; ?>
     <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
@@ -226,37 +231,8 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <?= pager($pg, 'admin.php?') ?>
 <?php endif; ?>
 
-<?php elseif ($tab === 'projets'): ?>
-<h1>Projets</h1>
-<form class="filters" method="get">
-  <input type="hidden" name="tab" value="projets">
-  <select name="status" aria-label="Filtrer par statut">
-    <option value="">Tous les statuts</option>
-    <?php foreach (PROJECT_STATUSES as $key => $label): ?><option value="<?= e($key) ?>"<?= $filter === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
-  </select>
-  <button class="btn" type="submit">Filtrer</button>
-  <a class="btn" href="admin.php?tab=projet">Ajouter un projet</a>
-</form>
-<?php if (!$shown): ?><p class="small">Aucun projet.</p><?php else: ?>
-<?php $pg = paginate($shown, 'page'); ?>
-<div class="card"><table class="projects">
-  <tr><th>Projet</th><th>Client</th><th>Type</th><th>Statut</th><th>Prix</th><th>Délai</th></tr>
-  <?php foreach ($pg['items'] as $p): ?>
-  <tr>
-    <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td>
-    <td><?= e($p['client_name'] ?? '—') ?></td>
-    <td><?= e(SERVICES[$p['service']] ?? '—') ?></td>
-    <td><?= pill($p['status']) ?></td>
-    <td><?= e(money($p['price'])) ?></td>
-    <td><?= e($p['delay_label'] ?: '—') ?></td>
-  </tr>
-  <?php endforeach; ?>
-</table></div>
-<?= pager($pg, 'admin.php?tab=projets&status=' . urlencode($filter) . '&') ?>
-<?php endif; ?>
-
 <?php elseif ($tab === 'projet'): ?>
-<p class="small"><a href="admin.php?tab=projets">← Retour aux projets</a></p>
+<p class="small"><a href="admin.php?tab=clients">← Retour aux clients et projets</a></p>
 <h1><?= $project ? 'Modifier le projet' : 'Nouveau projet' ?></h1>
 <form class="card stack" method="post" action="<?= e($self) ?>">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) ($project['id'] ?? 0) ?>">
@@ -297,21 +273,61 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <label>Note interne (invisible pour le client)<textarea name="admin_note" rows="3" maxlength="3000"><?= e($project['admin_note'] ?? '') ?></textarea></label>
   <button class="btn" name="action" value="save_project">Enregistrer</button>
 </form>
-<?php if ($project): ?><div class="actions"><?= confirm_delete('delete_project', (int) $project['id'], 'admin.php?tab=projets', 'Supprimer ce projet') ?></div><?php endif; ?>
+<?php if ($project): ?><div class="actions"><?= confirm_delete('delete_project', (int) $project['id'], 'admin.php?tab=clients', 'Supprimer ce projet') ?></div><?php endif; ?>
 
 <?php elseif ($tab === 'clients'): ?>
-<h1>Clients</h1>
-<?php if (!$clients): ?><p class="small">Aucun client.</p><?php else: ?>
-<div class="card"><table>
-  <tr><th>Nom</th><th>E-mail</th><th>Projets</th></tr>
-  <?php foreach ($clients as $c): ?>
-  <tr>
-    <td><a href="admin.php?tab=client&amp;id=<?= (int) $c['id'] ?>"><?= e($c['name']) ?></a><?= $c['is_active'] ? '' : ' <span class="pill off">Désactivé</span>' ?></td>
-    <td class="small"><?= e($c['email']) ?></td>
-    <td><?= count(array_filter($projects, static fn ($p) => (int) $p['user_id'] === (int) $c['id'])) ?></td>
-  </tr>
+<h1>Clients et projets</h1>
+<form class="filters" method="get">
+  <input type="hidden" name="tab" value="clients">
+  <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher un client" maxlength="100" aria-label="Rechercher">
+  <select name="status" aria-label="Filtrer par statut de projet">
+    <option value="">Tous les statuts</option>
+    <?php foreach (PROJECT_STATUSES as $key => $label): ?><option value="<?= e($key) ?>"<?= $filter === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+  </select>
+  <button class="btn" type="submit">Filtrer</button>
+  <a class="btn" href="admin.php?tab=projet">Ajouter un projet</a>
+</form>
+<?php
+$byClient = [];
+foreach ($projects as $p) {
+    if ($filter === '' || $p['status'] === $filter) {
+        $byClient[(int) $p['user_id']][] = $p;
+    }
+}
+$rows = array_values(array_filter($clients, static fn ($c) => ($q === '' || mb_stripos($c['name'] . ' ' . $c['email'], $q) !== false)
+    && ($filter === '' || isset($byClient[(int) $c['id']]))));
+$orphans = $q === '' ? ($byClient[0] ?? []) : [];
+?>
+<?php if (!$rows && !$orphans): ?><p class="small">Aucun résultat.</p><?php else: ?>
+<?php $pg = paginate($rows, 'page', 10); ?>
+<div class="cards">
+<?php foreach ($pg['items'] as $c): $mine = $byClient[(int) $c['id']] ?? []; ?>
+  <div class="card client">
+    <h3><a href="admin.php?tab=client&amp;id=<?= (int) $c['id'] ?>"><?= e($c['name']) ?></a><?= $c['is_active'] ? '' : ' <span class="pill off">Désactivé</span>' ?></h3>
+    <p class="small"><?= e($c['email']) ?></p>
+    <?php if (!$mine): ?><p class="small">Aucun projet.</p><?php else: ?>
+    <table class="projects">
+      <?php foreach ($mine as $p): ?>
+      <tr>
+        <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br><span class="small"><?= e(SERVICES[$p['service']] ?? '') ?></span></td>
+        <td><?= pill($p['status']) ?></td>
+        <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?></td>
+      </tr>
+      <?php endforeach; ?>
+    </table>
+    <?php endif; ?>
+  </div>
+<?php endforeach; ?>
+</div>
+<?= pager($pg, 'admin.php?tab=clients&q=' . urlencode($q) . '&status=' . urlencode($filter) . '&') ?>
+<?php if ($orphans): ?>
+<h2>Projets sans client</h2>
+<div class="card"><table class="projects">
+  <?php foreach ($orphans as $p): ?>
+  <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td><td><?= pill($p['status']) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
   <?php endforeach; ?>
 </table></div>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php elseif ($tab === 'client'): ?>
