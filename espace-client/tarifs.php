@@ -2,7 +2,6 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 $user = current_user();
 if (!$user) {
     redirect('login.php?next=tarifs');

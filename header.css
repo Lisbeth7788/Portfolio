@@ -1,0 +1,34 @@
+.site-header { position: sticky; z-index: 50; top: 0; background: rgba(250, 248, 242, .92); border-bottom: 1px solid rgba(215, 205, 192, .85); backdrop-filter: blur(14px); color: #111917; font: 16px/1.65 "Manrope", sans-serif; }
+.site-header * { box-sizing: border-box; }
+.site-header .topbar { display: flex; min-height: 5rem; width: min(88%, 1240px); margin: auto; align-items: center; justify-content: space-between; }
+.site-header .logo { display: inline-flex; align-items: center; gap: .7rem; color: #111917; font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; text-decoration: none; text-transform: none; }
+.site-header .logo-icon { display: block; width: 2.5rem; height: 2.5rem; transition: transform .25s ease; }
+.site-header .logo:hover .logo-icon, .site-header .logo:focus-visible .logo-icon { transform: rotate(-8deg) scale(1.06); }
+.site-header .logo-word { display: inline-flex; align-items: baseline; gap: .12em; line-height: 1; }
+.site-header .logo-word b { font-weight: 800; letter-spacing: -.02em; }
+.site-header .logo-word em { color: #216653; font-style: normal; font-weight: 500; letter-spacing: -.02em; }
+.site-header .logo-word em::before { content: "/"; margin-right: .12em; color: #ff6846; font-weight: 800; }
+.navigation { display: flex; align-items: center; gap: 1.8rem; }
+.navigation a, .navigation button { position: relative; padding: 0; border: 0; background: none; color: #5d6763; font: inherit; font-size: .84rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+.navigation a::after, .navigation button::after { position: absolute; right: 0; bottom: -.4rem; left: 0; height: 2px; background: #ff6846; content: ""; transform: scaleX(0); transform-origin: right; transition: transform .25s ease; }
+.navigation a:hover, .navigation a:focus-visible, .navigation a.active, .navigation button:hover, .navigation button:focus-visible { color: #111917; }
+.navigation a:hover::after, .navigation a:focus-visible::after, .navigation a.active::after, .navigation button:hover::after, .navigation button:focus-visible::after { transform: scaleX(1); transform-origin: left; }
+.navigation form { margin: 0; }
+.menu-toggle { display: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+body.menu-open { overflow: hidden; }
+
+@media (max-width: 1050px) {
+  .site-header { background: #f7f8f3; backdrop-filter: none; }
+  .site-header .topbar { width: calc(100% - 2.4rem); min-height: 4.75rem; }
+  .menu-toggle { display: inline-flex; min-width: 5.5rem; min-height: 2.9rem; padding: .65rem .85rem; align-items: center; justify-content: center; gap: .65rem; border: 1px solid #111917; border-radius: 999px; background: #111917; box-shadow: 0 5px 16px rgba(17,25,23,.16); color: #fff; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+  .menu-toggle:hover, .menu-toggle:focus-visible, .menu-toggle[aria-expanded="true"] { border-color: #216653; background: #216653; }
+  .menu-toggle:active { transform: scale(.97); }
+  .menu-toggle-label { font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .menu-icon { display: grid; gap: 5px; width: 1.15rem; }
+  .menu-icon i { display: block; width: 100%; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s ease; }
+  .menu-toggle[aria-expanded="true"] .menu-icon i:first-child { transform: translateY(3px) rotate(45deg); }
+  .menu-toggle[aria-expanded="true"] .menu-icon i:last-child { transform: translateY(-3px) rotate(-45deg); }
+  .navigation { position: fixed; top: 4.75rem; right: 0; left: 0; display: flex; height: calc(100vh - 4.75rem); height: calc(100dvh - 4.75rem); padding: 3rem 1.5rem; align-items: stretch; flex-direction: column; gap: 0; overflow-y: auto; background: #f7f8f3; visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(-1rem); transition: opacity .2s ease, transform .2s ease, visibility .2s; }
+  .navigation.is-open { visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .navigation a, .navigation button { display: block; width: 100%; padding: 1rem 0; border-bottom: 1px solid #d1d5cb; font-size: 1.8rem; text-align: left; }
+}

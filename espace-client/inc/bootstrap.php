@@ -11,7 +11,7 @@ $config = require $configFile;
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
@@ -549,15 +549,36 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow">'
         . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
-        . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg"><link rel="stylesheet" href="espace.css"></head><body'
+        . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
+        . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
+        . '<link rel="stylesheet" href="espace.css?v=20261204-1"><link rel="stylesheet" href="../header.css?v=20261204-1">'
+        . '<script src="../header.js?v=20261204-1" defer></script></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
+    $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
+    echo '<header class="site-header"><div class="topbar">'
+        . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
+        . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
+        . '<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation-principale">'
+        . '<span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button>'
+        . '<nav id="navigation-principale" class="navigation" aria-label="Navigation principale">'
+        . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
+        . '<a href="' . ($user && !$isAdmin ? 'tarifs.php' : '../index.html#tarifs') . '"' . $on($script === 'tarifs.php') . '>Tarifs</a>'
+        . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
+    if ($user) {
+        echo '<a href="' . ($isAdmin ? 'admin.php' : 'dashboard.php') . '"' . $on($script === 'dashboard.php' || $script === 'admin.php') . '>'
+            . ($isAdmin ? 'Administration' : 'Mon espace') . '</a>'
+            . '<form method="post" action="logout.php">' . csrf_field() . '<button type="submit">Déconnexion</button></form>';
+    } else {
+        echo '<a href="login.php"' . $on($script === 'login.php') . '>Connexion</a>';
+    }
+    echo '</nav></div></header>';
     if ($isAdmin && !$user) {
         echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span><span class="admin-brand">DUC DEV</span>'
             . '<a class="admin-site" href="login.php">Espace client</a><a class="admin-site" href="../index.html">Site public</a></div></header><main class="wrap">' . back_link(null);
         return;
     }
     if ($isAdmin) {
-        $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
         $tabNow = (string) ($_GET['tab'] ?? 'accueil');
         $on = static fn (bool $c): string => $c ? ' class="on" aria-current="page"' : '';
         $unread = unread_count($user);
@@ -580,28 +601,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             . '</nav></header><main class="wrap">' . back_link($user);
         return;
     }
-    $logo = '<a class="logo" href="../index.html" aria-label="Retour à l\'accueil">'
-        . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>';
-    $general = '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
-        . '<a href="' . ($user ? 'tarifs.php' : '../index.html#tarifs') . '">Tarifs</a>'
-        . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
-    if ($user) {
-        $unread = unread_count($user);
-        $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
-        echo '<header class="site-banner"><div class="topbar">' . $logo
-            . '<nav class="site-nav" aria-label="Navigation du site">' . $general
-            . '<a href="dashboard.php">Mon espace</a>'
-            . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Déconnexion</button></form>'
-            . '</nav></div></header>';
-        $spaceLinks = '';
-    } else {
-        $spaceLinks = '';
-        echo '<header class="site-banner"><div class="topbar">' . $logo
-            . '<nav class="site-nav" aria-label="Navigation du site">' . $general
-            . '<a href="login.php" aria-current="page" class="active">Connexion</a>'
-            . '</nav></div></header>';
-    }
-    echo '<main class="wrap">' . $spaceLinks;
+    echo '<main class="wrap">';
 }
 
 function page_footer(): void
