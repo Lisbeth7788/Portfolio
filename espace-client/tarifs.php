@@ -37,7 +37,7 @@ $offers = $pdo->query('SELECT id, title, description, price_label, delay_label, 
 
 page_header('Composer ma commande', $user);
 ?>
-<div class="msg-head"><div><h1>Tarifs détaillés</h1>
+<div class="msg-head centered"><div><h1>Tarifs détaillés</h1>
 <p class="small">Composez votre projet : choisissez une offre et vos options, puis finalisez votre commande dans votre espace.</p></div></div>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 

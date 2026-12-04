@@ -221,3 +221,10 @@ body.is-admin { background:#eef0f6; }
 
 .site-nav form { margin:0; }
 .site-nav .btn.ghost { color:var(--ink); border:1px solid var(--ink); background:transparent; padding:.35rem .9rem; min-height:0; }
+
+.msg-head.centered { justify-content:center; text-align:center; }
+.wrap .steps-title { text-align:center; }
+.wrap .palette { text-align:center; justify-items:center; }
+.wrap .palette label.check { width:100%; text-align:center; }
+.wrap .offer-grid .pick { text-align:center; justify-items:center; }
+.offer-features { list-style-position:inside; padding-left:0; text-align:center; }
