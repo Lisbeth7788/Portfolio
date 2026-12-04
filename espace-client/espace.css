@@ -174,3 +174,8 @@ body.is-admin { background:#eef0f6; }
 .is-admin .wrap .btn.ghost { color:#1d2145; border-color:#1d2145; }
 .is-admin .tabs a.on { background:#1d2145; }
 @media (max-width:640px) { .admin-user { margin-left:0; } .admin-nav a { padding:.65rem .9rem; } }
+
+.wrap .panel { text-align:left; margin:0 0 1.5rem; padding:1rem 1.25rem; background:#fff; border:1px solid var(--line); border-radius:16px; }
+.wrap .panel h2 { margin:0 0 .8rem; font-size:1.1rem; }
+.wrap .empty-box { margin:0; padding:1.5rem 1rem; border:2px dashed var(--line); border-radius:12px; text-align:center; color:var(--muted); }
+.wrap .panel .stars { color:#d98e00; }

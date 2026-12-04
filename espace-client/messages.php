@@ -44,19 +44,40 @@ if ($isAdmin && $clientId === 0) {
         FROM users u WHERE u.role = 'client' AND u.password_hash IS NOT NULL
         ORDER BY unread DESC, last_at DESC, u.name")->fetchAll();
     ?>
-    <h1>Messages des clients</h1>
-    <p class="lead">Les messages et avis laissés par tes clients. Clique sur un client pour lire et répondre.</p>
-    <div class="convos">
-    <?php foreach ($rows as $r): ?>
-      <a class="card convo" href="messages.php?client=<?= (int) $r['id'] ?>">
-        <span class="row"><strong><?= e($r['name']) ?></strong>
-          <span><?php if ($r['avg_rating'] !== null): ?>★ <?= e((string) $r['avg_rating']) ?>/5 <?php endif; ?>
-          <?php if ((int) $r['unread'] > 0): ?><span class="badge"><?= (int) $r['unread'] ?> nouveau(x)</span><?php endif; ?></span></span>
-        <span class="small"><?= e($r['email']) ?> · <?= $r['last_at'] ? 'dernier message : ' . e($r['last_at']) : 'aucun message' ?></span>
-      </a>
-    <?php endforeach; ?>
-    </div>
-    <?php if (!$rows): ?><p>Aucun message pour l’instant.</p><?php endif;
+    $reviews = $pdo->query("SELECT m.user_id, m.body, m.rating, m.created_at, u.name FROM messages m JOIN users u ON u.id = m.user_id WHERE m.rating IS NOT NULL ORDER BY m.created_at DESC LIMIT 50")->fetchAll();
+    $totalUnread = array_sum(array_map(static fn ($r) => (int) $r['unread'], $rows));
+    ?>
+    <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Les échanges avec vos clients et les notes qu’ils vous laissent.</p></div></div>
+
+    <section class="panel" aria-labelledby="h-conv">
+      <h2 id="h-conv">Conversations <?php if ($totalUnread > 0): ?><span class="badge"><?= $totalUnread ?> non lu(s)</span><?php endif; ?></h2>
+      <div class="convos">
+      <?php foreach ($rows as $r): ?>
+        <a class="card convo" href="messages.php?client=<?= (int) $r['id'] ?>">
+          <span class="row"><strong><?= e($r['name']) ?></strong>
+            <span><?php if ($r['avg_rating'] !== null): ?>★ <?= e((string) $r['avg_rating']) ?>/5 <?php endif; ?>
+            <?php if ((int) $r['unread'] > 0): ?><span class="badge"><?= (int) $r['unread'] ?> nouveau(x)</span><?php endif; ?></span></span>
+          <span class="small"><?= e($r['email']) ?> · <?= $r['last_at'] ? 'dernier message : ' . e($r['last_at']) : 'aucun message' ?></span>
+        </a>
+      <?php endforeach; ?>
+      <?php if (!$rows): ?><p class="empty-box">Aucune conversation pour le moment. Les messages de vos clients apparaîtront ici, avec la possibilité de leur répondre.</p><?php endif; ?>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-avis">
+      <h2 id="h-avis">Avis des clients</h2>
+      <div class="convos">
+      <?php foreach ($reviews as $v): ?>
+        <a class="card convo" href="messages.php?client=<?= (int) $v['user_id'] ?>">
+          <span class="row"><strong><?= e($v['name']) ?></strong><span class="stars"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span></span>
+          <span><?= e(mb_substr($v['body'], 0, 200)) ?></span>
+          <span class="small"><?= e($v['created_at']) ?></span>
+        </a>
+      <?php endforeach; ?>
+      <?php if (!$reviews): ?><p class="empty-box">Aucun avis pour le moment. Les notes laissées par vos clients s’afficheront ici.</p><?php endif; ?>
+      </div>
+    </section>
+    <?php
     page_footer();
     exit;
 }
