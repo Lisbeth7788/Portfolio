@@ -562,7 +562,7 @@ function unread_count(array $user): int
     return (int) $stmt->fetchColumn();
 }
 
-function back_link(?array $user): string
+function back_link(?array $user, bool $compact = false): string
 {
     $cur = basename((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH));
     $href = '';
@@ -580,7 +580,9 @@ function back_link(?array $user): string
         }
         $href = $cur === $home ? '../index.html' : $home;
     }
-    return '<p class="back"><a href="' . e($href) . '">← Retour à la page précédente</a></p>';
+    $label = $compact ? '← Retour' : '← Retour à la page précédente';
+    $accessibleLabel = $compact ? ' aria-label="Retour à la page précédente"' : '';
+    return '<p class="back"><a href="' . e($href) . '"' . $accessibleLabel . '>' . $label . '</a></p>';
 }
 
 function page_header(string $title, ?array $user = null, bool $adminTheme = false): void
@@ -593,7 +595,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261204-5"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<link rel="stylesheet" href="espace.css?v=20261205-1"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261204-2" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
@@ -604,8 +606,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
     render_main_navigation($user, $isAdmin, $script);
     if ($isAdmin && !$user) {
-        echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span><span class="admin-brand">DUC DEV</span>'
-            . '<a class="admin-site" href="login.php">Espace client</a><a class="admin-site" href="../index.html">Site public</a></div></header><main class="wrap">' . back_link(null);
+        echo '<main class="wrap admin-login-wrap">' . back_link(null, true);
         return;
     }
     if ($isAdmin) {

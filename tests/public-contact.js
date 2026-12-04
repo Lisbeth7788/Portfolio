@@ -1,6 +1,6 @@
-const fs = require('fs');
-const vm = require('vm');
-const assert = require('assert');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert');
 
 async function run(response) {
   const classes = new Set();
@@ -20,9 +20,13 @@ async function run(response) {
   const context = {
     document: {
       querySelectorAll: () => [],
-      querySelector: (selector) => selector === '#formulaire-contact' ? form : selector === '#annee' ? {} : null
+      querySelector(selector) {
+        if (selector === '#formulaire-contact') return form;
+        if (selector === '#annee') return {};
+        return null;
+      }
     },
-    IntersectionObserver: class { observe() {} },
+    IntersectionObserver: class { observe() { /* No elements to observe in this test. */ } },
     window: { matchMedia: () => ({ matches: true }), location: { hash: '', hostname: 'example.test' } },
     FormData: class { constructor(value) { this.form = value; } },
     fetch: async (url, options) => {
