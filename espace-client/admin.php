@@ -385,33 +385,41 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
 </div>
 
 <?php else: ?>
-<h1>Tarifs</h1>
-<p class="lead">Tarifs visibles uniquement par les clients connectés.</p>
-<div class="cards">
-<?php foreach ($offers as $o): ?>
-<div class="card">
-  <form class="stack" method="post" action="<?= e($self) ?>">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
-    <label>Titre<input name="title" required maxlength="120" value="<?= e($o['title']) ?>"></label>
-    <label>Description<textarea name="description" maxlength="500" rows="2"><?= e($o['description']) ?></textarea></label>
-    <label>Prix affiché<input name="price_label" required maxlength="80" value="<?= e($o['price_label']) ?>"></label>
-    <label>Ordre<input type="number" name="sort_order" value="<?= (int) $o['sort_order'] ?>"></label>
-    <button class="btn" name="action" value="save_offer">Enregistrer</button>
-  </form>
-  <?= confirm_delete('delete_offer', (int) $o['id'], $self) ?>
-</div>
-<?php endforeach; ?>
-</div>
-<details class="card" <?= $offers ? '' : 'open' ?>>
-  <summary>Ajouter un tarif</summary>
+<div class="msg-head"><div><h1>Offres et tarifs</h1>
+<p class="small">Ce que vos clients voient dans leur espace, avec un bouton « Cette offre m’intéresse ». Chaque clic crée un projet à traiter dans « Clients et projets ».</p></div></div>
+
+<section class="panel" aria-labelledby="h-offres">
+  <h2 id="h-offres">Offres publiées (<?= count($offers) ?>)</h2>
+  <?php $interest = $pdo->query("SELECT title, COUNT(*) AS n, SUM(status = 'demande') AS pending FROM projects GROUP BY title")->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC); ?>
+  <div class="convos">
+  <?php foreach ($offers as $o): $i = $interest[$o['title']] ?? ['n' => 0, 'pending' => 0]; ?>
+    <details class="card offer">
+      <summary><strong><?= e($o['title']) ?></strong> — <?= e($o['price_label']) ?>
+        <span class="small"> · <?= (int) $i['n'] ?> demande(s)<?= (int) $i['pending'] > 0 ? ', dont ' . (int) $i['pending'] . ' à traiter' : '' ?></span></summary>
+      <form class="stack" method="post" action="<?= e($self) ?>">
+        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
+        <label>Titre<input name="title" required maxlength="120" value="<?= e($o['title']) ?>"></label>
+        <label>Description<textarea name="description" maxlength="500" rows="2"><?= e($o['description']) ?></textarea></label>
+        <label>Prix affiché<input name="price_label" required maxlength="80" value="<?= e($o['price_label']) ?>"></label>
+        <label>Ordre d’affichage<input type="number" name="sort_order" value="<?= (int) $o['sort_order'] ?>"></label>
+        <button class="btn" name="action" value="save_offer">Enregistrer</button>
+      </form>
+      <?= confirm_delete('delete_offer', (int) $o['id'], $self) ?>
+    </details>
+  <?php endforeach; ?>
+  <?php if (!$offers): ?><p class="empty-box">Aucune offre publiée. Ajoutez votre première offre ci-dessous : vos clients la verront dans leur espace.</p><?php endif; ?>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="h-add">
+  <h2 id="h-add">Ajouter une offre</h2>
   <form class="stack" method="post" action="<?= e($self) ?>">
     <?= csrf_field() ?><input type="hidden" name="action" value="save_offer"><input type="hidden" name="id" value="0">
     <label>Titre<input name="title" required maxlength="120"></label>
     <label>Description<textarea name="description" maxlength="500" rows="2"></textarea></label>
     <label>Prix affiché (ex. « À partir de … € »)<input name="price_label" required maxlength="80"></label>
-    <label>Ordre<input type="number" name="sort_order" value="0"></label>
-    <button class="btn" type="submit">Ajouter</button>
+    <label>Ordre d’affichage<input type="number" name="sort_order" value="0"></label>
+    <button class="btn" type="submit">Ajouter l’offre</button>
   </form>
-</details>
-<?php endif; ?>
+</section><?php endif; ?>
 <?php page_footer();

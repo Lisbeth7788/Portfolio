@@ -380,7 +380,7 @@ function page_header(string $title, ?array $user = null): void
             . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
             . '<a href="admin.php?tab=clients"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
             . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'
-            . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Tarifs</a>'
+            . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
             . '</nav></header><main class="wrap">';
         return;
     }
@@ -389,7 +389,7 @@ function page_header(string $title, ?array $user = null): void
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
         . '<nav class="site-nav" aria-label="Navigation du site">'
         . '<a href="../index.html">Accueil</a><a href="../index.html#projets">Projets</a>'
-        . '<a href="../index.html#services">Services</a><a href="../index.html#tarifs">Tarifs</a>'
+        . '<a href="../index.html#services">Services</a><a href="../index.html#tarifs">Offres et tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../contact.html">Contact</a>'
         . '<a href="' . ($user ? 'index.php' : 'login.php') . '"' . ($user ? '' : ' aria-current="page" class="active"') . '>' . ($user ? 'Mon espace' : 'Connexion') . '</a>'
         . '</nav></div></header>';
