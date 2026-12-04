@@ -125,7 +125,6 @@ ul { margin: 0; }
 .skill-card p { color: rgba(255,255,255,.66); font-size: .9rem; }
 .skill-card ul { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem 1rem; padding: 1.5rem 0 0; border-top: 1px solid rgba(255,255,255,.15); font-family: var(--mono); font-size: .67rem; list-style: none; }
 .skill-card li::before { margin-right: .35rem; color: #e7a88f; content: "+"; }
-.service-trust-note { max-width: 860px; margin: 2rem auto 0; padding: 1rem 1.25rem; border-left: 2px solid var(--lime); background: rgba(255,255,255,.045); color: rgba(255,255,255,.68); font-size: .78rem; }
 
 .pricing-section { scroll-margin-top: 5rem; }
 .pricing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
