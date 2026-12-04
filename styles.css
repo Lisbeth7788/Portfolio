@@ -126,6 +126,27 @@ ul { margin: 0; }
 .skill-card ul { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem 1rem; padding: 1.5rem 0 0; border-top: 1px solid rgba(255,255,255,.15); font-family: var(--mono); font-size: .67rem; list-style: none; }
 .skill-card li::before { margin-right: .35rem; color: #e7a88f; content: "+"; }
 
+.pricing-section { scroll-margin-top: 5rem; }
+.pricing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+.pricing-card { display: flex; min-width: 0; padding: 1.5rem; flex-direction: column; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--white); }
+.pricing-card-featured { border: 2px solid var(--green); box-shadow: var(--shadow); }
+.pricing-kicker { min-height: 2.5rem; margin-bottom: .6rem; color: var(--green); font-family: var(--mono); font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; }
+.pricing-card h3 { margin-bottom: .8rem; font-size: 1.55rem; }
+.pricing-price { margin-bottom: .9rem; color: var(--muted); font-size: .78rem; }
+.pricing-price strong { display: block; margin-top: .2rem; color: var(--ink); font-size: clamp(2.2rem, 3.2vw, 3rem); letter-spacing: -.06em; line-height: 1.1; }
+.pricing-card > p:not(.pricing-kicker):not(.pricing-price) { color: var(--muted); font-size: .84rem; }
+.pricing-features { display: grid; gap: .6rem; margin: .4rem 0 1.5rem; padding: 1.2rem 0 0; border-top: 1px solid var(--line); font-size: .8rem; list-style: none; }
+.pricing-features li::before { margin-right: .55rem; color: var(--green); content: "✓"; font-weight: 800; }
+.pricing-cta { width: 100%; margin-top: auto; justify-content: space-between; }
+.pricing-custom { display: grid; margin-top: 1.25rem; padding: 1.5rem; grid-template-columns: minmax(0, 1fr) minmax(220px, .55fr); gap: 2rem; align-items: center; border-radius: 1.25rem; background: var(--sand); }
+.pricing-custom .eyebrow { margin-bottom: .55rem; }
+.pricing-custom h3 { margin-bottom: .55rem; font-size: 1.3rem; }
+.pricing-custom p { margin-bottom: 0; color: var(--muted); font-size: .84rem; }
+.pricing-custom-action { display: grid; gap: .6rem; justify-items: start; }
+.pricing-custom-action strong { color: var(--ink); }
+.pricing-custom-action .text-link { margin-top: 0; }
+.pricing-note { max-width: 760px; margin: 1.25rem auto 0; color: var(--muted); font-size: .75rem; text-align: center; }
+
 .process-section { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: clamp(4rem, 9vw, 8rem); }
 .process-intro { position: sticky; top: 8rem; height: fit-content; }
 .process-intro h2 { margin-bottom: 1.8rem; }
@@ -195,6 +216,9 @@ ul { margin: 0; }
   .projects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .project-featured { margin-top: 0; }
   .skills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pricing-card-featured { grid-column: 1 / -1; order: -1; }
+  .pricing-custom { grid-template-columns: 1fr; gap: 1rem; }
   .skill-card { min-height: auto; }
   .process-intro { position: static; }
   .contact-page-intro { position: static; }
@@ -229,6 +253,8 @@ ul { margin: 0; }
   .project-content { padding: 1.15rem; }
   .projects-grid { grid-template-columns: 1fr; }
   .skills-grid { grid-template-columns: 1fr; gap: 1rem; }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .pricing-card-featured { grid-column: auto; }
   .skill-card ul { grid-template-columns: 1fr 1fr; }
   .process-steps article { padding-left: 1.25rem; }
   .contact-teaser { width: 88%; padding: 1.5rem; align-items: flex-start; flex-direction: column; gap: 1rem; }
