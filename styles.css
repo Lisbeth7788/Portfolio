@@ -269,3 +269,14 @@ ul { margin: 0; }
   .contact-email { overflow-wrap: anywhere; gap: .8rem; }
   .footer-inner { width: 88%; padding: 1.5rem 0; align-items: flex-start; flex-direction: column; }
 }
+
+/* Titres et textes d'introduction centres */
+.section-heading { display: block; max-width: 780px; margin-left: auto; margin-right: auto; text-align: center; }
+.section-heading > p { max-width: 640px; margin: 1.2rem auto 0; }
+.process-section { display: block; }
+.process-intro { position: static; max-width: 780px; margin: 0 auto 3rem; text-align: center; }
+.process-intro > p:last-child { margin-left: auto; margin-right: auto; }
+.contact-teaser { flex-direction: column; text-align: center; justify-content: center; }
+.contact-teaser h2 { margin-left: auto; margin-right: auto; }
+.contact-page-intro { text-align: center; }
+.contact-page-intro h1, .contact-page-intro > p:not(.eyebrow) { margin-left: auto; margin-right: auto; }
