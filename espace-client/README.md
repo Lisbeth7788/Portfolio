@@ -8,7 +8,7 @@ Ce dossier n'est **pas** publié sur GitHub Pages (qui ne peut pas exécuter de 
 3. Envoyez le dossier sur l'hébergement (sans `inc/config.php` dans Git).
 4. Ouvrez `/espace-client/setup.php`, créez le compte administrateur, puis **supprimez `setup.php`**.
 5. Connectez-vous sur `/espace-client/login.php`, ajoutez vos tarifs et invitez vos clients : un lien d'activation (7 jours, usage unique) est généré à leur transmettre.
-6. En production, décommentez la redirection HTTPS dans `.htaccess`.
+6. Le HTTPS est forcé par `.htaccess` ; pour un test local en HTTP, retirez temporairement ces lignes.
 
 ## Test local (XAMPP)
 `php -S 127.0.0.1:8000 -t <racine du projet>` puis ouvrir `http://127.0.0.1:8000/espace-client/`.

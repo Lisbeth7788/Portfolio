@@ -10,7 +10,6 @@ Options -Indexes
     Header always set Cache-Control "no-store"
 </IfModule>
 
-# Forcer HTTPS en production (décommenter une fois le certificat actif) :
-# RewriteEngine On
-# RewriteCond %{HTTPS} off
-# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
