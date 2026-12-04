@@ -1,10 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Maintenance continue d'un site web">
-  <rect width="640" height="360" fill="#e6b8a8"/>
-  <circle cx="320" cy="180" r="112" fill="#f7f8f3"/>
-  <path d="M320 84a96 96 0 0 1 84 142" fill="none" stroke="#216653" stroke-width="19" stroke-linecap="round"/>
-  <path d="m388 224 10 22 19-17" fill="none" stroke="#216653" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M320 276a96 96 0 0 1-84-142" fill="none" stroke="#111917" stroke-width="19" stroke-linecap="round"/>
-  <path d="m252 136-10-22-19 17" fill="none" stroke="#111917" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="268" y="132" width="104" height="96" rx="12" fill="#d8ff57" stroke="#111917" stroke-width="6"/>
-  <path d="m291 181 19 19 39-43" fill="none" stroke="#216653" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Bouclier de sécurité, cadenas et mise en ligne">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d2822"/><stop offset="1" stop-color="#216653"/></linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8ff57"/><stop offset="1" stop-color="#7fe0a0"/></linearGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#fff" opacity=".12"/></pattern>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/><rect width="640" height="360" fill="url(#dots)"/>
+  <circle cx="320" cy="180" r="150" fill="#d8ff57" opacity=".08"/><circle cx="320" cy="180" r="105" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2" stroke-dasharray="6 10"/>
+  <g filter="url(#sh)">
+    <path d="M320 50l92 34v76c0 66-40 108-92 132-52-24-92-66-92-132V84z" fill="url(#acc)"/>
+    <path d="M320 74l70 26v60c0 50-30 84-70 104-40-20-70-54-70-104v-60z" fill="#0d2822"/>
+    <rect x="288" y="164" width="64" height="52" rx="10" fill="#f7f8f3"/><path d="M300 164v-14a20 20 0 0 1 40 0v14" fill="none" stroke="#f7f8f3" stroke-width="9" stroke-linecap="round"/><circle cx="320" cy="188" r="7" fill="#ff6846"/><rect x="317" y="190" width="6" height="16" rx="3" fill="#ff6846"/>
+  </g>
+  <g filter="url(#sh)">
+    <rect x="70" y="92" width="130" height="46" rx="23" fill="#f7f8f3"/><circle cx="94" cy="115" r="9" fill="#4cc38a"/><text x="112" y="121" font-family="Arial,sans-serif" font-size="16" font-weight="800" fill="#0d2822">HTTPS</text>
+    <rect x="450" y="104" width="130" height="46" rx="23" fill="#f7f8f3"/><path d="M474 128l8 8 14-16" fill="none" stroke="#216653" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="506" y="134" font-family="Arial,sans-serif" font-size="16" font-weight="800" fill="#0d2822">En ligne</text>
+    <rect x="86" y="236" width="170" height="46" rx="23" fill="#ff6846"/><circle cx="112" cy="259" r="9" fill="#fff"/><text x="132" y="265" font-family="Arial,sans-serif" font-size="16" font-weight="800" fill="#fff">Sauvegardes</text>
+  </g>
 </svg>

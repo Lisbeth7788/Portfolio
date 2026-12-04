@@ -295,3 +295,15 @@ ul { margin: 0; }
 .pricing-note { font-size: .72rem; }
 .section-heading > p.section-subtitle { margin-top: 1rem; font-size: .8rem; }
 .section-heading > p { font-size: .85rem; }
+
+/* Ma demarche : 4 etapes numerotees en cartes */
+.process-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; counter-reset: etape; border-top: 0; }
+.process-steps article { counter-increment: etape; padding: 3.4rem 1.4rem 1.6rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--white); transition: box-shadow .3s ease, transform .3s ease; }
+.process-steps article:hover { box-shadow: var(--shadow); transform: translateY(-4px); }
+.process-steps article::before { top: -1.4rem; left: 50%; display: grid; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--green-dark); box-shadow: 0 0 0 6px var(--paper, #fff); color: var(--lime); content: counter(etape, decimal-leading-zero); font-family: var(--mono); font-size: .85rem; font-weight: 600; place-items: center; transform: translateX(-50%); }
+.process-steps article::after { position: absolute; top: 0; left: 50%; width: 2.5rem; height: 3px; border-radius: 3px; background: var(--coral); content: ""; transform: translateX(-50%); opacity: 0; }
+.process-steps h3 { font-size: 1.35rem; }
+.process-steps { margin-top: 2.5rem; }
+.process-intro { margin-bottom: 4rem; }
+@media (max-width: 1000px) { .process-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2.5rem; } }
+@media (max-width: 600px) { .process-steps { grid-template-columns: 1fr; } }
