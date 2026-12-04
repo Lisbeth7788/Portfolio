@@ -49,9 +49,13 @@ async function run(response) {
   assert.strictEqual(state.form.wasReset, undefined);
   assert.strictEqual(state.feedback.textContent, 'Envoi refusé.');
   assert.strictEqual(state.classes.has('error'), true);
+  state = await run({ ok: false });
+  assert.match(state.feedback.textContent, /Réessayez plus tard/);
+  assert.doesNotMatch(state.feedback.textContent, /directement par e-mail/);
   state = await run(new Error('Réseau indisponible'));
   assert.strictEqual(state.form.wasReset, undefined);
   assert.match(state.feedback.textContent, /n’a pas pu être confirmé/);
+  assert.match(state.feedback.textContent, /peut-être été transmis/);
   assert.strictEqual(state.classes.has('error'), true);
   console.log('Public contact interface tests passed.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

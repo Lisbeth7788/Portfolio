@@ -51,7 +51,7 @@ if ($contact === null) {
 $configFile = __DIR__ . '/inc/config.php';
 if (!is_file($configFile)) {
     error_log('Formulaire de contact : configuration manquante.');
-    contact_response(503, 'Le formulaire est momentanément indisponible. Écrivez-nous directement par e-mail.');
+    contact_response(503, 'Le formulaire est momentanément indisponible. Réessayez plus tard.');
 }
 $config = require $configFile;
 try {
@@ -72,11 +72,11 @@ try {
     $stmt = $pdo->prepare('SELECT attempts FROM contact_rate_limits WHERE ip_hash = ?');
     $stmt->execute([$ipHash]);
     if ((int) $stmt->fetchColumn() > 5) {
-        contact_response(429, 'Trop de demandes depuis cette connexion. Réessayez dans une heure ou écrivez-nous directement par e-mail.');
+        contact_response(429, 'Trop de demandes depuis cette connexion. Réessayez dans une heure.');
     }
 } catch (PDOException $exception) {
     error_log('Formulaire de contact : contrôle anti-abus indisponible. ' . $exception->getMessage());
-    contact_response(503, 'Le formulaire est momentanément indisponible. Écrivez-nous directement par e-mail.');
+    contact_response(503, 'Le formulaire est momentanément indisponible. Réessayez plus tard.');
 }
 
 $subject = '=?UTF-8?B?' . base64_encode('Nouvelle demande de contact — DUC DEV') . '?=';
@@ -87,6 +87,6 @@ $headers = "From: DUC DEV <no-reply@flexible-olive-ostrich-40.hostingersite.com>
     . 'Reply-To: ' . $contact['email'] . "\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Mailer: DUC DEV";
 if (!function_exists('mail') || !mail('ducteillisbeth36@gmail.com', $subject, $body, $headers)) {
     error_log('Formulaire de contact : échec de transmission au service de messagerie.');
-    contact_response(503, 'Votre demande n’a pas pu être envoyée. Réessayez ou écrivez-nous directement par e-mail.');
+    contact_response(503, 'Votre demande n’a pas pu être envoyée. Réessayez plus tard.');
 }
-contact_response(200, 'Votre message a été transmis pour envoi. Si vous ne recevez pas de réponse, contactez-nous directement par e-mail.');
+contact_response(200, 'Votre message a été transmis pour envoi. Si vous ne recevez pas de réponse, vous pouvez nous recontacter via ce formulaire.');

@@ -36,21 +36,6 @@ if (reducedMotion || !('IntersectionObserver' in window)) {
   revealItems.forEach((item) => revealObserver.observe(item));
 }
 
-const copyButton = document.querySelector('[data-copy-email]');
-const copyFeedback = document.querySelector('.copy-feedback');
-
-copyButton?.addEventListener('click', async () => {
-  const email = copyButton.dataset.copyEmail;
-
-  try {
-    await navigator.clipboard.writeText(email);
-    copyFeedback.textContent = 'Adresse copiée dans le presse-papiers.';
-    copyButton.querySelector('span').textContent = 'Adresse copiée';
-  } catch {
-    copyFeedback.textContent = `Copie impossible. Adresse : ${email}`;
-  }
-});
-
 const contactForm = document.querySelector('#formulaire-contact');
 const formFeedback = contactForm?.querySelector('.form-feedback');
 
@@ -77,7 +62,7 @@ contactForm?.addEventListener('submit', async (event) => {
     const result = await response.json();
     if (!response.ok || result.ok !== true) {
       formFeedback.classList.add('error');
-      formFeedback.textContent = result.message || 'L’envoi a échoué. Écrivez-nous directement par e-mail.';
+      formFeedback.textContent = result.message || 'L’envoi a échoué. Réessayez plus tard.';
       return;
     }
     contactForm.reset();
@@ -85,7 +70,7 @@ contactForm?.addEventListener('submit', async (event) => {
   } catch (error) {
     console.error('Erreur lors de l’envoi du formulaire de contact.', error);
     formFeedback.classList.add('error');
-    formFeedback.textContent = 'L’envoi n’a pas pu être confirmé. Écrivez-nous directement par e-mail.';
+    formFeedback.textContent = 'L’envoi n’a pas pu être confirmé. Votre message a peut-être été transmis.';
   } finally {
     button.disabled = false;
   }

@@ -165,10 +165,6 @@ ul { margin: 0; }
 .form-feedback.error { color: #a12622; }
 .form-submit:disabled { cursor: wait; opacity: .7; }
 .contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.contact-email { display: flex; padding: 1rem 0; align-items: center; justify-content: space-between; border-top: 1px solid rgba(23,39,36,.3); border-bottom: 1px solid rgba(23,39,36,.3); font-family: var(--serif); font-size: clamp(1.05rem, 2vw, 1.4rem); text-decoration: none; }
-.copy-email { display: flex; width: 100%; margin-top: .8rem; padding: .65rem 0; justify-content: space-between; border: 0; background: transparent; color: var(--green-dark); font-size: .73rem; font-weight: 800; cursor: pointer; }
-.copy-feedback { min-height: 1.5rem; margin: 0 !important; color: var(--green-dark) !important; font-size: .72rem !important; }
-
 .contact-page-main { background: var(--sand); }
 .contact-hero { display: grid; width: min(82%, 1240px); min-height: calc(100vh - 5rem); margin: auto; padding: clamp(2rem, 4vw, 3rem) 0; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .contact-page-intro { text-align: center; }
@@ -187,9 +183,6 @@ ul { margin: 0; }
 .contact-panel .form-row input, .contact-panel .form-row select, .contact-panel .form-row textarea { text-align: center; }
 .contact-panel .form-row select { text-align-last: center; }
 .contact-panel .form-submit { justify-content: center; gap: .75rem; }
-.direct-contact { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; }
-.direct-contact .contact-email { margin-top: .8rem; justify-content: center; gap: .75rem; }
-.direct-contact .copy-email { justify-content: center; gap: .75rem; }
 
 .site-footer { background: var(--green-dark); color: rgba(255,255,255,.65); }
 .footer-inner { display: flex; width: min(88%, 1240px); margin: auto; padding: 1.5rem 0; align-items: center; flex-wrap: wrap; justify-content: center; gap: 1rem; font-size: .7rem; text-align: center; }
@@ -247,7 +240,6 @@ ul { margin: 0; }
   .contact-infos, .contact-visual { display: none; }
   .contact-form { scroll-margin-top: 5.25rem; }
   .contact-panel .form-row { min-width: 0; }
-  .contact-email { overflow-wrap: anywhere; gap: .8rem; }
   .footer-inner { width: 88%; padding: 1.5rem 0; align-items: flex-start; flex-direction: column; }
 }
 
@@ -302,7 +294,7 @@ ul { margin: 0; }
 .profile-card, .project-card, .skill-card, .pricing-card, .pricing-custom, .process-steps article, .contact-teaser, .contact-panel, .review-card {
   transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease, background-color .25s ease;
 }
-.button, .text-link, .contact-email, .footer-inner a, .copy-email, .login-notice button {
+.button, .text-link, .footer-inner a, .login-notice button {
   transition: transform .2s ease, color .2s ease, background-color .2s ease, box-shadow .2s ease;
 }
 
@@ -311,7 +303,7 @@ ul { margin: 0; }
     box-shadow: var(--shadow);
     transform: translateY(-4px);
   }
-  .button:hover, .text-link:hover, .contact-email:hover, .footer-inner a:hover, .copy-email:hover, .login-notice button:hover {
+  .button:hover, .text-link:hover, .footer-inner a:hover, .login-notice button:hover {
     color: var(--coral);
   }
 }
@@ -342,6 +334,6 @@ ul { margin: 0; }
   .profile-card:active { transform: rotate(0) scale(.995); }
   .skill-card:active { background: rgba(255,255,255,.045); }
   .project-card:active img, .skill-card:active .service-visual img { transform: scale(1.025); }
-  .button:active, .menu-toggle:active, .copy-email:active, .login-notice button:active { transform: scale(.97); }
-  .text-link:active, .contact-email:active, .footer-inner a:active { color: var(--coral); }
+  .button:active, .menu-toggle:active, .login-notice button:active { transform: scale(.97); }
+  .text-link:active, .footer-inner a:active { color: var(--coral); }
 }
