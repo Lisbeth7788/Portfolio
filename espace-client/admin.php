@@ -72,16 +72,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $order = (int) ($_POST['sort_order'] ?? 0);
         $delay = mb_substr(trim((string) ($_POST['delay_label'] ?? '')), 0, 80);
         $features = mb_substr(trim((string) ($_POST['features'] ?? '')), 0, 1500);
+        $amountRaw = str_replace(',', '.', trim((string) ($_POST['price_amount'] ?? '')));
+        $amount = is_numeric($amountRaw) && (float) $amountRaw >= 0 ? round((float) $amountRaw, 2) : null;
         $offerService = isset(SERVICES[$_POST['service'] ?? '']) ? (string) $_POST['service'] : '';
         if ($title === '' || $price === '' || mb_strlen($title) > 120 || mb_strlen($description) > 500 || mb_strlen($price) > 80) {
             $error = 'Titre et prix sont obligatoires (longueurs limitées).';
         } elseif ($id > 0) {
-            $pdo->prepare('UPDATE offers SET title = ?, description = ?, price_label = ?, delay_label = ?, features = ?, sort_order = ?, service = ? WHERE id = ?')->execute([$title, $description, $price, $delay, $features, $order, $offerService, $id]);
+            $pdo->prepare('UPDATE offers SET title = ?, description = ?, price_label = ?, delay_label = ?, features = ?, sort_order = ?, service = ?, price_amount = ? WHERE id = ?')->execute([$title, $description, $price, $delay, $features, $order, $offerService, $amount, $id]);
             $message = 'Tarif mis à jour.';
         } else {
-            $pdo->prepare('INSERT INTO offers (title, description, price_label, delay_label, features, sort_order, service) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$title, $description, $price, $delay, $features, $order, $offerService]);
+            $pdo->prepare('INSERT INTO offers (title, description, price_label, delay_label, features, sort_order, service, price_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([$title, $description, $price, $delay, $features, $order, $offerService, $amount]);
             $message = 'Tarif ajouté.';
         }
+    } elseif ($action === 'save_option_prices') {
+        $save = $pdo->prepare('REPLACE INTO option_prices (opt_key, amount) VALUES (?, ?)');
+        foreach (PROJECT_OPTIONS as $key => $label) {
+            $raw = str_replace(',', '.', trim((string) ($_POST['opt'][$key] ?? '')));
+            if ($raw === '') {
+                $pdo->prepare('DELETE FROM option_prices WHERE opt_key = ?')->execute([$key]);
+            } elseif (is_numeric($raw) && (float) $raw >= 0) {
+                $save->execute([$key, round((float) $raw, 2)]);
+            }
+        }
+        $message = 'Prix des options enregistrés.';
     } elseif ($action === 'delete_offer') {
         $pdo->prepare('DELETE FROM offers WHERE id = ?')->execute([$id]);
         $message = 'Tarif supprimé.';
@@ -94,7 +107,7 @@ $itemId = (int) ($_GET['id'] ?? 0);
 $clients = $pdo->query("SELECT id, name, email, is_active, created_at FROM users WHERE role = 'client' ORDER BY name")->fetchAll();
 $clientNames = array_column($clients, 'name', 'id');
 $projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC')->fetchAll();
-$offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service FROM offers ORDER BY sort_order, id')->fetchAll();
+$offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers ORDER BY sort_order, id')->fetchAll();
 $unread = unread_count($admin);
 
 $count = array_fill_keys(array_keys(PROJECT_STATUSES), 0);
@@ -405,6 +418,7 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
         <label>Titre<input name="title" required maxlength="120" value="<?= e($o['title']) ?>"></label>
         <label>Description<textarea name="description" maxlength="500" rows="2"><?= e($o['description']) ?></textarea></label>
         <label>Prix affiché<input name="price_label" required maxlength="80" value="<?= e($o['price_label']) ?>"></label>
+        <label>Prix de base en euros, pour l’estimation (vide = sur devis)<input name="price_amount" inputmode="decimal" maxlength="10" value="<?= e((string) $o['price_amount']) ?>"></label>
         <label>Type de projet<select name="service"><option value="">—</option><?php foreach (SERVICES as $k => $l): ?><option value="<?= e($k) ?>"<?= $o['service'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
         <label>Délai indicatif<input name="delay_label" maxlength="80" value="<?= e($o['delay_label']) ?>" placeholder="ex. 3 à 5 semaines"></label>
         <label>Ce qui est inclus (une ligne par élément)<textarea name="features" rows="5" maxlength="1500"><?= e($o['features']) ?></textarea></label>
@@ -418,6 +432,19 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
   </div>
 </section>
 
+<section class="panel" aria-labelledby="h-opt">
+  <h2 id="h-opt">Prix des options</h2>
+  <p class="small">Le client voit une estimation : prix de l’offre + options cochées. Une option sans prix rend l’estimation « sur devis ».</p>
+  <?php $optPrices = option_prices(); ?>
+  <form class="stack" method="post" action="<?= e($self) ?>">
+    <?= csrf_field() ?>
+    <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
+    <label><?= e($label) ?> (€)<input name="opt[<?= e($key) ?>]" inputmode="decimal" maxlength="10" value="<?= e(isset($optPrices[$key]) ? (string) $optPrices[$key] : '') ?>"></label>
+    <?php endforeach; ?>
+    <button class="btn" name="action" value="save_option_prices">Enregistrer les prix</button>
+  </form>
+</section>
+
 <section class="panel" aria-labelledby="h-add">
   <h2 id="h-add">Ajouter une offre</h2>
   <form class="stack" method="post" action="<?= e($self) ?>">
@@ -425,6 +452,7 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
     <label>Titre<input name="title" required maxlength="120"></label>
     <label>Description<textarea name="description" maxlength="500" rows="2"></textarea></label>
     <label>Prix affiché (ex. « À partir de … € »)<input name="price_label" required maxlength="80"></label>
+    <label>Prix de base en euros, pour l’estimation (vide = sur devis)<input name="price_amount" inputmode="decimal" maxlength="10"></label>
     <label>Type de projet<select name="service"><option value="">—</option><?php foreach (SERVICES as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
     <label>Délai indicatif<input name="delay_label" maxlength="80" placeholder="ex. 3 à 5 semaines"></label>
     <label>Ce qui est inclus (une ligne par élément)<textarea name="features" rows="5" maxlength="1500"></textarea></label>

@@ -228,3 +228,14 @@ body.is-admin { background:#eef0f6; }
 .wrap .palette label.check { width:100%; text-align:center; }
 .wrap .offer-grid .pick { text-align:center; justify-items:center; }
 .offer-features { list-style-position:inside; padding-left:0; text-align:center; }
+
+.pill.st-apayer { background:#fff1cc; color:#7a4b00; }
+.pill.st-paye { background:#d7f5dd; color:#14532d; }
+.wrap .quote { text-align:left; width:100%; border-collapse:collapse; margin:.5rem 0; }
+.wrap .quote td { padding:.4rem .2rem; border-bottom:1px solid var(--line); }
+.wrap .quote td:last-child { text-align:right; white-space:nowrap; }
+.wrap .quote tr.total td { font-weight:800; font-size:1.1rem; border-bottom:0; }
+
+.wrap .back { text-align:left; margin:0 0 1rem; }
+.wrap .back a { font-weight:700; font-size:.9rem; color:var(--muted); text-decoration:none; }
+.wrap .back a:hover { color:var(--ink); }

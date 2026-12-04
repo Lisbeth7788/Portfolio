@@ -192,6 +192,8 @@ const PROJECT_STATUSES = [
     'brouillon' => 'À finaliser',
     'demande' => 'À traiter',
     'accepte' => 'Accepté',
+    'apayer' => 'Paiement en attente',
+    'paye' => 'Payé',
     'encours' => 'En cours',
     'termine' => 'Terminé',
     'refuse' => 'Refusé',
@@ -216,6 +218,16 @@ function ensure_offers_schema(): void
         $has->execute([$col]);
         if ((int) $has->fetchColumn() === 0) {
             $pdo->exec('ALTER TABLE offers ADD COLUMN ' . $col . ' ' . $def);
+        }
+    }
+    $pdo->exec('CREATE TABLE IF NOT EXISTS option_prices (opt_key VARCHAR(40) PRIMARY KEY, amount DECIMAL(10,2) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    foreach (['offers' => ['price_amount' => 'DECIMAL(10,2) NULL'], 'projects' => ['offer_id' => 'INT NULL', 'stripe_session' => 'VARCHAR(120) NULL']] as $table => $cols) {
+        foreach ($cols as $col => $def) {
+            $has = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+            $has->execute([$table, $col]);
+            if ((int) $has->fetchColumn() === 0) {
+                $pdo->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $col . ' ' . $def);
+            }
         }
     }
     $pdo->exec('CREATE TABLE IF NOT EXISTS app_flags (name VARCHAR(60) PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
@@ -275,6 +287,60 @@ const WANTED_DELAYS = [
     '2-3-mois' => '2 à 3 mois',
     'flexible' => 'Flexible',
 ];
+
+function option_prices(): array
+{
+    $out = [];
+    foreach (db()->query('SELECT opt_key, amount FROM option_prices')->fetchAll() as $r) {
+        $out[$r['opt_key']] = (float) $r['amount'];
+    }
+    return $out;
+}
+
+// Estimation : le total n'est affiché que si tous les éléments choisis ont un prix.
+function quote(?int $offerId, string $optionsCsv): array
+{
+    $lines = [];
+    $total = 0.0;
+    $complete = true;
+    if ($offerId) {
+        $s = db()->prepare('SELECT title, price_amount FROM offers WHERE id = ?');
+        $s->execute([$offerId]);
+        if ($o = $s->fetch()) {
+            $amount = $o['price_amount'] === null ? null : (float) $o['price_amount'];
+            $lines[] = [$o['title'], $amount];
+            $amount === null ? $complete = false : $total += $amount;
+        }
+    }
+    $prices = option_prices();
+    foreach (array_filter(explode(',', $optionsCsv)) as $key) {
+        if (!isset(PROJECT_OPTIONS[$key])) {
+            continue;
+        }
+        $amount = $prices[$key] ?? null;
+        $lines[] = [PROJECT_OPTIONS[$key], $amount];
+        $amount === null ? $complete = false : $total += $amount;
+    }
+    return ['lines' => $lines, 'total' => $total, 'complete' => $complete && $lines !== [] && $total > 0];
+}
+
+function stripe_request(string $method, string $path, array $params = []): ?array
+{
+    $key = (string) ($GLOBALS['config']['stripe_secret'] ?? '');
+    if ($key === '' || !function_exists('curl_init')) {
+        return null;
+    }
+    $ch = curl_init('https://api.stripe.com/v1/' . $path);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_USERPWD => $key . ':', CURLOPT_CUSTOMREQUEST => $method]);
+    if ($method === 'POST') {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
+    }
+    $body = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    $data = is_string($body) ? json_decode($body, true) : null;
+    return $code >= 200 && $code < 300 && is_array($data) ? $data : null;
+}
 
 function ensure_crm_columns(): void
 {
@@ -416,6 +482,24 @@ function unread_count(array $user): int
     return (int) $stmt->fetchColumn();
 }
 
+function back_link(?array $user): string
+{
+    $cur = basename((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH));
+    $href = '';
+    $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    if ($ref !== '') {
+        $p = parse_url($ref);
+        if (($p['host'] ?? '') === parse_url(BASE_URL, PHP_URL_HOST) && basename($p['path'] ?? '') !== $cur) {
+            $href = $ref;
+        }
+    }
+    if ($href === '') {
+        $home = $user ? ($user['role'] === 'admin' ? 'admin.php' : 'dashboard.php') : '../index.html';
+        $href = $cur === $home ? '../index.html' : $home;
+    }
+    return '<p class="back"><a href="' . e($href) . '">← Retour à la page précédente</a></p>';
+}
+
 function page_header(string $title, ?array $user = null, bool $adminTheme = false): void
 {
     $isAdmin = $adminTheme || ($user && $user['role'] === 'admin');
@@ -428,7 +512,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
     if ($isAdmin && !$user) {
         echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span><span class="admin-brand">DUC DEV</span>'
-            . '<a class="admin-site" href="login.php">Espace client</a><a class="admin-site" href="../index.html">Site public</a></div></header><main class="wrap">';
+            . '<a class="admin-site" href="login.php">Espace client</a><a class="admin-site" href="../index.html">Site public</a></div></header><main class="wrap">' . back_link(null);
         return;
     }
     if ($isAdmin) {
@@ -452,7 +536,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             . '<a href="admin.php?tab=clients"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
             . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'
             . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
-            . '</nav></header><main class="wrap">';
+            . '</nav></header><main class="wrap">' . back_link($user);
         return;
     }
     $logo = '<a class="logo" href="../index.html" aria-label="Retour à l\'accueil">'
@@ -479,7 +563,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             . '<a href="login.php" aria-current="page" class="active">Connexion</a>'
             . '</nav></div></header>';
     }
-    echo '<main class="wrap">';
+    echo '<main class="wrap">' . back_link($user);
 }
 
 function page_footer(): void
