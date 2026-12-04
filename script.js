@@ -90,7 +90,9 @@ contactForm?.addEventListener('submit', (event) => {
   const email = data.get('email').trim();
   const project = data.get('projet');
   const message = data.get('message').trim();
-  const subject = `Demande de projet — ${project}`;
+  const subject = project === "Demande d'accès à l'espace client"
+    ? `Demande d’accès à l’espace client — ${name}`
+    : `Demande de projet — ${project}`;
   const body = [
     `Bonjour Lisbeth,`,
     '',
