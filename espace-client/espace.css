@@ -218,3 +218,6 @@ body.is-admin { background:#eef0f6; }
 .wrap .steps-title { text-align:left; margin:1.5rem 0 .6rem; }
 
 .space-tag { font-weight:800; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; opacity:.7; margin-right:.5rem; }
+
+.site-nav form { margin:0; }
+.site-nav .btn.ghost { color:var(--ink); border:1px solid var(--ink); background:transparent; padding:.35rem .9rem; min-height:0; }

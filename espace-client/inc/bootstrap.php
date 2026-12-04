@@ -455,28 +455,29 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             . '</nav></header><main class="wrap">';
         return;
     }
-    echo '<header class="site-banner"><div class="topbar">'
-        . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
-        . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
-        . '<nav class="site-nav" aria-label="Navigation du site">'
-        . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
-        . '<a href="../index.html#tarifs">Tarifs</a>'
-        . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>'
-        . '<a href="' . ($user ? 'index.php' : 'login.php') . '"' . ($user ? '' : ' aria-current="page" class="active"') . '>' . ($user ? 'Mon espace' : 'Connexion') . '</a>'
-        . '</nav></div></header>';
+    $logo = '<a class="logo" href="../index.html" aria-label="Retour à l\'accueil">'
+        . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>';
     if ($user) {
         $unread = unread_count($user);
         $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
-        echo '<div class="space-bar"><nav class="nav" aria-label="Mon espace client"><span class="space-tag">Espace client</span>';
-        if ($user['role'] === 'admin') {
-            echo '<a href="admin.php">Administration</a><a href="messages.php">Messages' . $badge . '</a>';
-        } else {
-            echo '<a href="dashboard.php">Mes projets</a><a href="tarifs.php">Composer ma commande</a><a href="messages.php">Messages' . $badge . '</a>'
-                . '';
-        }
-        echo '</nav><form method="post" action="logout.php">' . csrf_field()
-            . '<span class="who">' . e($user['name']) . '</span>'
-            . '<button class="btn ghost" type="submit">Se déconnecter</button></form></div>';
+        $cur = basename($_SERVER['SCRIPT_NAME'] ?? '');
+        $on = static fn (string $f): string => $cur === $f ? ' aria-current="page" class="active"' : '';
+        echo '<header class="site-banner"><div class="topbar">' . $logo
+            . '<nav class="site-nav" aria-label="Mon espace">'
+            . '<a href="../index.html">Accueil</a>'
+            . '<a href="dashboard.php"' . $on('dashboard.php') . '>Mes projets</a>'
+            . '<a href="tarifs.php"' . $on('tarifs.php') . '>Composer ma commande</a>'
+            . '<a href="messages.php"' . $on('messages.php') . '>Messages' . $badge . '</a>'
+            . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Se déconnecter</button></form>'
+            . '</nav></div></header>';
+    } else {
+        echo '<header class="site-banner"><div class="topbar">' . $logo
+            . '<nav class="site-nav" aria-label="Navigation du site">'
+            . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
+            . '<a href="../index.html#tarifs">Tarifs</a>'
+            . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>'
+            . '<a href="login.php" aria-current="page" class="active">Connexion</a>'
+            . '</nav></div></header>';
     }
     echo '<main class="wrap">';
 }
