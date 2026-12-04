@@ -2,8 +2,9 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 
+$returnToTarifs = ($_GET['next'] ?? '') === 'tarifs';
 if (current_user()) {
-    redirect('index.php');
+    redirect($returnToTarifs ? 'tarifs.php' : 'index.php');
 }
 
 const MAX_REGISTRATIONS_PER_IP = 5;
@@ -47,7 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['user_id'] = $id;
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
-            redirect('index.php');
+            if ($returnToTarifs) {
+                $_SESSION['just_connected'] = true;
+            }
+            redirect($returnToTarifs ? 'tarifs.php' : 'index.php');
         }
     }
 }
@@ -66,6 +70,6 @@ page_header('Créer un compte');
   <button class="btn" type="submit">Créer mon compte</button>
   <p class="small">En créant un compte, vous acceptez les <a href="../cgv.html">conditions générales</a> et la <a href="../confidentialite.html">politique de confidentialité</a>.</p>
 </form>
-<p class="small">Déjà un compte ? <a href="login.php">Se connecter</a></p>
+<p class="small">Déjà un compte ? <a href="<?= $returnToTarifs ? 'login.php?next=tarifs' : 'login.php' ?>">Se connecter</a></p>
 </div>
 <?php page_footer();

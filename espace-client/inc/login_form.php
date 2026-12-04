@@ -2,8 +2,9 @@
 declare(strict_types=1);
 // Attend $loginRole ('client' ou 'admin') défini par la page appelante.
 
+$returnToTarifs = $loginRole === 'client' && ($_GET['next'] ?? '') === 'tarifs';
 if (current_user()) {
-    redirect('index.php');
+    redirect($returnToTarifs ? 'tarifs.php' : 'index.php');
 }
 
 $isAdminLogin = $loginRole === 'admin';
@@ -44,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
                 $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $row['id']]);
             }
-            redirect($loginRole === 'client' ? '../index.html' : 'index.php');
+            redirect($returnToTarifs ? 'tarifs.php' : ($loginRole === 'client' ? '../index.html' : 'index.php'));
         }
         $pdo->prepare('INSERT INTO login_attempts (email, ip) VALUES (?, ?)')->execute([substr($email, 0, 190), $ip]);
         if ($row && ($row['role'] === $loginRole || $row['role'] === 'admin')) {
@@ -70,7 +71,7 @@ page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isA
 <?php if ($isAdminLogin): ?>
 <p class="small">Vous êtes client ? <a href="login.php">Accéder à l’espace client</a></p>
 <?php else: ?>
-<p class="small">Pas encore de compte ? <a href="register.php">Créer un compte</a></p>
+<p class="small">Pas encore de compte ? <a href="<?= $returnToTarifs ? 'register.php?next=tarifs' : 'register.php' ?>">Créer un compte</a></p>
 <p class="small"><a href="admin-login.php">Accès administrateur</a></p>
 <?php endif; ?>
 </div>
