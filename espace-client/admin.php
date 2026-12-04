@@ -146,6 +146,7 @@ $clients = $pdo->query("SELECT u.id, u.name, u.email, u.role, u.is_active, u.cre
     WHERE u.role = 'client' OR (u.role = 'admin' AND EXISTS (SELECT 1 FROM projects p WHERE p.user_id = u.id))
     ORDER BY u.name, u.id")->fetchAll();
 $clientNames = array_column($clients, 'name', 'id');
+$clientRoles = array_column($clients, 'role', 'id');
 $projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC')->fetchAll();
 $offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers ORDER BY sort_order, id')->fetchAll();
 $unread = unread_count($admin);
@@ -153,13 +154,22 @@ $unread = unread_count($admin);
 $count = array_fill_keys(array_keys(PROJECT_STATUSES), 0);
 $newCount = 0;
 $revenue = 0.0;
+$pricedProjects = 0;
+$unpricedProjects = 0;
+$activeStatuses = ['accepte', 'paye', 'encours'];
+$revenueStatuses = ['accepte', 'paye', 'encours', 'termine'];
 foreach ($projects as $p) {
     if (!$p['admin_seen']) {
         $newCount++;
     }
     $count[$p['status']] = ($count[$p['status']] ?? 0) + 1;
-    if (in_array($p['status'], ['accepte', 'encours', 'termine'], true) && $p['price'] !== null) {
-        $revenue += (float) $p['price'];
+    if (in_array($p['status'], $revenueStatuses, true)) {
+        if ($p['price'] === null || $p['price'] === '') {
+            $unpricedProjects++;
+        } else {
+            $revenue += (float) $p['price'];
+            $pricedProjects++;
+        }
     }
 }
 
@@ -230,15 +240,6 @@ function pill(string $s): string
     return '<span class="pill st-' . e($s) . '">' . e(PROJECT_STATUSES[$s] ?? $s) . '</span>';
 }
 
-function status_buttons(array $p, string $self): string
-{
-    $html = '<form method="post" action="' . e($self) . '" class="row quick">' . csrf_field() . '<input type="hidden" name="id" value="' . (int) $p['id'] . '"><input type="hidden" name="action" value="set_status">';
-    foreach (['accepte' => 'Accepter', 'refuse' => 'Refuser'] as $key => $label) {
-        $html .= '<button class="btn' . ($key === 'refuse' ? ' danger' : '') . '" name="status" value="' . $key . '">' . $label . '</button>';
-    }
-    return $html . '</form>';
-}
-
 function status_form(array $project, string $action): string
 {
     $html = '<form class="project-status" method="post" action="' . e($action) . '">'
@@ -269,28 +270,33 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <?php if ($tab === 'accueil'): ?>
 <h1>Tableau de bord</h1>
 <div class="stats">
-  <a class="stat" href="admin.php?tab=projets&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>À traiter</span></a>
-  <a class="stat" href="admin.php?tab=projets&amp;status=accepte"><b><?= (int) $count['accepte'] + (int) $count['encours'] ?></b><span>Acceptés / en cours</span></a>
-  <a class="stat" href="admin.php?tab=projets&amp;status=termine"><b><?= (int) $count['termine'] ?></b><span>Terminés</span></a>
-  <a class="stat" href="admin.php?tab=projets&amp;status=refuse"><b><?= (int) $count['refuse'] ?></b><span>Refusés</span></a>
-  <div class="stat"><b><?= e(money((string) $revenue)) ?></b><span>Total des projets acceptés</span></div>
+  <a class="stat" href="admin.php?tab=clients&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>Demandes à traiter</span></a>
+  <a class="stat" href="admin.php?tab=clients&amp;status=actifs"><b><?= (int) $count['accepte'] + (int) $count['paye'] + (int) $count['encours'] ?></b><span>Acceptés / payés / en cours</span></a>
+  <div class="stat"><b><?= $unpricedProjects > 0 && $pricedProjects === 0 ? 'À chiffrer' : e(money((string) $revenue)) ?></b><span>Chiffre d’affaires potentiel</span></div>
 </div>
-<?php $todo = array_values(array_filter($projects, static fn ($p) => $p['status'] === 'demande')); ?>
-<?php if ($todo): ?>
-<h2>Demandes à traiter (<?= count($todo) ?>)</h2>
-<?php $pg = paginate($todo, 'page'); ?>
-<div class="cards">
+<p class="small">Le potentiel additionne les prix des projets acceptés, payés, en cours ou terminés, y compris les projets de test. Il ne correspond pas nécessairement aux paiements reçus.</p>
+<?php if ($unpricedProjects > 0): ?><p class="small"><?= $unpricedProjects ?> projet(s) sans prix ne sont pas inclus dans le potentiel.</p><?php endif; ?>
+<h2>Statut des projets</h2>
+<p class="small">Les demandes à traiter sont celles au statut « À traiter » ; les projets à finaliser ou en attente de paiement ont leur propre statut.</p>
+<?php if (!$projects): ?><p class="empty-box">Aucun projet pour le moment.</p><?php else: ?>
+<?php $pg = paginate($projects, 'page', 10);
+$statusAction = 'admin.php' . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '');
+$updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_status') ? (int) ($_POST['id'] ?? 0) : 0; ?>
+<div class="cards client-list">
 <?php foreach ($pg['items'] as $p): ?>
-  <div class="card client">
-    <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?></h3> · <?= e(substr((string) $p['created_at'], 0, 10)) ?></p>
-    <?= request_summary($p) ?>
-    <?php if ($p['description']): ?><p><?= e(mb_substr($p['description'], 0, 160)) ?></p><?php endif; ?>
-    <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
-    <?= status_buttons($p, $self . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '')) ?>
-  </div>
+  <details class="card client"<?= $updatedProjectId === (int) $p['id'] ? ' open' : '' ?>>
+    <summary class="client-summary">
+      <span><strong><?= e($p['title']) ?></strong><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br>
+        <span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?><?= ($clientRoles[(int) $p['user_id']] ?? '') === 'admin' ? ' · Compte administrateur (test)' : '' ?> · <?= e(money($p['price'])) ?></span></span>
+      <?= pill($p['status']) ?>
+    </summary>
+    <p><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>">Voir le projet et ses précisions</a></p>
+    <?= status_form($p, $statusAction) ?>
+  </details>
 <?php endforeach; ?>
 </div>
 <?= pager($pg, 'admin.php?') ?>
+<p><a class="btn ghost-dark" href="admin.php?tab=clients">Voir les clients et projets</a></p>
 <?php endif; ?>
 
 <?php elseif ($tab === 'projet'): ?>
@@ -347,6 +353,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher un client" maxlength="100" aria-label="Rechercher">
   <select name="status" aria-label="Filtrer par statut de projet">
     <option value="">Tous les statuts</option>
+    <option value="actifs"<?= $filter === 'actifs' ? ' selected' : '' ?>>Acceptés / payés / en cours</option>
     <?php foreach (PROJECT_STATUSES as $key => $label): ?><option value="<?= e($key) ?>"<?= $filter === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
   </select>
   <button class="btn" type="submit">Filtrer</button>
@@ -355,7 +362,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <?php
 $byClient = [];
 foreach ($projects as $p) {
-    if ($filter === '' || $p['status'] === $filter) {
+    if ($filter === '' || $p['status'] === $filter || ($filter === 'actifs' && in_array($p['status'], $activeStatuses, true))) {
         $ownerId = $p['client_name'] === null ? 0 : (int) $p['user_id'];
         $byClient[$ownerId][] = $p;
     }

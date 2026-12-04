@@ -172,6 +172,7 @@ page_header('Mon espace', $user);
     $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']); ?>
 <section class="panel" aria-labelledby="h-edit">
   <h2 id="h-edit"><?= $canEditOrder ? ($toPay ? 'Paiement' : ($isDraft ? 'Finaliser ma commande' : 'Modifier ma demande')) : 'Mon projet' ?> : <?= e($edit['title']) ?></h2>
+  <p>Statut : <span class="pill st-<?= e($edit['status']) ?>"><?= e(PROJECT_STATUSES[$edit['status']] ?? $edit['status']) ?></span></p>
   <?php if ($est['lines']): ?>
   <table class="quote" aria-label="Estimation">
     <?php foreach ($est['lines'] as [$label, $amount]): ?><tr><td><?= e($label) ?></td><td><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></td></tr><?php endforeach; ?>

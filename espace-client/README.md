@@ -18,6 +18,8 @@ Chaque projet permet au client d'enregistrer ses précisions et d'échanger avec
 
 Pour réattribuer un projet à un autre compte, l'administration doit d'abord retirer les précisions de l'ancien client afin de ne pas les communiquer au nouveau.
 
+Le tableau de bord administratif distingue les demandes « À traiter » des projets acceptés, payés ou en cours. Le chiffre d'affaires potentiel additionne les prix renseignés des projets acceptés, payés, en cours ou terminés, y compris les projets de test ; il ne représente pas les paiements effectivement encaissés. Les projets sans prix sont signalés et exclus de la somme.
+
 La colonne `messages.project_id` est ajoutée automatiquement à la première utilisation sur les installations existantes. L'utilisateur MySQL doit disposer du droit `ALTER` sur cette table.
 
 ## Sécurité en place
