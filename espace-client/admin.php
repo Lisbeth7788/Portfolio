@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
+require_once __DIR__ . '/inc/admin-prices.php';
 
 $admin = require_login('admin');
 $pdo = db();
@@ -196,11 +197,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $order = (int) ($_POST['sort_order'] ?? 0);
         $delay = mb_substr(trim((string) ($_POST['delay_label'] ?? '')), 0, 80);
         $features = mb_substr(trim((string) ($_POST['features'] ?? '')), 0, 1500);
-        $amountRaw = str_replace(',', '.', trim((string) ($_POST['price_amount'] ?? '')));
-        $amount = is_numeric($amountRaw) && (float) $amountRaw >= 0 ? round((float) $amountRaw, 2) : null;
+        $amount = admin_price((string) ($_POST['price_amount'] ?? ''));
         $offerService = isset(SERVICES[$_POST['service'] ?? '']) ? (string) $_POST['service'] : '';
         if ($title === '' || $price === '' || mb_strlen($title) > 120 || mb_strlen($description) > 500 || mb_strlen($price) > 80) {
             $error = 'Titre et prix sont obligatoires (longueurs limitées).';
+        } elseif ($amount === false) {
+            $error = 'Prix de base invalide : indiquez un montant positif ou nul, ou laissez le champ vide pour un devis.';
         } elseif ($id > 0) {
             $pdo->prepare('UPDATE offers SET title = ?, description = ?, price_label = ?, delay_label = ?, features = ?, sort_order = ?, service = ?, price_amount = ? WHERE id = ?')->execute([$title, $description, $price, $delay, $features, $order, $offerService, $amount, $id]);
             $message = 'Tarif mis à jour.';
@@ -209,16 +211,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = 'Tarif ajouté.';
         }
     } elseif ($action === 'save_option_prices') {
-        $save = $pdo->prepare('REPLACE INTO option_prices (opt_key, amount) VALUES (?, ?)');
+        $prices = [];
         foreach (PROJECT_OPTIONS as $key => $label) {
-            $raw = str_replace(',', '.', trim((string) ($_POST['opt'][$key] ?? '')));
-            if ($raw === '') {
-                $pdo->prepare('DELETE FROM option_prices WHERE opt_key = ?')->execute([$key]);
-            } elseif (is_numeric($raw) && (float) $raw >= 0) {
-                $save->execute([$key, round((float) $raw, 2)]);
+            $prices[$key] = admin_price((string) ($_POST['opt'][$key] ?? ''));
+            if ($prices[$key] === false) {
+                $error = 'Prix invalide pour « ' . $label . ' » : indiquez un montant positif ou nul, ou laissez le champ vide pour un devis. Aucun prix n’a été enregistré.';
+                break;
             }
         }
-        $message = 'Prix des options enregistrés.';
+        if ($error === '') {
+            $pdo->beginTransaction();
+            $save = $pdo->prepare('REPLACE INTO option_prices (opt_key, amount) VALUES (?, ?)');
+            $delete = $pdo->prepare('DELETE FROM option_prices WHERE opt_key = ?');
+            foreach ($prices as $key => $amount) {
+                if ($amount === null) {
+                    $delete->execute([$key]);
+                } else {
+                    $save->execute([$key, $amount]);
+                }
+            }
+            $pdo->commit();
+            $message = 'Prix des options enregistrés.';
+        }
     } elseif ($action === 'delete_offer') {
         $pdo->prepare('DELETE FROM offers WHERE id = ?')->execute([$id]);
         $message = 'Tarif supprimé.';
@@ -258,9 +272,10 @@ if ($tab === 'accueil') {
         $unreadConversations = $pdo->query("SELECT m.user_id, m.project_id, u.id AS client_id, u.name AS client_name, u.role AS client_role,
                 p.id AS valid_project_id, p.title AS project_title, COUNT(*) AS unread_count, MIN(m.created_at) AS first_unread
             FROM messages m
-            LEFT JOIN users u ON u.id = m.user_id
+            JOIN users u ON u.id = m.user_id
             LEFT JOIN projects p ON p.id = m.project_id AND p.user_id = m.user_id
             WHERE m.sender = 'client' AND m.read_at IS NULL
+                AND ((u.role = 'client' AND u.password_hash IS NOT NULL) OR u.role = 'admin')
             GROUP BY m.user_id, m.project_id, u.id, u.name, u.role, p.id, p.title
             ORDER BY first_unread, m.user_id, m.project_id LIMIT 3")->fetchAll();
     }
@@ -647,8 +662,16 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
   <h2 id="h-offres">Offres publiées (<?= count($offers) ?>)</h2>
   <?php $interest = $pdo->query("SELECT title, COUNT(*) AS n, SUM(status = 'demande') AS pending FROM projects GROUP BY title")->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC); ?>
   <div class="convos">
-  <?php foreach ($offers as $o): $i = $interest[$o['title']] ?? ['n' => 0, 'pending' => 0]; ?>
-    <details class="card offer">
+  <?php foreach ($offers as $o):
+      $i = $interest[$o['title']] ?? ['n' => 0, 'pending' => 0];
+      $retryOffer = $error !== '' && ($_POST['action'] ?? '') === 'save_offer' && (int) ($_POST['id'] ?? 0) === (int) $o['id'];
+      if ($retryOffer) {
+          foreach (['title', 'description', 'price_label', 'price_amount', 'service', 'delay_label', 'features', 'sort_order'] as $field) {
+              $o[$field] = (string) ($_POST[$field] ?? '');
+          }
+      }
+  ?>
+    <details class="card offer"<?= $retryOffer ? ' open' : '' ?>>
       <summary><strong><?= e($o['title']) ?></strong> — <?= e($o['price_label']) ?>
         <span class="small"> · <?= (int) $i['n'] ?> demande(s)<?= (int) $i['pending'] > 0 ? ', dont ' . (int) $i['pending'] . ' à traiter' : '' ?></span></summary>
       <form class="stack" method="post" action="<?= e($self) ?>">
@@ -677,7 +700,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
   <form class="stack" method="post" action="<?= e($self) ?>">
     <?= csrf_field() ?>
     <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
-    <label><?= e($label) ?> (€)<input name="opt[<?= e($key) ?>]" inputmode="decimal" maxlength="10" value="<?= e(isset($optPrices[$key]) ? (string) $optPrices[$key] : '') ?>"></label>
+    <label><?= e($label) ?> (€)<input name="opt[<?= e($key) ?>]" inputmode="decimal" maxlength="10" value="<?= e($error !== '' && ($_POST['action'] ?? '') === 'save_option_prices' ? (string) ($_POST['opt'][$key] ?? '') : (isset($optPrices[$key]) ? (string) $optPrices[$key] : '')) ?>"></label>
     <?php endforeach; ?>
     <button class="btn" name="action" value="save_option_prices">Enregistrer les prix</button>
   </form>
@@ -685,16 +708,18 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 
 <section class="panel" aria-labelledby="h-add">
   <h2 id="h-add">Ajouter une offre</h2>
+  <?php $retryNewOffer = $error !== '' && ($_POST['action'] ?? '') === 'save_offer' && (int) ($_POST['id'] ?? 0) === 0;
+  $newOffer = static fn (string $key): string => $retryNewOffer ? (string) ($_POST[$key] ?? '') : ''; ?>
   <form class="stack" method="post" action="<?= e($self) ?>">
     <?= csrf_field() ?><input type="hidden" name="action" value="save_offer"><input type="hidden" name="id" value="0">
-    <label>Titre<input name="title" required maxlength="120"></label>
-    <label>Description<textarea name="description" maxlength="500" rows="2"></textarea></label>
-    <label>Prix affiché (ex. « À partir de … € »)<input name="price_label" required maxlength="80"></label>
-    <label>Prix de base en euros, pour l’estimation (vide = sur devis)<input name="price_amount" inputmode="decimal" maxlength="10"></label>
-    <label>Type de projet<select name="service"><option value="">—</option><?php foreach (SERVICES as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
-    <label>Délai indicatif<input name="delay_label" maxlength="80" placeholder="ex. 3 à 5 semaines"></label>
-    <label>Ce qui est inclus (une ligne par élément)<textarea name="features" rows="5" maxlength="1500"></textarea></label>
-    <label>Ordre d’affichage<input type="number" name="sort_order" value="0"></label>
+    <label>Titre<input name="title" required maxlength="120" value="<?= e($newOffer('title')) ?>"></label>
+    <label>Description<textarea name="description" maxlength="500" rows="2"><?= e($newOffer('description')) ?></textarea></label>
+    <label>Prix affiché (ex. « À partir de … € »)<input name="price_label" required maxlength="80" value="<?= e($newOffer('price_label')) ?>"></label>
+    <label>Prix de base en euros, pour l’estimation (vide = sur devis)<input name="price_amount" inputmode="decimal" maxlength="10" value="<?= e($newOffer('price_amount')) ?>"></label>
+    <label>Type de projet<select name="service"><option value="">—</option><?php foreach (SERVICES as $k => $l): ?><option value="<?= e($k) ?>"<?= $newOffer('service') === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
+    <label>Délai indicatif<input name="delay_label" maxlength="80" placeholder="ex. 3 à 5 semaines" value="<?= e($newOffer('delay_label')) ?>"></label>
+    <label>Ce qui est inclus (une ligne par élément)<textarea name="features" rows="5" maxlength="1500"><?= e($newOffer('features')) ?></textarea></label>
+    <label>Ordre d’affichage<input type="number" name="sort_order" value="<?= e($retryNewOffer ? $newOffer('sort_order') : '0') ?>"></label>
     <button class="btn" type="submit">Ajouter l’offre</button>
   </form>
 </section><?php endif; ?>

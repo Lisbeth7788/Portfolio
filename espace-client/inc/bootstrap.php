@@ -542,7 +542,9 @@ function unread_count(array $user): int
 {
     ensure_messages_table();
     if ($user['role'] === 'admin') {
-        $stmt = db()->query("SELECT COUNT(*) FROM messages WHERE sender = 'client' AND read_at IS NULL");
+        $stmt = db()->query("SELECT COUNT(*) FROM messages m JOIN users u ON u.id = m.user_id
+            WHERE m.sender = 'client' AND m.read_at IS NULL
+            AND ((u.role = 'client' AND u.password_hash IS NOT NULL) OR u.role = 'admin')");
     } else {
         $stmt = db()->prepare("SELECT COUNT(*) FROM messages WHERE sender = 'admin' AND read_at IS NULL AND user_id = ?");
         $stmt->execute([$user['id']]);

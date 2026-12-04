@@ -16,6 +16,10 @@ Ce dossier n'est **pas** publié sur GitHub Pages (qui ne peut pas exécuter de 
 ## Projets et messages
 Chaque projet permet au client d'enregistrer ses précisions et d'échanger avec l'administration dans une conversation séparée. Les anciens messages restent dans la conversation générale, accessible avec les avis. Les messages d'un projet supprimé ou réattribué sont conservés dans la conversation générale de leur ancien propriétaire.
 
+Les messages liés à un compte client supprimé restent conservés dans la base, mais ne figurent plus dans les compteurs ou la liste des conversations à traiter.
+
+Dans « Offres et tarifs », un prix vide signifie « sur devis ». Les montants invalides sont refusés ; si un prix d'option est invalide, aucun des prix d'options soumis n'est modifié.
+
 Pour réattribuer un projet à un autre compte, l'administration doit d'abord retirer les précisions de l'ancien client afin de ne pas les communiquer au nouveau.
 
 Si les tarifs choisis ne permettent pas de calculer un prix, le client envoie une demande de devis. L'administration renseigne le prix proposé et sélectionne « Paiement en attente » ; le client peut alors payer le montant intégral. Les statuts « Accepté », « Payé », « En cours » et « Terminé » nécessitent un paiement intégral confirmé pour le même client et le même prix. Les statuts des anciens projets sont conservés sans supposer que leur paiement a été vérifié : ils sont signalés et leur passage à un autre de ces statuts nécessite une confirmation.
