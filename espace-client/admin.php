@@ -62,9 +62,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("UPDATE users SET is_active = 1 - is_active WHERE id = ? AND role = 'client'")->execute([$id]);
         $message = 'Compte mis à jour.';
     } elseif ($action === 'delete_client') {
-        $pdo->prepare('DELETE FROM projects WHERE user_id = ?')->execute([$id]);
-        $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'client'")->execute([$id]);
-        $message = 'Client supprimé.';
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND role = 'client'");
+        $stmt->execute([$id]);
+        if (!$stmt->fetch()) {
+            $error = 'Ce compte client est introuvable.';
+        } else {
+            $pdo->prepare('DELETE FROM projects WHERE user_id = ?')->execute([$id]);
+            $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'client'")->execute([$id]);
+            $message = 'Client supprimé.';
+        }
     } elseif ($action === 'save_offer') {
         $title = trim((string) ($_POST['title'] ?? ''));
         $description = trim((string) ($_POST['description'] ?? ''));
@@ -104,7 +110,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $tab = in_array($_GET['tab'] ?? '', ['projet', 'clients', 'client', 'tarifs'], true) ? $_GET['tab'] : (($_GET['tab'] ?? '') === 'projets' ? 'clients' : 'accueil');
 $itemId = (int) ($_GET['id'] ?? 0);
 
-$clients = $pdo->query("SELECT id, name, email, is_active, created_at FROM users WHERE role = 'client' ORDER BY name")->fetchAll();
+$clients = $pdo->query("SELECT u.id, u.name, u.email, u.role, u.is_active, u.created_at FROM users u
+    WHERE u.role = 'client' OR (u.role = 'admin' AND EXISTS (SELECT 1 FROM projects p WHERE p.user_id = u.id))
+    ORDER BY u.name, u.id")->fetchAll();
 $clientNames = array_column($clients, 'name', 'id');
 $projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC')->fetchAll();
 $offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers ORDER BY sort_order, id')->fetchAll();
@@ -136,7 +144,9 @@ if ($tab === 'projet' && $itemId > 0) {
     }
 }
 if ($tab === 'client') {
-    $stmt = $pdo->prepare("SELECT id, name, email, is_active, admin_notes, created_at, password_hash IS NOT NULL AS activated FROM users WHERE id = ? AND role = 'client'");
+    $stmt = $pdo->prepare("SELECT u.id, u.name, u.email, u.role, u.is_active, u.admin_notes, u.created_at, u.password_hash IS NOT NULL AS activated
+        FROM users u WHERE u.id = ? AND (u.role = 'client' OR
+        (u.role = 'admin' AND EXISTS (SELECT 1 FROM projects p WHERE p.user_id = u.id)))");
     $stmt->execute([$itemId]);
     $client = $stmt->fetch() ?: null;
     if (!$client) {
@@ -302,7 +312,8 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 $byClient = [];
 foreach ($projects as $p) {
     if ($filter === '' || $p['status'] === $filter) {
-        $byClient[(int) $p['user_id']][] = $p;
+        $ownerId = $p['client_name'] === null ? 0 : (int) $p['user_id'];
+        $byClient[$ownerId][] = $p;
     }
 }
 $rows = array_values(array_filter($clients, static fn ($c) => ($q === '' || mb_stripos($c['name'] . ' ' . $c['email'], $q) !== false)
@@ -316,11 +327,13 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
   <div class="card client">
     <h3><a href="admin.php?tab=client&amp;id=<?= (int) $c['id'] ?>"><?= e($c['name']) ?></a><?= $c['is_active'] ? '' : ' <span class="pill off">Désactivé</span>' ?></h3>
     <p class="small"><?= e($c['email']) ?></p>
+    <?php if ($c['role'] === 'admin'): ?><p class="small">Compte administrateur — projets de test</p><?php endif; ?>
     <?php if (!$mine): ?><p class="small">Aucun projet.</p><?php else: ?>
+    <p class="small"><?= count($mine) ?> projet(s)<?= $filter !== '' ? ' correspondant au filtre' : '' ?></p>
     <table class="projects">
       <?php foreach ($mine as $p): ?>
       <tr>
-        <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br><span class="small"><?= e(SERVICES[$p['service']] ?? '') ?></span></td>
+        <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br><span class="small"><?= e(SERVICES[$p['service']] ?? '') ?><br>Options : <?= e(option_labels((string) $p['options'])) ?></span></td>
         <td><?= pill($p['status']) ?></td>
         <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?></td>
       </tr>
@@ -332,7 +345,7 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
 </div>
 <?= pager($pg, 'admin.php?tab=clients&q=' . urlencode($q) . '&status=' . urlencode($filter) . '&') ?>
 <?php if ($orphans): ?>
-<h2>Projets sans client</h2>
+<h2>Projets sans compte associé</h2>
 <div class="card"><table class="projects">
   <?php foreach ($orphans as $p): ?>
   <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td><td><?= pill($p['status']) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
@@ -345,6 +358,7 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
 <p class="small"><a href="admin.php?tab=clients">← Retour aux clients</a></p>
 <h1><?= e($client['name']) ?></h1>
 <p class="lead"><?= e($client['email']) ?></p>
+<?php if ($client['role'] === 'admin'): ?><p class="small">Compte administrateur — projets de test</p><?php endif; ?>
 <h2>Informations</h2>
 <div class="card"><dl class="facts">
   <dt>Compte</dt><dd><?= !$client['activated'] ? 'Invitation non activée' : ($client['is_active'] ? 'Actif' : 'Désactivé') ?></dd>
@@ -388,6 +402,7 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
 </table></div>
 <?= pager($pg, 'admin.php?tab=client&id=' . (int) $client['id'] . '&') ?>
 <?php endif; ?>
+<?php if ($client['role'] === 'client'): ?>
 <form class="card stack" method="post" action="<?= e($self) ?>">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $client['id'] ?>">
   <label>Notes internes (non visibles par le client)<textarea name="admin_notes" rows="5" maxlength="5000"><?= e($client['admin_notes']) ?></textarea></label>
@@ -400,6 +415,7 @@ $orphans = $q === '' ? ($byClient[0] ?? []) : [];
   </form>
   <?= confirm_delete('delete_client', (int) $client['id'], $self, 'Supprimer le client') ?>
 </div>
+<?php endif; ?>
 
 <?php else: ?>
 <div class="msg-head"><div><h1>Offres et tarifs</h1>
