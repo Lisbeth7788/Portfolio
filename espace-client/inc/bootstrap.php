@@ -232,26 +232,14 @@ const SERVICES = [
 function ensure_offers_schema(): void
 {
     $pdo = db();
-    foreach (['features' => 'TEXT NULL', 'delay_label' => "VARCHAR(80) NOT NULL DEFAULT ''", 'service' => "VARCHAR(30) NOT NULL DEFAULT ''"] as $col => $def) {
-        $has = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'offers\' AND COLUMN_NAME = ?');
-        $has->execute([$col]);
-        if ((int) $has->fetchColumn() === 0) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN ' . $col . ' ' . $def);
-        }
-    }
+    ensure_schema_columns($pdo, 'offers', ['features' => 'TEXT NULL', 'delay_label' => "VARCHAR(80) NOT NULL DEFAULT ''", 'service' => "VARCHAR(30) NOT NULL DEFAULT ''"]);
     $pdo->exec('CREATE TABLE IF NOT EXISTS option_prices (opt_key VARCHAR(40) PRIMARY KEY, amount DECIMAL(10,2) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
     foreach (['offers' => ['price_amount' => 'DECIMAL(10,2) NULL'], 'projects' => [
         'offer_id' => 'INT NULL', 'stripe_session' => 'VARCHAR(120) NULL',
         'confirmed_payment_session' => 'VARCHAR(120) NULL', 'confirmed_payment_amount' => 'DECIMAL(10,2) NULL',
         'confirmed_payment_user_id' => 'INT UNSIGNED NULL',
     ]] as $table => $cols) {
-        foreach ($cols as $col => $def) {
-            $has = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
-            $has->execute([$table, $col]);
-            if ((int) $has->fetchColumn() === 0) {
-                $pdo->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $col . ' ' . $def);
-            }
-        }
+        ensure_schema_columns($pdo, $table, $cols);
     }
     $pdo->exec('CREATE TABLE IF NOT EXISTS app_flags (name VARCHAR(60) PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
     // Estimations de départ, modifiables dans l'administration ; appliquées une seule fois.
@@ -276,22 +264,34 @@ function ensure_offers_schema(): void
         return;
     }
     $seed = $pdo->prepare('INSERT INTO offers (title, description, price_label, delay_label, features, sort_order, service) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $priceOnRequest = 'Sur devis';
     $defaults = [
-        ['Page unique', 'Une page claire et soignée pour présenter votre activité et encourager la prise de contact.', 'Sur devis', '1 à 2 semaines',
+        ['Page unique', 'Une page claire et soignée pour présenter votre activité et encourager la prise de contact.', $priceOnRequest, '1 à 2 semaines',
             "Design adapté à votre activité\nVersion mobile\nFormulaire ou appel à l’action\nSEO de base et bonnes pratiques de sécurité"],
-        ['Site vitrine', 'Un site de 3 à 5 pages pour présenter votre entreprise, vos offres et vos réalisations.', 'Sur devis', '3 à 5 semaines',
+        ['Site vitrine', 'Un site de 3 à 5 pages pour présenter votre entreprise, vos offres et vos réalisations.', $priceOnRequest, '3 à 5 semaines',
             "Structure pensée pour vos visiteurs\nDesign sur mesure et version mobile\nFormulaire de contact\nSEO technique et configuration HTTPS"],
-        ['Boutique en ligne', 'Une boutique simple, conçue autour de votre catalogue et de votre parcours de commande.', 'Sur devis', '5 à 8 semaines',
+        ['Boutique en ligne', 'Une boutique simple, conçue autour de votre catalogue et de votre parcours de commande.', $priceOnRequest, '5 à 8 semaines',
             "Catalogue et fiches produits\nPanier et parcours de commande\nPaiement via un prestataire adapté\nPrise en main de votre outil"],
-        ['Application web ou mobile', 'Une application sur mesure pour vos clients ou votre équipe : comptes utilisateurs, tableau de bord, réservations, suivi.', 'Sur devis', '2 à 4 mois',
+        ['Application web ou mobile', 'Une application sur mesure pour vos clients ou votre équipe : comptes utilisateurs, tableau de bord, réservations, suivi.', $priceOnRequest, '2 à 4 mois',
             "Cahier des charges et maquettes\nComptes utilisateurs et espace sécurisé\nTableau de bord et notifications\nVersion web adaptée au mobile (ou application mobile selon le besoin)\nTests, mise en ligne et formation"],
-        ['Refonte d’un site existant', 'Moderniser un site : design, performance, sécurité et référencement.', 'Sur devis', '3 à 6 semaines',
+        ['Refonte d’un site existant', 'Moderniser un site : design, performance, sécurité et référencement.', $priceOnRequest, '3 à 6 semaines',
             "Audit de l’existant\nNouveau design et version mobile\nConservation du référencement\nMise en ligne accompagnée"],
         ['Maintenance et suivi', 'Un accompagnement régulier pour garder votre site ou votre application à jour et sécurisé.', 'Forfait mensuel sur devis', 'Selon le forfait',
             "Mises à jour et sauvegardes\nSurveillance de la sécurité\nCorrections et petites évolutions\nSupport par messagerie"],
     ];
     foreach ($defaults as $i => $d) {
         $seed->execute([$d[0], $d[1], $d[2], $d[3], $d[4], ($i + 1) * 10, ['page-unique', 'vitrine', 'boutique', 'application', 'refonte', 'suivi'][$i]]);
+    }
+}
+
+function ensure_schema_columns(PDO $pdo, string $table, array $columns): void
+{
+    foreach ($columns as $col => $def) {
+        $has = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+        $has->execute([$table, $col]);
+        if ((int) $has->fetchColumn() === 0) {
+            $pdo->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $col . ' ' . $def);
+        }
     }
 }
 
@@ -504,6 +504,7 @@ function log_activity(int $userId, string $kind, string $detail = ''): void
             db()->exec('DELETE FROM user_activity WHERE created_at < (NOW() - INTERVAL 12 MONTH)');
         }
     } catch (Throwable $e) {
+        error_log('Historique des activités indisponible : ' . $e->getMessage());
     }
 }
 
@@ -573,7 +574,10 @@ function back_link(?array $user): string
         }
     }
     if ($href === '') {
-        $home = $user ? ($user['role'] === 'admin' ? 'admin.php' : 'dashboard.php') : '../index.html';
+        $home = '../index.html';
+        if ($user) {
+            $home = $user['role'] === 'admin' ? 'admin.php' : 'dashboard.php';
+        }
         $href = $cur === $home ? '../index.html' : $home;
     }
     return '<p class="back"><a href="' . e($href) . '">← Retour à la page précédente</a></p>';
@@ -594,6 +598,21 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<script src="success-notices.js?v=20261204-1" defer></script></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    render_main_navigation($user, $isAdmin, $script);
+    if ($isAdmin && !$user) {
+        echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span><span class="admin-brand">DUC DEV</span>'
+            . '<a class="admin-site" href="login.php">Espace client</a><a class="admin-site" href="../index.html">Site public</a></div></header><main class="wrap">' . back_link(null);
+        return;
+    }
+    if ($isAdmin) {
+        render_admin_navigation($user, $script);
+        return;
+    }
+    echo '<main class="wrap">';
+}
+
+function render_main_navigation(?array $user, bool $isAdmin, string $script): void
+{
     $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
     echo '<header class="site-header"><div class="topbar">'
         . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
@@ -605,39 +624,44 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<a href="' . ($user && !$isAdmin ? 'tarifs.php' : '../index.html#tarifs') . '"' . $on($script === 'tarifs.php') . '>Tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
     if ($user) {
-        $unread = !$isAdmin ? unread_count($user) : 0;
-        echo '<a href="' . ($isAdmin ? 'admin.php' : 'dashboard.php') . '"' . $on($script === 'dashboard.php' || $script === 'admin.php') . '>'
-            . ($isAdmin ? 'Administration' : 'Mon espace') . '</a>'
-            . (!$isAdmin ? '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . ($unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '') . '</a>' : '')
-            . '<form method="post" action="logout.php">' . csrf_field() . '<button type="submit">Déconnexion</button></form>';
+        render_user_navigation($user, $isAdmin, $script);
     } else {
         echo '<a href="login.php"' . $on($script === 'login.php') . '>Connexion</a>';
     }
     echo '</nav></div></header>';
-    if ($isAdmin && !$user) {
-        echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span><span class="admin-brand">DUC DEV</span>'
-            . '<a class="admin-site" href="login.php">Espace client</a><a class="admin-site" href="../index.html">Site public</a></div></header><main class="wrap">' . back_link(null);
-        return;
-    }
-    if ($isAdmin) {
-        $tabNow = (string) ($_GET['tab'] ?? 'accueil');
-        $on = static fn (bool $c): string => $c ? ' class="on" aria-current="page"' : '';
+}
+
+function render_user_navigation(array $user, bool $isAdmin, string $script): void
+{
+    $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
+    echo '<a href="' . ($isAdmin ? 'admin.php' : 'dashboard.php') . '"' . $on($script === 'dashboard.php' || $script === 'admin.php') . '>'
+        . ($isAdmin ? 'Administration' : 'Mon espace') . '</a>';
+    if (!$isAdmin) {
         $unread = unread_count($user);
-        try {
-            $new = (int) db()->query('SELECT COUNT(*) FROM projects WHERE admin_seen = 0')->fetchColumn();
-        } catch (Throwable $e) {
-            $new = 0;
-        }
-        $nb = static fn (int $n): string => $n > 0 ? ' <span class="badge">' . $n . '</span>' : '';
-        echo '<header class="admin-bar"><nav class="admin-nav" aria-label="Administration">'
-            . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
-            . '<a id="admin-clients-link" href="admin.php?tab=clients" aria-label="Clients et projets : ' . $new . ' nouveauté(s)"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
-            . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'
-            . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
-            . '</nav></header><main class="wrap">' . back_link($user);
-        return;
+        echo '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages'
+            . ($unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '') . '</a>';
     }
-    echo '<main class="wrap">';
+    echo '<form method="post" action="logout.php">' . csrf_field() . '<button type="submit">Déconnexion</button></form>';
+}
+
+function render_admin_navigation(array $user, string $script): void
+{
+    $tabNow = (string) ($_GET['tab'] ?? 'accueil');
+    $on = static fn (bool $c): string => $c ? ' class="on" aria-current="page"' : '';
+    $unread = unread_count($user);
+    try {
+        $new = (int) db()->query('SELECT COUNT(*) FROM projects WHERE admin_seen = 0')->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('Nombre de nouveaux projets indisponible : ' . $e->getMessage());
+        $new = 0;
+    }
+    $nb = static fn (int $n): string => $n > 0 ? ' <span class="badge">' . $n . '</span>' : '';
+    echo '<header class="admin-bar"><nav class="admin-nav" aria-label="Administration">'
+        . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
+        . '<a id="admin-clients-link" href="admin.php?tab=clients" aria-label="Clients et projets : ' . $new . ' nouveauté(s)"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
+        . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'
+        . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
+        . '</nav></header><main class="wrap">' . back_link($user);
 }
 
 function page_footer(): void

@@ -1,10 +1,23 @@
 <?php
 declare(strict_types=1);
-// Attend $loginRole ('client' ou 'admin') défini par la page appelante.
+require_once __DIR__ . '/bootstrap.php';
+
+$loginRole = $loginRole ?? null;
+if (!in_array($loginRole, ['client', 'admin'], true)) {
+    throw new LogicException('Le rôle de connexion doit être client ou admin.');
+}
 
 $returnToTarifs = $loginRole === 'client' && ($_GET['next'] ?? '') === 'tarifs';
 $returnToAvis = $loginRole === 'client' && ($_GET['next'] ?? '') === 'avis';
-$returnDestination = $returnToTarifs ? 'tarifs.php' : ($returnToAvis ? 'messages.php#avis' : null);
+$returnDestination = null;
+$registerDestination = 'register.php';
+if ($returnToTarifs) {
+    $returnDestination = 'tarifs.php';
+    $registerDestination = 'register.php?next=tarifs';
+} elseif ($returnToAvis) {
+    $returnDestination = 'messages.php#avis';
+    $registerDestination = 'register.php?next=avis';
+}
 $connectedUser = current_user();
 if ($connectedUser && !($loginRole === 'admin' && $connectedUser['real_role'] === 'admin' && $connectedUser['role'] !== 'admin')) {
     redirect($returnDestination ?? 'index.php');
@@ -74,7 +87,7 @@ page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isA
 <?php if ($isAdminLogin): ?>
 <p class="small">Vous êtes client ? <a href="login.php">Accéder à l’espace client</a></p>
 <?php else: ?>
-<p class="small">Pas encore de compte ? <a href="<?= $returnToTarifs ? 'register.php?next=tarifs' : ($returnToAvis ? 'register.php?next=avis' : 'register.php') ?>">Créer un compte</a></p>
+<p class="small">Pas encore de compte ? <a href="<?= $registerDestination ?>">Créer un compte</a></p>
 <p class="small"><a href="admin-login.php">Accès administrateur</a></p>
 <?php endif; ?>
 </div>
