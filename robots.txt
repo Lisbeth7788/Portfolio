@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lisbeth7788.github.io/Portfolio/sitemap.xml
+Sitemap: https://flexible-olive-ostrich-40.hostingersite.com/sitemap.xml

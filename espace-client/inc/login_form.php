@@ -59,6 +59,7 @@ page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion');
   <label>Mot de passe<input type="password" name="password" required autocomplete="current-password" maxlength="200"></label>
   <button class="btn" type="submit">Se connecter</button>
 </form>
+<p class="small"><a href="forgot.php">Mot de passe oublié ?</a></p>
 <?php if ($isAdminLogin): ?>
 <p class="small">Vous êtes client ? <a href="login.php">Accéder à l’espace client</a></p>
 <?php else: ?>

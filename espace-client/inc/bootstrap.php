@@ -22,6 +22,8 @@ const SESSION_IDLE_SECONDS = 1800;
 const MAX_FAILED_PER_EMAIL = 5;
 const MAX_FAILED_PER_IP = 20;
 const LOCK_MINUTES = 15;
+const BASE_URL = 'https://flexible-olive-ostrich-40.hostingersite.com/espace-client';
+const MAIL_FROM = 'DUC DEV <no-reply@flexible-olive-ostrich-40.hostingersite.com>';
 
 session_set_cookie_params([
     'lifetime' => 0,
@@ -57,6 +59,23 @@ function db(): PDO
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function send_mail(string $to, string $subject, string $body): bool
+{
+    // Les retours à la ligne sont retirés pour empêcher l'injection d'en-têtes.
+    $to = str_replace(["\r", "\n"], '', $to);
+    $subject = '=?UTF-8?B?' . base64_encode(str_replace(["\r", "\n"], ' ', $subject)) . '?=';
+    $headers = "From: " . MAIL_FROM . "\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Mailer: DUC DEV";
+    return @mail($to, $subject, $body, $headers);
+}
+
+function notify_admin(string $subject, string $body): void
+{
+    $stmt = db()->query("SELECT email FROM users WHERE role = 'admin' AND is_active = 1 AND password_hash IS NOT NULL");
+    foreach ($stmt->fetchAll() as $row) {
+        send_mail($row['email'], $subject, $body . "\n\n" . BASE_URL . '/admin-login.php');
+    }
 }
 
 function csrf_token(): string
@@ -164,7 +183,7 @@ function page_header(string $title, ?array $user = null): void
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow">'
         . '<title>' . e($title) . ' — Espace client</title>'
-        . '<link rel="stylesheet" href="espace.css"></head><body>'
+        . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg"><link rel="stylesheet" href="espace.css"></head><body>'
         . '<header class="site-banner"><div class="topbar">'
         . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
