@@ -239,3 +239,7 @@ body.is-admin { background:#eef0f6; }
 .wrap .back { text-align:left; margin:0 0 1rem; }
 .wrap .back a { font-weight:700; font-size:.9rem; color:var(--muted); text-decoration:none; }
 .wrap .back a:hover { color:var(--ink); }
+
+.wrap .space-links { display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem; margin:0 0 1.25rem; }
+.wrap .space-links a { padding:.45rem 1rem; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); font-weight:700; font-size:.9rem; text-decoration:none; }
+.wrap .space-links a.on { background:var(--ink); color:#fff; border-color:var(--ink); }

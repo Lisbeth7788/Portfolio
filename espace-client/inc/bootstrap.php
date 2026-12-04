@@ -541,29 +541,31 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
     }
     $logo = '<a class="logo" href="../index.html" aria-label="Retour à l\'accueil">'
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>';
+    $general = '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
+        . '<a href="' . ($user ? 'tarifs.php' : '../index.html#tarifs') . '">Tarifs</a>'
+        . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
     if ($user) {
         $unread = unread_count($user);
         $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
-        $cur = basename($_SERVER['SCRIPT_NAME'] ?? '');
-        $on = static fn (string $f): string => $cur === $f ? ' aria-current="page" class="active"' : '';
         echo '<header class="site-banner"><div class="topbar">' . $logo
-            . '<nav class="site-nav" aria-label="Mon espace">'
-            . '<a href="../index.html">Accueil</a>'
+            . '<nav class="site-nav" aria-label="Navigation du site">' . $general
+            . '<a href="dashboard.php">Mon espace</a>'
+            . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Déconnexion</button></form>'
+            . '</nav></div></header>';
+        $cur = basename($_SERVER['SCRIPT_NAME'] ?? '');
+        $on = static fn (string $f): string => $cur === $f ? ' aria-current="page" class="on"' : '';
+        $spaceLinks = '<nav class="space-links" aria-label="Mon espace">'
             . '<a href="dashboard.php"' . $on('dashboard.php') . '>Mes projets</a>'
             . '<a href="tarifs.php"' . $on('tarifs.php') . '>Composer ma commande</a>'
-            . '<a href="messages.php"' . $on('messages.php') . '>Messages' . $badge . '</a>'
-            . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Se déconnecter</button></form>'
-            . '</nav></div></header>';
+            . '<a href="messages.php"' . $on('messages.php') . '>Messages' . $badge . '</a></nav>';
     } else {
+        $spaceLinks = '';
         echo '<header class="site-banner"><div class="topbar">' . $logo
-            . '<nav class="site-nav" aria-label="Navigation du site">'
-            . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
-            . '<a href="../index.html#tarifs">Tarifs</a>'
-            . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>'
+            . '<nav class="site-nav" aria-label="Navigation du site">' . $general
             . '<a href="login.php" aria-current="page" class="active">Connexion</a>'
             . '</nav></div></header>';
     }
-    echo '<main class="wrap">' . back_link($user);
+    echo '<main class="wrap">' . back_link($user) . $spaceLinks;
 }
 
 function page_footer(): void
