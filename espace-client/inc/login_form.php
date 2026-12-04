@@ -5,7 +5,8 @@ declare(strict_types=1);
 $returnToTarifs = $loginRole === 'client' && ($_GET['next'] ?? '') === 'tarifs';
 $returnToAvis = $loginRole === 'client' && ($_GET['next'] ?? '') === 'avis';
 $returnDestination = $returnToTarifs ? 'tarifs.php' : ($returnToAvis ? 'messages.php#avis' : null);
-if (current_user()) {
+$connectedUser = current_user();
+if ($connectedUser && !($loginRole === 'admin' && $connectedUser['real_role'] === 'admin' && $connectedUser['role'] !== 'admin')) {
     redirect($returnDestination ?? 'index.php');
 }
 

@@ -131,7 +131,7 @@ function require_login(?string $role = null): array
     if (!$user) {
         redirect($role === 'admin' ? 'admin-login.php' : 'login.php');
     }
-    if ($role === 'admin' && $user['real_role'] === 'admin') {
+    if ($role === 'admin' && $user['real_role'] === 'admin' && $user['role'] !== 'admin') {
         redirect('admin-login.php');
     }
     if ($role !== null && $user['role'] !== $role) {
