@@ -8,6 +8,12 @@ ensure_messages_table();
 ensure_reviews_table();
 $pdo = db();
 $error = '';
+$reviewPayment = 'unpaid';
+if (!$isAdmin && $user['real_role'] === 'client') {
+    ensure_crm_columns();
+    ensure_offers_schema();
+    $reviewPayment = review_payment_status((int) $user['id']);
+}
 
 $clientId = $isAdmin ? (int) ($_GET['client'] ?? 0) : (int) $user['id'];
 
@@ -25,7 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$isAdmin && $action === 'review') {
         $rv = (int) ($_POST['rating'] ?? 0);
         $rb = trim((string) ($_POST['body'] ?? ''));
-        if ($rv < 1 || $rv > 5 || $rb === '' || mb_strlen($rb) > 1000) {
+        if ($reviewPayment !== 'paid') {
+            $error = $reviewPayment === 'unavailable'
+                ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.'
+                : 'Un paiement réel confirmé est nécessaire pour laisser un avis.';
+        } elseif ($rv < 1 || $rv > 5 || $rb === '' || mb_strlen($rb) > 1000) {
             $error = 'Merci de choisir une note de 1 à 5 et d’écrire un commentaire (1000 caractères maximum).';
         } elseif ((int) $pdo->query('SELECT COUNT(*) FROM reviews WHERE user_id = ' . (int) $user['id'] . " AND status = 'attente'")->fetchColumn() >= 3) {
             $error = 'Vous avez déjà plusieurs avis en attente de validation.';
@@ -60,6 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 page_header('Messages', $user);
+if (!$isAdmin && !empty($_SESSION['just_connected'])) {
+    unset($_SESSION['just_connected']);
+    echo '<div class="alert ok" role="status">Vous êtes connecté(e), ' . e($user['name']) . '.</div>';
+}
 
 if ($isAdmin && $clientId === 0) {
     $rows = $pdo->query("SELECT u.id, u.name, u.email,
@@ -180,6 +194,7 @@ $myReviews = $myReviews->fetchAll();
   <p class="small">Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>
   <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status">Merci ! Votre avis a été envoyé. Il sera publié après validation.</div><?php endif; ?>
   <?php if ($error && ($_POST['action'] ?? '') === 'review'): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
+  <?php if ($reviewPayment === 'paid'): ?>
   <form method="post" class="stack wide">
     <?= csrf_field() ?><input type="hidden" name="action" value="review">
     <fieldset class="rating-field">
@@ -194,6 +209,9 @@ $myReviews = $myReviews->fetchAll();
     <label>Votre avis<textarea name="body" rows="4" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
     <button class="btn" type="submit">Envoyer mon avis</button>
   </form>
+  <?php elseif (!$error || ($_POST['action'] ?? '') !== 'review'): ?>
+    <p class="small"><?= $reviewPayment === 'unavailable' ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.' : 'Vous pourrez laisser un avis après un paiement réel confirmé.' ?></p>
+  <?php endif; ?>
   <?php foreach ($myReviews as $v): ?>
     <div class="card review">
       <span class="row"><span class="stars"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span><span class="pill rv-<?= e($v['status']) ?>"><?= e(REVIEW_STATUSES[$v['status']]) ?></span></span>

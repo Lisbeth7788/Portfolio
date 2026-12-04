@@ -358,6 +358,31 @@ function stripe_request(string $method, string $path, array $params = []): ?arra
     return $code >= 200 && $code < 300 && is_array($data) ? $data : null;
 }
 
+function review_payment_status(int $userId): string
+{
+    $stmt = db()->prepare("SELECT id, stripe_session FROM projects WHERE user_id = ? AND stripe_session IS NOT NULL AND stripe_session <> 'demo'");
+    $stmt->execute([$userId]);
+    $unavailable = false;
+    foreach ($stmt->fetchAll() as $project) {
+        $sessionId = (string) $project['stripe_session'];
+        if (strncmp($sessionId, 'cs_live_', 8) !== 0) {
+            continue;
+        }
+        $session = stripe_request('GET', 'checkout/sessions/' . rawurlencode($sessionId));
+        if ($session === null) {
+            $unavailable = true;
+            continue;
+        }
+        if (($session['livemode'] ?? false) === true
+            && ($session['payment_status'] ?? '') === 'paid'
+            && (int) ($session['amount_total'] ?? 0) > 0
+            && (string) ($session['client_reference_id'] ?? '') === (string) $project['id']) {
+            return 'paid';
+        }
+    }
+    return $unavailable ? 'unavailable' : 'unpaid';
+}
+
 function ensure_crm_columns(): void
 {
     if (!db()->query("SHOW COLUMNS FROM users LIKE 'admin_notes'")->fetchAll()) {

@@ -151,6 +151,15 @@ if (accountLink && window.location.hostname.endsWith('hostingersite.com')) {
     .then((status) => {
       if (!status.connected) return;
 
+      const reviewActions = document.querySelector('#avis-actions');
+      if (reviewActions) {
+        const reviewLink = document.createElement('a');
+        reviewLink.className = 'button button-primary';
+        reviewLink.href = '/espace-client/messages.php#avis';
+        reviewLink.textContent = 'Donner mon avis';
+        reviewActions.replaceChildren(reviewLink);
+      }
+
       const spaceLink = accountLink.cloneNode();
       spaceLink.href = '/espace-client/index.php';
       spaceLink.textContent = status.mode === 'admin' ? 'Administration' : 'Mon espace';
