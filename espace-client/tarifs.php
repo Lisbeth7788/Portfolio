@@ -13,16 +13,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user['role'] === 'client') {
     $stmt = $pdo->prepare('SELECT title, service FROM offers WHERE id = ?');
     $stmt->execute([(int) ($_POST['offer_id'] ?? 0)]);
     $offer = $stmt->fetch();
+    $picked = posted_options();
+    if (!$offer && $picked !== '') { $offer = ['title' => 'Devis à la carte', 'service' => '']; }
     $drafts = $pdo->prepare("SELECT COUNT(*) FROM projects WHERE user_id = ? AND status = 'brouillon'");
     $drafts->execute([$user['id']]);
     if (!$offer) {
-        $error = 'Choisissez d’abord une offre.';
+        $error = 'Choisissez une offre ou au moins une option.';
     } elseif ((int) $drafts->fetchColumn() >= 5) {
         $error = 'Vous avez déjà 5 commandes à finaliser. Terminez-en une ou supprimez-en une dans votre espace.';
     } else {
         $service = isset(SERVICES[$offer['service']]) ? $offer['service'] : '';
         $pdo->prepare("INSERT INTO projects (user_id, title, service, options, status, admin_seen) VALUES (?, ?, ?, ?, 'brouillon', 1)")
-            ->execute([$user['id'], $offer['title'], $service, posted_options()]);
+            ->execute([$user['id'], $offer['title'], $service, $picked]);
         header('Location: dashboard.php?projet=' . (int) $pdo->lastInsertId());
         exit;
     }
@@ -37,12 +39,13 @@ page_header('Tarifs', $user);
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 
 <?php if ($user['role'] === 'client'): ?><form method="post"><?= csrf_field() ?>
-<h2 class="steps-title">1. Choisissez votre offre</h2>
+<h2 class="steps-title">1. Choisissez une offre (facultatif)</h2>
 <?php else: ?><h2 class="steps-title">Offres</h2><?php endif; ?>
 <div class="offer-grid">
+<?php if ($user['role'] === 'client'): ?><label class="pick"><input type="radio" name="offer_id" value="0" checked><h3>À la carte</h3><p>Sans offre de base : composez votre devis uniquement avec les options ci-dessous.</p></label><?php endif; ?>
 <?php foreach ($offers as $i => $o): ?>
   <?php $lines = array_filter(array_map('trim', preg_split('/\R/u', (string) $o['features']))); ?>
-  <?php if ($user['role'] === 'client'): ?><label class="pick"><input type="radio" name="offer_id" value="<?= (int) $o['id'] ?>" required><?php else: ?><div class="pick"><?php endif; ?>
+  <?php if ($user['role'] === 'client'): ?><label class="pick"><input type="radio" name="offer_id" value="<?= (int) $o['id'] ?>"><?php else: ?><div class="pick"><?php endif; ?>
     <h3><?= e($o['title']) ?></h3>
     <?php if ($o['description'] !== ''): ?><p><?= e($o['description']) ?></p><?php endif; ?>
     <p class="offer-price"><?= e($o['price_label']) ?></p>
@@ -54,7 +57,7 @@ page_header('Tarifs', $user);
 <?php if (!$offers): ?><p class="empty-box">Les tarifs seront bientôt disponibles.</p><?php endif; ?>
 
 <?php if ($user['role'] === 'client' && $offers): ?>
-<h2 class="steps-title">2. Ajoutez vos options</h2>
+<h2 class="steps-title">2. Composez votre menu à la carte</h2>
 <div class="palette">
 <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
   <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"> <?= e($label) ?></label>
