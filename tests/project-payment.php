@@ -10,9 +10,11 @@ require __DIR__ . '/../espace-client/inc/project-payment.php';
 
 $config = ['stripe_secret' => ''];
 $stripeResponse = null;
+$stripeCalls = 0;
 function stripe_request(string $method, string $path, array $params = [], int $timeout = 15): ?array
 {
-    global $stripeResponse;
+    global $stripeResponse, $stripeCalls;
+    $stripeCalls++;
     return $stripeResponse;
 }
 function check(string $name, $actual, $expected): void
@@ -37,6 +39,7 @@ $demo = array_merge($project, [
     'confirmed_payment_amount' => '100.00', 'confirmed_payment_user_id' => 3,
 ]);
 check('simulated payment permits testing', project_status_error($demo, 'encours'), '');
+check('simulation is listed as recorded test', project_recorded_payment_mode($demo), 'demo');
 check('simulation is clearly labelled', project_status_label($demo), 'Payé (test, sans paiement réel)');
 check('different price invalidates payment', project_status_error(array_merge($demo, ['price' => '101.00']), 'encours') !== '', true);
 check('different client invalidates payment', project_status_error(array_merge($demo, ['user_id' => 4]), 'encours') !== '', true);
@@ -69,6 +72,15 @@ $paid = array_merge($project, [
     'status' => 'paye', 'confirmed_payment_session' => 'cs_live_fixture',
     'confirmed_payment_amount' => '100.00', 'confirmed_payment_user_id' => 3,
 ]);
+$before = $stripeCalls;
+check('dashboard identifies recorded live payment', project_recorded_payment_mode($paid), 'live');
+check('dashboard classification does not call Stripe', $stripeCalls, $before);
+check('legacy paid status has no recorded payment', project_recorded_payment_mode(array_merge($project, ['status' => 'paye'])), 'unconfirmed');
+$config['stripe_secret'] = 'sk_test_fixture';
+$testPaid = array_merge($paid, ['confirmed_payment_session' => 'cs_test_fixture']);
+check('test payment is distinguished from live', project_recorded_payment_mode($testPaid), 'test');
+check('live payment is not inferred with test key', project_recorded_payment_mode($paid), 'unconfirmed');
+$config['stripe_secret'] = 'sk_live_fixture';
 $stripeResponse = $session;
 check('live payment is rechecked', project_status_error($paid, 'encours'), '');
 $stripeResponse = null;

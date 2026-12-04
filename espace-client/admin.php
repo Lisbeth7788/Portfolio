@@ -237,6 +237,35 @@ $projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_em
 $offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers ORDER BY sort_order, id')->fetchAll();
 $unread = unread_count($admin);
 
+$quoteTasks = [];
+$paidTasks = [];
+$unverifiedPaid = 0;
+$unreadConversations = [];
+if ($tab === 'accueil') {
+    foreach (array_reverse($projects) as $p) {
+        if ($p['status'] === 'demande') {
+            $quoteTasks[] = $p;
+        } elseif ($p['status'] === 'paye') {
+            $mode = project_recorded_payment_mode($p);
+            if ($mode === 'unconfirmed') {
+                $unverifiedPaid++;
+            } else {
+                $paidTasks[] = ['project' => $p, 'mode' => $mode];
+            }
+        }
+    }
+    if ($unread > 0) {
+        $unreadConversations = $pdo->query("SELECT m.user_id, m.project_id, u.id AS client_id, u.name AS client_name, u.role AS client_role,
+                p.id AS valid_project_id, p.title AS project_title, COUNT(*) AS unread_count, MIN(m.created_at) AS first_unread
+            FROM messages m
+            LEFT JOIN users u ON u.id = m.user_id
+            LEFT JOIN projects p ON p.id = m.project_id AND p.user_id = m.user_id
+            WHERE m.sender = 'client' AND m.read_at IS NULL
+            GROUP BY m.user_id, m.project_id, u.id, u.name, u.role, p.id, p.title
+            ORDER BY first_unread, m.user_id, m.project_id LIMIT 3")->fetchAll();
+    }
+}
+
 $count = array_fill_keys(array_keys(PROJECT_STATUSES), 0);
 $newCount = 0;
 $revenue = 0.0;
@@ -359,6 +388,52 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 
 <?php if ($tab === 'accueil'): ?>
 <h1>Tableau de bord</h1>
+<section class="panel" aria-labelledby="h-todo">
+  <h2 id="h-todo">À faire</h2>
+  <div class="todo-grid">
+    <div class="card todo-card">
+      <h3>Devis à préparer <span class="badge"><?= count($quoteTasks) ?></span></h3>
+      <?php if (!$quoteTasks): ?><p class="small">Aucun devis à préparer.</p><?php else: ?>
+      <ul>
+        <?php foreach (array_slice($quoteTasks, 0, 3) as $task): ?>
+        <li><a href="admin.php?tab=projet&amp;id=<?= (int) $task['id'] ?>"><?= e($task['title']) ?></a><br><span class="small"><?= e($task['client_name'] ?? 'Sans compte associé') ?></span></li>
+        <?php endforeach; ?>
+      </ul>
+      <a href="admin.php?tab=clients&amp;status=demande">Voir tous les devis</a>
+      <?php endif; ?>
+    </div>
+    <div class="card todo-card">
+      <h3>Projets à examiner <span class="badge"><?= count($paidTasks) ?></span></h3>
+      <?php if (!$paidTasks): ?><p class="small">Aucun projet payé à examiner.</p><?php else: ?>
+      <ul>
+        <?php foreach (array_slice($paidTasks, 0, 3) as $task): $p = $task['project']; ?>
+        <li><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><br><span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?> · <?= $task['mode'] === 'live' ? 'Paiement Stripe enregistré, à vérifier avant démarrage' : ($task['mode'] === 'test' ? 'Paiement Stripe de test' : 'Paiement simulé') ?></span></li>
+        <?php endforeach; ?>
+      </ul>
+      <a href="admin.php?tab=clients&amp;status=paye">Voir les projets au statut Payé</a>
+      <?php endif; ?>
+      <?php if ($unverifiedPaid): ?><p class="small"><a href="admin.php?tab=clients&amp;status=paye"><?= $unverifiedPaid ?> projet(s) au statut Payé nécessitent une vérification.</a></p><?php endif; ?>
+    </div>
+    <div class="card todo-card">
+      <h3>Messages non lus <span class="badge"><?= (int) $unread ?></span></h3>
+      <?php if (!$unread): ?><p class="small">Aucun message non lu.</p><?php else: ?>
+      <ul>
+        <?php foreach ($unreadConversations as $conversation): ?>
+        <li>
+          <?php if ($conversation['client_id'] && in_array($conversation['client_role'], ['client', 'admin'], true) && ($conversation['project_id'] === null || $conversation['valid_project_id'])): ?>
+          <a href="messages.php?client=<?= (int) $conversation['user_id'] ?><?= $conversation['project_id'] === null ? '' : '&amp;projet=' . (int) $conversation['valid_project_id'] ?>"><?= e($conversation['client_name']) ?> · <?= e($conversation['project_id'] === null ? 'Conversation générale' : $conversation['project_title']) ?></a>
+          <?php else: ?>
+          Conversation indisponible : client ou projet introuvable.
+          <?php endif; ?>
+          <br><span class="small"><?= (int) $conversation['unread_count'] ?> message(s) non lu(s)</span>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+      <a href="messages.php">Voir tous les messages</a>
+      <?php endif; ?>
+    </div>
+  </div>
+</section>
 <div class="stats">
   <a class="stat" href="admin.php?tab=clients&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>Devis à préparer</span></a>
   <a class="stat" href="admin.php?tab=clients&amp;status=actifs"><b><?= (int) $count['accepte'] + (int) $count['paye'] + (int) $count['encours'] ?></b><span>Acceptés / payés / en cours</span></a>

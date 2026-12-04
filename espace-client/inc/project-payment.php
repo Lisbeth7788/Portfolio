@@ -31,7 +31,7 @@ function checkout_payment_confirmed(array $session, array $project, bool $live):
         && ($charge['amount_refunded'] ?? null) === 0;
 }
 
-function project_payment_state(array $project): string
+function project_recorded_payment_mode(array $project): string
 {
     $sessionId = (string) ($project['confirmed_payment_session'] ?? '');
     if ($sessionId === '' || empty($project['user_id']) || empty($project['confirmed_payment_user_id'])
@@ -52,6 +52,16 @@ function project_payment_state(array $project): string
         && (!$test || !str_starts_with($sessionId, 'cs_test_'))) {
         return 'unconfirmed';
     }
+    return $live ? 'live' : 'test';
+}
+
+function project_payment_state(array $project): string
+{
+    $mode = project_recorded_payment_mode($project);
+    if ($mode === 'demo' || $mode === 'unconfirmed') {
+        return $mode;
+    }
+    $sessionId = (string) $project['confirmed_payment_session'];
     $session = stripe_request('GET', 'checkout/sessions/' . rawurlencode($sessionId), [
         'expand' => ['payment_intent.latest_charge'],
     ]);
@@ -59,7 +69,7 @@ function project_payment_state(array $project): string
         error_log('Vérification du paiement du projet indisponible.');
         return 'unavailable';
     }
-    return checkout_payment_confirmed($session, $project, $live) ? ($live ? 'live' : 'test') : 'unconfirmed';
+    return checkout_payment_confirmed($session, $project, $mode === 'live') ? $mode : 'unconfirmed';
 }
 
 function project_status_error(array $project, string $status): string
