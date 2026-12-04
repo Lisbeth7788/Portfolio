@@ -16,7 +16,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     $id = (int) ($_POST['id'] ?? 0);
 
-    if ($action === 'save_project') {
+    if ($action === 'mark_client_seen') {
+        header('Content-Type: application/json; charset=utf-8');
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND (role = 'client' OR
+            (role = 'admin' AND EXISTS (SELECT 1 FROM projects p WHERE p.user_id = users.id)))");
+        $stmt->execute([$id]);
+        if (!$stmt->fetch()) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Client introuvable.']);
+        } else {
+            $pdo->prepare('UPDATE projects SET admin_seen = 1 WHERE user_id = ? AND admin_seen = 0')->execute([$id]);
+            $remaining = (int) $pdo->query('SELECT COUNT(*) FROM projects WHERE admin_seen = 0')->fetchColumn();
+            echo json_encode(['remaining' => $remaining]);
+        }
+        exit;
+    } elseif ($action === 'save_project') {
         $title = trim((string) ($_POST['title'] ?? ''));
         $description = trim((string) ($_POST['description'] ?? ''));
         $delay = trim((string) ($_POST['delay_label'] ?? ''));
@@ -82,10 +96,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->beginTransaction();
         $lock = $pdo->prepare('SELECT id FROM projects WHERE id = ? FOR UPDATE');
         $lock->execute([$id]);
-        $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ?')->execute([$id]);
-        $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
-        $pdo->commit();
-        $message = 'Projet supprimé.';
+        if (!$lock->fetch()) {
+            $pdo->rollBack();
+            $error = 'Projet introuvable.';
+        } else {
+            $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ?')->execute([$id]);
+            $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
+            $pdo->commit();
+            $message = 'Projet supprimé. Les messages restent dans la conversation générale.';
+        }
     } elseif ($action === 'save_client_notes') {
         $pdo->prepare("UPDATE users SET admin_notes = ? WHERE id = ? AND role = 'client'")
             ->execute([mb_substr(trim((string) ($_POST['admin_notes'] ?? '')), 0, 5000), $id]);
@@ -194,6 +213,7 @@ if ($tab === 'client') {
     if (!$client) {
         $tab = 'clients';
     } else {
+        $pdo->prepare('UPDATE projects SET admin_seen = 1 WHERE user_id = ? AND admin_seen = 0')->execute([$itemId]);
         $stmt = $pdo->prepare("SELECT COUNT(*) AS total, SUM(sender = 'client') AS sent, MAX(created_at) AS last_at FROM messages WHERE user_id = ?");
         $stmt->execute([$itemId]);
         $msgStats = $stmt->fetch();
@@ -255,12 +275,15 @@ function status_form(array $project, string $action): string
     return $html . '</select></label><button class="btn" type="submit">Enregistrer le statut</button></form>';
 }
 
-function confirm_delete(string $action, int $id, string $self, string $label = 'Supprimer'): string
+function confirm_delete(string $action, int $id, string $self, string $label = 'Supprimer', string $explanation = ''): string
 {
     return '<form method="post" action="' . e($self) . '" class="row">' . csrf_field() . '<input type="hidden" name="id" value="' . $id . '">'
-        . '<details class="confirm"><summary class="btn danger">' . e($label) . '</summary><button class="btn danger" name="action" value="' . e($action) . '">Confirmer la suppression</button></details></form>';
+        . '<details class="confirm"><summary class="btn danger">' . e($label) . '</summary>'
+        . ($explanation !== '' ? '<p class="small">' . e($explanation) . '</p>' : '')
+        . '<button class="btn danger" name="action" value="' . e($action) . '">Confirmer la suppression</button></details></form>';
 }
 
+$deleteProjectExplanation = 'Suppression définitive du projet, de son prix et de son statut. Les messages restent dans la conversation générale.';
 page_header('Administration', $admin);
 $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="on" aria-current="page"' : '';
 ?>
@@ -292,6 +315,7 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
     </summary>
     <p><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>">Voir le projet et ses précisions</a></p>
     <?= status_form($p, $statusAction) ?>
+    <?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?>
   </details>
 <?php endforeach; ?>
 </div>
@@ -343,10 +367,11 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
   <label>Note interne (invisible pour le client)<textarea name="admin_note" rows="3" maxlength="3000"><?= e($project['admin_note'] ?? '') ?></textarea></label>
   <button class="btn" name="action" value="save_project">Enregistrer</button>
 </form>
-<?php if ($project): ?><div class="actions"><?= confirm_delete('delete_project', (int) $project['id'], 'admin.php?tab=clients', 'Supprimer ce projet') ?></div><?php endif; ?>
+<?php if ($project): ?><div class="actions"><?= confirm_delete('delete_project', (int) $project['id'], 'admin.php?tab=clients', 'Supprimer ce projet', $deleteProjectExplanation) ?></div><?php endif; ?>
 
 <?php elseif ($tab === 'clients'): ?>
 <h1>Clients et projets</h1>
+<p class="small"><?= count($projects) ?> projet(s) au total, tous statuts confondus. <span id="project-unread-total" aria-live="polite"><?= $newCount ?> nouveauté(s) à consulter.</span></p>
 <p class="small">Modifiez le statut de chaque projet ci-dessous : il sera visible dans l’espace du client. Le statut « Payé » ne vérifie pas et ne déclenche pas de paiement.</p>
 <form class="filters" method="get">
   <input type="hidden" name="tab" value="clients">
@@ -374,16 +399,18 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 ?>
 <?php if (!$rows && !$orphans): ?><p class="small">Aucun résultat.</p><?php else: ?>
 <?php $pg = paginate($rows, 'page', 10); ?>
-<div class="cards client-list">
+<div class="cards client-list" id="admin-client-list" data-csrf="<?= e(csrf_token()) ?>">
 <?php foreach ($pg['items'] as $c): $mine = $byClient[(int) $c['id']] ?? []; ?>
   <?php $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_status') ? (int) ($_POST['id'] ?? 0) : 0;
   $showUpdated = $updatedProjectId > 0 && array_filter($mine, static fn ($p) => (int) $p['id'] === $updatedProjectId); ?>
-  <details class="card client"<?= $showUpdated ? ' open' : '' ?>>
+  <details class="card client" data-client-id="<?= (int) $c['id'] ?>"<?= $showUpdated ? ' open' : '' ?>>
     <summary class="client-summary">
       <span><strong><?= e($c['name']) ?></strong><?= $c['is_active'] ? '' : ' <span class="pill off">Désactivé</span>' ?><br><span class="small"><?= e($c['email']) ?><?= $c['role'] === 'admin' ? ' · Compte administrateur (tests)' : '' ?></span></span>
       <span class="small"><?= count($mine) ?> projet(s)<?= $filter !== '' ? ' correspondant au filtre' : '' ?></span>
     </summary>
     <p><a href="admin.php?tab=client&amp;id=<?= (int) $c['id'] ?>">Voir la fiche du compte</a></p>
+    <p class="alert" data-seen-error role="alert" hidden></p>
+    <noscript><p class="small">Ouvrez la fiche du compte pour marquer ses projets comme consultés.</p></noscript>
     <?php if (!$mine): ?><p class="small">Aucun projet.</p><?php else: ?>
     <table class="projects">
       <?php foreach ($mine as $p): ?>
@@ -392,7 +419,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
         <td><?= pill($p['status']) ?></td>
         <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?></td>
       </tr>
-      <tr><td colspan="3"><?= status_form($p, $statusAction) ?></td></tr>
+      <tr><td colspan="3"><?= status_form($p, $statusAction) ?><?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?></td></tr>
       <?php endforeach; ?>
     </table>
     <?php endif; ?>
@@ -402,14 +429,16 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 <?= pager($pg, 'admin.php?tab=clients&q=' . urlencode($q) . '&status=' . urlencode($filter) . '&') ?>
 <?php if ($orphans): ?>
 <h2>Projets sans compte associé</h2>
+<p class="small">Ouvrez un projet pour marquer sa nouveauté comme consultée.</p>
 <div class="card"><table class="projects">
   <?php foreach ($orphans as $p): ?>
-  <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td><td><?= pill($p['status']) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
-  <tr><td colspan="3"><?= status_form($p, $statusAction) ?></td></tr>
+  <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?></td><td><?= pill($p['status']) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
+  <tr><td colspan="3"><?= status_form($p, $statusAction) ?><?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?></td></tr>
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>
 <?php endif; ?>
+<script src="admin-clients.js?v=20261204-1" defer></script>
 
 <?php elseif ($tab === 'client'): ?>
 <p class="small"><a href="admin.php?tab=clients">← Retour aux clients</a></p>
