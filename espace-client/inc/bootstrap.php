@@ -568,7 +568,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261204-2"><link rel="stylesheet" href="../header.css?v=20261204-1">'
+        . '<link rel="stylesheet" href="espace.css?v=20261204-3"><link rel="stylesheet" href="../header.css?v=20261204-1">'
         . '<script src="../header.js?v=20261204-1" defer></script></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
@@ -607,12 +607,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
             $new = 0;
         }
         $nb = static fn (int $n): string => $n > 0 ? ' <span class="badge">' . $n . '</span>' : '';
-        echo '<header class="admin-bar"><div class="admin-top"><span class="admin-tag">Administration</span>'
-            . '<span class="admin-brand">DUC DEV</span>'
-            . '<span class="admin-user">' . e($user['name']) . '</span>'
-            . '<a class="admin-site" href="../index.html">Site public</a>'
-            . '<form method="post" action="logout.php">' . csrf_field() . '<button class="btn ghost" type="submit">Se déconnecter</button></form></div>'
-            . '<nav class="admin-nav" aria-label="Administration">'
+        echo '<header class="admin-bar"><nav class="admin-nav" aria-label="Administration">'
             . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
             . '<a id="admin-clients-link" href="admin.php?tab=clients" aria-label="Clients et projets : ' . $new . ' nouveauté(s)"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
             . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'

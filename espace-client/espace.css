@@ -159,7 +159,7 @@ body.is-admin { background:#eef0f6; }
 .admin-user { margin-left:auto; color:#c8cdf0; font-size:.92rem; }
 .admin-site { color:#c8cdf0; font-size:.9rem; }
 .admin-top form { margin:0; }
-.admin-nav { display:flex; flex-wrap:wrap; gap:.25rem; padding:0 max(3%,1rem) .5rem; }
+.admin-nav { display:flex; flex-wrap:wrap; gap:.25rem; padding:.5rem max(3%,1rem); }
 .admin-nav a { color:#fff; text-decoration:none; padding:.5rem 1rem; border-radius:8px; font-weight:600; font-size:.95rem; }
 .admin-nav a:hover, .admin-nav a:focus-visible { background:rgba(255,255,255,.12); outline:none; }
 .admin-nav a.on { background:#fff; color:#1d2145; }
