@@ -138,3 +138,19 @@ legend { padding:0 .4rem; font-weight:700; font-size:.92rem; }
 label.check { display:flex; align-items:center; gap:.5rem; margin:.25rem 0; font-weight:500; }
 label.check input { width:auto; }
 .wrap form.stack h2 { margin:1rem 0 0; font-size:1.05rem; }
+
+/* Mise en page : pied de page en bas, messagerie structurée */
+body { min-height:100vh; display:flex; flex-direction:column; }
+main.wrap { flex:1 0 auto; width:100%; box-sizing:border-box; }
+.site-footer { margin-top:0; }
+.msg-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; margin-bottom:1rem; text-align:left; }
+.msg-head h1 { margin:0; }
+.msg-head .small { margin:0; }
+.wrap .thread { background:#fff; border:1px solid var(--line); border-radius:16px; padding:1rem; max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:.2rem; text-align:left; }
+.wrap .thread .bubble { margin-bottom:.6rem; max-width:80%; }
+.wrap .thread .bubble.mine { margin-left:auto; }
+.wrap .thread .bubble.theirs { margin-right:auto; background:var(--paper); }
+.wrap .thread .empty { margin:2rem auto; color:#6b7a73; }
+.wrap form.reply { max-width:none; margin-top:1rem; padding:1rem; background:#fff; border:1px solid var(--line); border-radius:16px; }
+.wrap .convos { display:grid; gap:.6rem; text-align:left; }
+.wrap .convos a.convo { margin:0; }

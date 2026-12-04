@@ -46,6 +46,7 @@ if ($isAdmin && $clientId === 0) {
     ?>
     <h1>Messages des clients</h1>
     <p class="lead">Les messages et avis laissés par tes clients. Clique sur un client pour lire et répondre.</p>
+    <div class="convos">
     <?php foreach ($rows as $r): ?>
       <a class="card convo" href="messages.php?client=<?= (int) $r['id'] ?>">
         <span class="row"><strong><?= e($r['name']) ?></strong>
@@ -54,7 +55,8 @@ if ($isAdmin && $clientId === 0) {
         <span class="small"><?= e($r['email']) ?> · <?= $r['last_at'] ? 'dernier message : ' . e($r['last_at']) : 'aucun message' ?></span>
       </a>
     <?php endforeach; ?>
-    <?php if (!$rows): ?><p>Aucun client actif pour l’instant. Invite-en un depuis « Clients et tarifs ».</p><?php endif;
+    </div>
+    <?php if (!$rows): ?><p>Aucun message pour l’instant.</p><?php endif;
     page_footer();
     exit;
 }
@@ -77,14 +79,13 @@ $stmt->execute([$clientId]);
 $thread = $stmt->fetchAll();
 ?>
 <?php if ($isAdmin): ?>
-  <p><a href="messages.php">← Tous les messages</a></p>
-  <h1><?= e($client['name']) ?></h1>
-  <p class="lead"><?= e($client['email']) ?></p>
+  <div class="msg-head"><div><h1><?= e($client['name']) ?></h1><p class="small"><?= e($client['email']) ?></p></div>
+    <span><a class="btn ghost" href="messages.php">← Tous les messages</a> <a class="btn ghost" href="admin.php?tab=client&amp;id=<?= (int) $clientId ?>">Fiche client</a></span></div>
 <?php else: ?>
-  <h1>Messages</h1>
-  <p class="lead">Écris-moi pour une question, un devis ou un avis. Je te réponds ici.</p>
+  <div class="msg-head"><div><h1>Messages</h1><p class="small">Une question, un devis ou un avis ? Écrivez-nous ici, nous vous répondons dans cet espace.</p></div></div>
 <?php endif; ?>
 
+<div class="thread">
 <?php foreach ($thread as $m): $mine = ($m['sender'] === 'admin') === $isAdmin; ?>
   <div class="bubble <?= $mine ? 'mine' : 'theirs' ?>">
     <?php if ($m['rating'] !== null): ?><div class="stars" aria-label="Note <?= (int) $m['rating'] ?> sur 5"><?= str_repeat('★', (int) $m['rating']) . str_repeat('☆', 5 - (int) $m['rating']) ?></div><?php endif; ?>
@@ -92,11 +93,12 @@ $thread = $stmt->fetchAll();
     <span class="small"><?= $m['sender'] === 'admin' ? 'Lisbeth' : e($client['name']) ?> · <?= e($m['created_at']) ?></span>
   </div>
 <?php endforeach; ?>
-<?php if (!$thread): ?><p>Aucun message pour l’instant.</p><?php endif; ?>
+<?php if (!$thread): ?><p class="empty">Aucun message pour l’instant.</p><?php endif; ?>
+</div>
 
 <span id="bas"></span>
 <?php if ($error): ?><div class="alert"><?= e($error) ?></div><?php endif; ?>
-<form method="post" class="stack wide">
+<form method="post" class="stack wide reply">
   <?= csrf_field() ?>
   <input type="hidden" name="client" value="<?= (int) $clientId ?>">
   <label><?= $isAdmin ? 'Ta réponse' : 'Ton message' ?>
