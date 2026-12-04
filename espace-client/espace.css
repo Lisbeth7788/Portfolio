@@ -10,6 +10,15 @@ body { margin:0; min-height:100vh; display:flex; flex-direction:column; backgrou
 .auth { max-width:440px; margin:3rem auto 0; padding:2rem 1.75rem; text-align:center; background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:0 10px 30px rgba(17,25,23,.08); }
 .auth form.stack { margin:0 auto; text-align:left; }
 .auth .btn { width:100%; }
+.password-field { display:grid; gap:.3rem; }
+.password-control { position:relative; }
+.password-control input { padding-left:3.25rem; padding-right:3.25rem; }
+.password-control input::-ms-reveal { display:none; }
+.password-toggle { position:absolute; top:50%; right:.2rem; display:grid; width:44px; height:44px; padding:.7rem; transform:translateY(-50%); border:0; border-radius:8px; background:transparent; color:#4d5574; cursor:pointer; place-items:center; }
+.password-toggle[hidden], .password-toggle[aria-pressed="false"] .password-toggle__open, .password-toggle[aria-pressed="true"] .password-toggle__closed { display:none; }
+.password-toggle:hover { background:#eef0f6; color:#1d2145; }
+.password-toggle:focus-visible { outline:2px solid #1d2145; outline-offset:0; }
+.password-toggle svg { width:100%; height:100%; }
 .who { font-size:.9rem; opacity:.8; }
 .wrap { max-width:960px; margin:0 auto; padding:2rem 1.25rem 4rem; text-align:center; }
 h1 { margin:0 0 .5rem; font-size:clamp(1.6rem,5vw,2.2rem); line-height:1.2; }

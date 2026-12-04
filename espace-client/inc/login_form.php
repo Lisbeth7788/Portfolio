@@ -80,7 +80,23 @@ page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isA
 <form class="stack" method="post" autocomplete="on">
   <?= csrf_field() ?>
   <label>Adresse e-mail<input type="email" name="email" required autocomplete="username" maxlength="190"></label>
-  <label>Mot de passe<input type="password" name="password" required autocomplete="current-password" maxlength="200"></label>
+  <div class="password-field">
+    <label for="login-password">Mot de passe</label>
+    <div class="password-control">
+      <input id="login-password" type="password" name="password" required autocomplete="current-password" maxlength="200">
+      <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="login-password" aria-pressed="false" title="Afficher le mot de passe" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g class="password-toggle__open">
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </g>
+          <g class="password-toggle__closed">
+            <path d="M3 9c2.4 3.2 5.4 4.8 9 4.8s6.6-1.6 9-4.8M12 14v3M6.5 12.5 5 15M17.5 12.5 19 15"></path>
+          </g>
+        </svg>
+      </button>
+    </div>
+  </div>
   <button class="btn" type="submit">Se connecter</button>
 </form>
 <p class="small"><a href="forgot.php">Mot de passe oublié ?</a></p>
@@ -91,4 +107,5 @@ page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isA
 <p class="small"><a href="admin-login.php">Accès administrateur</a></p>
 <?php endif; ?>
 </div>
+<script src="password-toggle.js?v=20261205-1" defer></script>
 <?php page_footer();
