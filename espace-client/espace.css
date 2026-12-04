@@ -121,3 +121,11 @@ details.confirm summary { list-style:none; cursor:pointer; }
 details.confirm summary::-webkit-details-marker { display:none; }
 details.confirm[open] { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 .tabs .badge { margin-left:.3rem; }
+.pill.st-demande { background:#ffe1da; color:#8a2a12; }
+.pill.st-accepte { background:#e6ffb0; color:#26400a; }
+.pill.st-refuse { background:#f3d7d5; color:#a12622; }
+.pill.st-termine { background:#d6f3e6; color:#14543a; }
+table.projects th, table.projects td { vertical-align:middle; }
+.quick { justify-content:center; margin-top:.5rem; }
+.wrap .stats .stat { text-align:center; }
+.wrap .card table { overflow-wrap:anywhere; }

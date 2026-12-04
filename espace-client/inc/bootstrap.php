@@ -166,22 +166,36 @@ function ensure_messages_table(): void
 }
 
 const PROJECT_STATUSES = [
-    'nouvelle' => 'Nouvelle demande',
-    'discussion' => 'En discussion',
-    'devis' => 'Devis envoyé',
-    'encours' => 'Projet en cours',
-    'terminee' => 'Terminé',
-    'archivee' => 'Archivé',
+    'demande' => 'À traiter',
+    'accepte' => 'Accepté',
+    'encours' => 'En cours',
+    'termine' => 'Terminé',
+    'refuse' => 'Refusé',
 ];
 
 function ensure_crm_columns(): void
 {
-    $cols = db()->query("SHOW COLUMNS FROM users LIKE 'project_status'")->fetchAll();
-    if (!$cols) {
-        db()->exec("ALTER TABLE users ADD COLUMN project_status VARCHAR(20) NOT NULL DEFAULT 'nouvelle', ADD COLUMN admin_notes TEXT NULL");
+    if (!db()->query("SHOW COLUMNS FROM users LIKE 'admin_notes'")->fetchAll()) {
+        db()->exec('ALTER TABLE users ADD COLUMN admin_notes TEXT NULL');
     }
+    db()->exec('CREATE TABLE IF NOT EXISTS projects (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NULL,
+        title VARCHAR(150) NOT NULL,
+        description TEXT NULL,
+        price DECIMAL(10,2) NULL,
+        delay_label VARCHAR(80) NOT NULL DEFAULT \'\',
+        status VARCHAR(20) NOT NULL DEFAULT \'demande\',
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_projects_user (user_id),
+        INDEX idx_projects_status (status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 
+function money(?string $v): string
+{
+    return $v === null || $v === '' ? '—' : number_format((float) $v, 2, ',', ' ') . ' €';
+}
 function unread_count(array $user): int
 {
     ensure_messages_table();
@@ -215,7 +229,7 @@ function page_header(string $title, ?array $user = null): void
         $badge = $unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '';
         echo '<div class="space-bar"><nav class="nav" aria-label="Mon espace">';
         if ($user['role'] === 'admin') {
-            echo '<a href="admin.php">Tableau de bord</a><a href="admin.php?tab=clients">Clients</a><a href="admin.php?tab=tarifs">Tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
+            echo '<a href="admin.php">Administration</a><a href="messages.php">Messages' . $badge . '</a>';
         } else {
             echo '<a href="dashboard.php">Mes tarifs</a><a href="messages.php">Messages' . $badge . '</a>';
         }
