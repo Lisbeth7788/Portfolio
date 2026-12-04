@@ -192,6 +192,31 @@ function ensure_crm_columns(): void
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 
+const MAX_PENDING_REQUESTS = 1000;
+
+function paginate(array $items, string $param, int $perPage = 20): array
+{
+    $pages = max(1, (int) ceil(count($items) / $perPage));
+    $page = min($pages, max(1, (int) ($_GET[$param] ?? 1)));
+    return ['items' => array_slice($items, ($page - 1) * $perPage, $perPage), 'page' => $page, 'pages' => $pages];
+}
+
+function pager(array $pg, string $base): string
+{
+    if ($pg['pages'] <= 1) {
+        return '';
+    }
+    $html = '<nav class="pager" aria-label="Pagination">';
+    if ($pg['page'] > 1) {
+        $html .= '<a href="' . e($base . 'page=' . ($pg['page'] - 1)) . '">← Précédent</a>';
+    }
+    $html .= '<span>Page ' . $pg['page'] . ' / ' . $pg['pages'] . '</span>';
+    if ($pg['page'] < $pg['pages']) {
+        $html .= '<a href="' . e($base . 'page=' . ($pg['page'] + 1)) . '">Suivant →</a>';
+    }
+    return $html . '</nav>';
+}
+
 function money(?string $v): string
 {
     return $v === null || $v === '' ? '—' : number_format((float) $v, 2, ',', ' ') . ' €';

@@ -175,22 +175,23 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <a class="stat" href="admin.php?tab=projets&amp;status=refuse"><b><?= (int) $count['refuse'] ?></b><span>Refusés</span></a>
   <div class="stat"><b><?= e(money((string) $revenue)) ?></b><span>Total des projets acceptés</span></div>
 </div>
-<h2>Demandes à traiter</h2>
-<?php $todo = array_filter($projects, static fn ($p) => $p['status'] === 'demande'); ?>
-<?php if (!$todo): ?><p class="small">Aucune demande en attente.</p><?php else: ?>
+<?php $todo = array_values(array_filter($projects, static fn ($p) => $p['status'] === 'demande')); ?>
+<?php if ($todo): ?>
+<h2>Demandes à traiter (<?= count($todo) ?>)</h2>
+<?php $pg = paginate($todo, 'page'); ?>
 <div class="cards">
-<?php foreach ($todo as $p): ?>
+<?php foreach ($pg['items'] as $p): ?>
   <div class="card client">
     <h3><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></h3>
     <p class="small"><?= e($p['client_name'] ?? 'Client non renseigné') ?> · <?= e(substr((string) $p['created_at'], 0, 10)) ?></p>
     <?php if ($p['description']): ?><p><?= e(mb_substr($p['description'], 0, 160)) ?></p><?php endif; ?>
     <p class="small">Prix : <?= e(money($p['price'])) ?> · Délai : <?= e($p['delay_label'] ?: '—') ?></p>
-    <?= status_buttons($p, $self) ?>
+    <?= status_buttons($p, $self . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '')) ?>
   </div>
 <?php endforeach; ?>
 </div>
+<?= pager($pg, 'admin.php?') ?>
 <?php endif; ?>
-<?php if (!$offers): ?><div class="alert">Aucun tarif publié : les clients connectés ne voient aucun tarif. <a href="admin.php?tab=tarifs">Ajouter un tarif</a></div><?php endif; ?>
 
 <?php elseif ($tab === 'projets'): ?>
 <h1>Projets</h1>
@@ -205,9 +206,10 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <a class="btn" href="admin.php?tab=projet">Ajouter un projet</a>
 </form>
 <?php if (!$shown): ?><p class="small">Aucun projet.</p><?php else: ?>
+<?php $pg = paginate($shown, 'page'); ?>
 <div class="card"><table class="projects">
   <tr><th>Projet</th><th>Client</th><th>Statut</th><th>Prix</th><th>Délai</th></tr>
-  <?php foreach ($shown as $p): ?>
+  <?php foreach ($pg['items'] as $p): ?>
   <tr>
     <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a></td>
     <td><?= e($p['client_name'] ?? '—') ?></td>
@@ -217,6 +219,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   </tr>
   <?php endforeach; ?>
 </table></div>
+<?= pager($pg, 'admin.php?tab=projets&status=' . urlencode($filter) . '&') ?>
 <?php endif; ?>
 
 <?php elseif ($tab === 'projet'): ?>

@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user['role'] === 'client') {
         $error = 'Indiquez un titre (150 caractères maximum).';
     } elseif ((int) $open->fetchColumn() >= 5) {
         $error = 'Vous avez déjà plusieurs demandes en attente de traitement.';
+    } elseif ((int) $pdo->query("SELECT COUNT(*) FROM projects WHERE status = 'demande'")->fetchColumn() >= MAX_PENDING_REQUESTS) {
+        $error = 'Les demandes sont momentanément suspendues. Merci de réessayer plus tard.';
     } else {
         $pdo->prepare("INSERT INTO projects (user_id, title, description, status) VALUES (?, ?, ?, 'demande')")
             ->execute([$user['id'], $title, $description]);

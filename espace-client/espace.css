@@ -129,3 +129,4 @@ table.projects th, table.projects td { vertical-align:middle; }
 .quick { justify-content:center; margin-top:.5rem; }
 .wrap .stats .stat { text-align:center; }
 .wrap .card table { overflow-wrap:anywhere; }
+.pager { display:flex; justify-content:center; align-items:center; gap:1.25rem; margin:1rem 0; font-weight:700; font-size:.92rem; }
