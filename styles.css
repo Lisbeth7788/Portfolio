@@ -280,3 +280,5 @@ ul { margin: 0; }
 .contact-teaser h2 { margin-left: auto; margin-right: auto; }
 .contact-page-intro { text-align: center; }
 .contact-page-intro h1, .contact-page-intro > p:not(.eyebrow) { margin-left: auto; margin-right: auto; }
+
+.profile-initials img { width: 8rem; height: 8rem; filter: drop-shadow(0 10px 24px rgba(0,0,0,.25)); }
