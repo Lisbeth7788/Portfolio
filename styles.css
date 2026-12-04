@@ -282,3 +282,15 @@ ul { margin: 0; }
 .contact-page-intro h1, .contact-page-intro > p:not(.eyebrow) { margin-left: auto; margin-right: auto; }
 
 .profile-initials img { width: 8rem; height: 8rem; filter: drop-shadow(0 10px 24px rgba(0,0,0,.25)); }
+
+/* Tout centre : cartes, listes, hero */
+.hero-copy, .project-content, .skill-card, .pricing-card, .pricing-custom, .pricing-custom-action, .process-steps article, .profile-card-copy { text-align: center; }
+.hero-actions, .hero-facts, .project-benefits, .profile-tags, .project-meta { justify-content: center; }
+.hero-intro { margin-left: auto; margin-right: auto; }
+.skill-card ul, .pricing-features { justify-items: center; }
+.skill-card ul { grid-template-columns: 1fr; }
+.pricing-custom { grid-template-columns: 1fr; justify-items: center; }
+.pricing-cta { justify-content: center; gap: .6rem; }
+.pricing-kicker { min-height: 0; }
+.pricing-note { font-size: .72rem; }
+.section-heading > p.section-subtitle { margin-top: 1rem; font-size: .8rem; }
