@@ -167,12 +167,10 @@ if (accountLink && window.location.hostname.endsWith('hostingersite.com')) {
         event.preventDefault();
         const body = new URLSearchParams({ csrf: status.csrf });
         await fetch('/espace-client/logout.php', { method: 'POST', body, credentials: 'same-origin' }).catch(() => {});
-        sessionStorage.removeItem('connexion-annoncee');
         window.location.reload();
       });
 
-      if (!sessionStorage.getItem('connexion-annoncee')) {
-        sessionStorage.setItem('connexion-annoncee', '1');
+      if (status.justConnected) {
         const notice = document.createElement('div');
         notice.className = 'login-notice';
         notice.setAttribute('role', 'status');

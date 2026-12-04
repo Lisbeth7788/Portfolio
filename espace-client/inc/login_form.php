@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id'] = (int) $row['id'];
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
             $_SESSION['mode'] = $loginRole;
+            $_SESSION['just_connected'] = true;
             unset($_SESSION['preview']);
             log_activity((int) $row['id'], 'connexion');
             if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
