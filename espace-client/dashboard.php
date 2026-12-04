@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
             $budget = (string) ($_POST['budget'] ?? '');
             $wantedDelay = (string) ($_POST['wanted_delay'] ?? '');
             $description = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
-            $options = posted_options();
+            $options = (string) $project['options'];
             $editId = $id;
             if (!isset(BUDGETS[$budget]) || !isset(WANTED_DELAYS[$wantedDelay])) {
                 $error = 'Vérifiez le budget et le délai.';
@@ -156,20 +156,12 @@ page_header('Mon espace', $user);
   <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
     <button class="btn" type="submit" name="action" value="accept">Je suis d’accord, passer au paiement</button>
   </form>
-  <p class="small">Estimation à titre indicatif, calculée avec vos options actuelles. Modifiez-les ci-dessous puis enregistrez pour la mettre à jour.</p>
+  <p class="small">Estimation à titre indicatif, calculée avec les options que vous avez choisies.</p>
   <?php else: ?>
   <p class="small">Certains éléments sont sur devis : envoyez votre commande, vous recevrez un prix dans votre espace.</p>
   <?php endif; ?>
   <form class="stack" method="post">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
-    <fieldset>
-      <legend>Options souhaitées</legend>
-      <div class="palette">
-      <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
-        <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"<?= in_array($key, $chosen, true) ? ' checked' : '' ?>> <?= e($label) ?></label>
-      <?php endforeach; ?>
-      </div>
-    </fieldset>
     <label>Budget envisagé
       <select name="budget"><?php foreach (BUDGETS as $key => $label): ?><option value="<?= e($key) ?>"<?= $edit['budget'] === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
     </label>
