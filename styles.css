@@ -294,3 +294,4 @@ ul { margin: 0; }
 .pricing-kicker { min-height: 0; }
 .pricing-note { font-size: .72rem; }
 .section-heading > p.section-subtitle { margin-top: 1rem; font-size: .8rem; }
+.section-heading > p { font-size: .85rem; }
