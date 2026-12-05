@@ -106,16 +106,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
             }
             $editId = $id;
         } elseif ($action === 'accept' && in_array($project['status'], ['brouillon', 'demande'], true)) {
-            $est = quote($project['offer_id'] ? (int) $project['offer_id'] : null, (string) $project['options']);
-            if (!$est['complete']) {
-                $error = 'Ce projet nécessite un devis : envoyez-le et vous recevrez un prix dans votre espace.';
-                $editId = $id;
-            } else {
-                $pdo->prepare("UPDATE projects SET status = 'apayer', price = ?, admin_seen = 0 WHERE id = ? AND user_id = ?")->execute([$est['total'], $id, $user['id']]);
-                log_activity((int) $user['id'], 'demande', (string) $project['title']);
-                notify_admin('Estimation acceptée par un client', $user['name'] . ' (' . $user['email'] . ') a accepté : ' . $project['title'] . ' — ' . money((string) $est['total']));
-                $editId = $id;
-            }
+            $error = 'Une estimation ne remplace pas un devis. Envoyez votre demande pour recevoir un devis séparément.';
+            $editId = $id;
         } elseif ($action === 'save' || $action === 'submit') {
             $budget = (string) ($_POST['budget'] ?? $project['budget']);
             $wantedDelay = (string) ($_POST['wanted_delay'] ?? $project['wanted_delay']);
@@ -212,17 +204,13 @@ page_header('Mon espace', $user);
     <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen">Modifier ma commande</button></form>
   </div>
   <?php elseif ($canEditOrder): ?>
-  <?php if ($est['complete']): ?>
-  <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
-    <button class="btn" type="submit" name="action" value="accept">Je suis d’accord, passer au paiement</button>
-  </form>
-  <?php elseif ($isDraft): ?>
-  <p class="small">Un devis est nécessaire avant le paiement.</p>
+  <?php if ($isDraft): ?>
+  <p class="small">L’estimation est indicative. Envoyez votre demande pour recevoir un devis séparément avant le paiement.</p>
   <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
     <button class="btn" type="submit" name="action" value="submit">Demander un devis</button>
   </form>
   <?php else: ?>
-  <p class="small">Votre demande est en attente d’un devis. Vous pourrez payer après réception du prix proposé.</p>
+  <p class="small">Votre demande est en attente d’un devis transmis séparément. Après son acceptation écrite, le prix sera indiqué ici.</p>
   <?php endif; ?>
   <?php endif; ?>
   <?php if ($canEditOrder): ?><details class="confirm" id="supprimer"><summary>Supprimer ce projet</summary>

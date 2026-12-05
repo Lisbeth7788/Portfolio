@@ -74,8 +74,11 @@ try {
     if ((int) $stmt->fetchColumn() > 5) {
         contact_response(429, 'Trop de demandes depuis cette connexion. Réessayez dans une heure.');
     }
+    ensure_public_contacts_table($pdo);
+    $stmt = $pdo->prepare('INSERT INTO public_contacts (name, email, project, message) VALUES (?, ?, ?, ?)');
+    $stmt->execute([$contact['name'], $contact['email'], $contact['project'], $contact['message']]);
 } catch (PDOException $exception) {
-    error_log('Formulaire de contact : contrôle anti-abus indisponible. ' . $exception->getMessage());
+    error_log('Formulaire de contact : enregistrement indisponible. ' . $exception->getMessage());
     contact_response(503, 'Le formulaire est momentanément indisponible. Réessayez plus tard.');
 }
 
@@ -86,7 +89,6 @@ $body = "Nouvelle demande depuis le site DUC DEV\n\n"
 $headers = "From: DUC DEV <no-reply@flexible-olive-ostrich-40.hostingersite.com>\r\n"
     . 'Reply-To: ' . $contact['email'] . "\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Mailer: DUC DEV";
 if (!function_exists('mail') || !mail('ducteillisbeth36@gmail.com', $subject, $body, $headers)) {
-    error_log('Formulaire de contact : échec de transmission au service de messagerie.');
-    contact_response(503, 'Votre demande n’a pas pu être envoyée. Réessayez plus tard.');
+    error_log('Formulaire de contact : notification e-mail impossible ; demande enregistrée dans l’administration.');
 }
-contact_response(200, 'Votre message a été transmis pour envoi. Si vous ne recevez pas de réponse, vous pouvez nous recontacter via ce formulaire.');
+contact_response(200, 'Votre demande a bien été enregistrée. Nous vous répondrons par e-mail.');

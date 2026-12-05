@@ -3,12 +3,14 @@ declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 require_once __DIR__ . '/inc/admin-prices.php';
 require_once __DIR__ . '/inc/project-deadlines.php';
+require_once __DIR__ . '/inc/public-contact.php';
 
 $admin = require_login('admin');
 $pdo = db();
 ensure_crm_columns();
 ensure_offers_schema();
 ensure_messages_table();
+ensure_public_contacts_table($pdo);
 
 $message = '';
 $error = '';
@@ -19,7 +21,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     $id = (int) ($_POST['id'] ?? 0);
 
-    if ($action === 'completed_receipts') {
+    if ($action === 'contact_handled') {
+        $pdo->prepare('UPDATE public_contacts SET handled_at = NOW() WHERE id = ?')->execute([$id]);
+        $message = 'Demande marquée comme traitée.';
+    } elseif ($action === 'contact_delete') {
+        $pdo->prepare('DELETE FROM public_contacts WHERE id = ?')->execute([$id]);
+        $message = 'Demande supprimée.';
+    } elseif ($action === 'completed_receipts') {
         header('Content-Type: application/json; charset=utf-8');
         $ids = $pdo->query("SELECT id FROM projects WHERE status = 'termine'")->fetchAll(PDO::FETCH_COLUMN);
         session_write_close();
@@ -111,6 +119,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $changedPayment ? null : $current['confirmed_payment_user_id'], $id]);
                         $pdo->commit();
                         $message = 'Projet enregistré.';
+                        if ($uid && ((int) $current['user_id'] !== $uid
+                            || $current['status'] !== $status || payment_cents($current['price']) !== payment_cents($price) || $current['delay_label'] !== $delay)
+                            && !notify_client($uid, 'Mise à jour de votre projet', 'dashboard.php?projet=' . $id)) {
+                            $error = 'Le projet est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
+                        }
                     }
                 }
             } else {
@@ -119,6 +132,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, due_date, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                         ->execute([$uid, $title, $description, $price, $delay, $dueDate, $status, $service, $options, $budget, $wanted, $note]);
                     $message = 'Projet ajouté.';
+                    $newProjectId = (int) $pdo->lastInsertId();
+                    if ($uid && !notify_client($uid, 'Nouveau projet dans votre espace client', 'dashboard.php?projet=' . $newProjectId)) {
+                        $error = 'Le projet est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
+                    }
                 }
             }
         }
@@ -147,6 +164,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->prepare('UPDATE projects SET status = ? WHERE id = ?')->execute([$status, $id]);
                     $pdo->commit();
                     $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
+                    if ($current['user_id'] && $current['status'] !== $status
+                        && !notify_client((int) $current['user_id'], 'Mise à jour de votre projet', 'dashboard.php?projet=' . $id)) {
+                        $error = 'Le statut est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
+                    }
                 }
             }
         }
@@ -177,6 +198,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("UPDATE users SET is_active = 1 - is_active WHERE id = ? AND role = 'client'")->execute([$id]);
         $message = 'Compte mis à jour.';
     } elseif ($action === 'delete_client') {
+        ensure_reviews_table();
+        ensure_activity_table();
         $pdo->beginTransaction();
         $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND role = 'client' FOR UPDATE");
         $stmt->execute([$id]);
@@ -195,6 +218,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($error !== '') {
                 $pdo->rollBack();
             } else {
+                $pdo->prepare('DELETE FROM messages WHERE user_id = ?')->execute([$id]);
+                $pdo->prepare('DELETE FROM reviews WHERE user_id = ?')->execute([$id]);
+                $pdo->prepare('DELETE FROM user_activity WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM projects WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'client'")->execute([$id]);
                 $pdo->commit();
@@ -250,7 +276,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$tab = in_array($_GET['tab'] ?? '', ['projet', 'clients', 'client', 'tarifs'], true) ? $_GET['tab'] : (($_GET['tab'] ?? '') === 'projets' ? 'clients' : 'accueil');
+$tab = in_array($_GET['tab'] ?? '', ['projet', 'clients', 'client', 'tarifs', 'contacts'], true) ? $_GET['tab'] : (($_GET['tab'] ?? '') === 'projets' ? 'clients' : 'accueil');
 $itemId = (int) ($_GET['id'] ?? 0);
 
 $clients = $pdo->query("SELECT u.id, u.name, u.email, u.role, u.is_active, u.created_at FROM users u
@@ -267,6 +293,10 @@ $paidTasks = [];
 $unverifiedPaid = 0;
 $unreadConversations = [];
 $deadlineTasks = [];
+$publicContactCount = (int) $pdo->query('SELECT COUNT(*) FROM public_contacts WHERE handled_at IS NULL')->fetchColumn();
+$publicContacts = $tab === 'contacts'
+    ? $pdo->query('SELECT id, name, email, project, message, created_at, handled_at FROM public_contacts ORDER BY handled_at IS NOT NULL, created_at DESC, id DESC')->fetchAll()
+    : [];
 $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Paris'));
 if ($tab === 'accueil') {
     foreach (array_reverse($projects) as $p) {
@@ -432,6 +462,11 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   <h2 id="h-todo">À faire</h2>
   <div class="todo-grid">
     <div class="card todo-card">
+      <h3>Contacts publics à traiter <span class="badge"><?= $publicContactCount ?></span></h3>
+      <p class="small">Les demandes sont enregistrées même si la notification e-mail échoue.</p>
+      <a href="admin.php?tab=contacts">Voir les demandes</a>
+    </div>
+    <div class="card todo-card">
       <h3>Échéances proches ou dépassées <span class="badge"><?= count($deadlineTasks) ?></span></h3>
       <?php if (!$deadlineTasks): ?><p class="small">Aucune échéance dans les trois prochains jours ni en retard.</p><?php else: ?>
       <ul>
@@ -532,6 +567,25 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
 <p><a class="btn ghost-dark" href="admin.php?tab=clients">Voir les clients et projets</a></p>
 <?php endif; ?>
 
+<?php elseif ($tab === 'contacts'): ?>
+<h1>Contacts publics</h1>
+<p class="small">Répondez par e-mail, puis marquez la demande comme traitée. Supprimez les données selon votre procédure de conservation.</p>
+<?php if (!$publicContacts): ?><p class="empty-box">Aucune demande de contact.</p><?php else: ?>
+<?php $pg = paginate($publicContacts, 'page', 10); foreach ($pg['items'] as $contact): ?>
+<article class="card">
+  <h2><?= e($contact['project']) ?></h2>
+  <p><?= e($contact['name']) ?> · <a href="mailto:<?= e($contact['email']) ?>"><?= e($contact['email']) ?></a><br>
+    <span class="small"><?= e($contact['created_at']) ?> · <?= $contact['handled_at'] ? 'Traitée' : 'À traiter' ?></span></p>
+  <p><?= nl2br(e($contact['message'])) ?></p>
+  <?php if (!$contact['handled_at']): ?>
+  <form method="post" action="admin.php?tab=contacts"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $contact['id'] ?>"><button class="btn" name="action" value="contact_handled">Marquer comme traitée</button></form>
+  <?php endif; ?>
+  <?= confirm_delete('contact_delete', (int) $contact['id'], 'admin.php?tab=contacts', 'Supprimer la demande') ?>
+</article>
+<?php endforeach; ?>
+<?= pager($pg, 'admin.php?tab=contacts&') ?>
+<?php endif; ?>
+
 <?php elseif ($tab === 'projet'): ?>
 <p class="small"><a href="admin.php?tab=clients">← Retour aux clients et projets</a></p>
 <h1><?= $project ? 'Modifier le projet' : 'Nouveau projet' ?></h1>
@@ -578,7 +632,7 @@ if ($invalidDueDate) {
   <label>Précisions du client<textarea name="description" rows="5" maxlength="3000"><?= e($formProject['description'] ?? '') ?></textarea></label>
   <?php if ($project && $project['user_id']): ?><p><a class="btn ghost-dark" href="messages.php?client=<?= (int) $project['user_id'] ?>&amp;projet=<?= (int) $project['id'] ?>">Conversation de ce projet</a></p><?php endif; ?>
   <h2>Votre proposition</h2>
-  <p class="small">Pour envoyer un devis, indiquez un prix et choisissez « Paiement en attente ». Le projet ne peut commencer qu’après le paiement intégral confirmé (ou simulé pendant les tests).</p>
+  <p class="small">Préparez et transmettez le devis séparément, puis recueillez son acceptation écrite. Indiquez ensuite le prix et choisissez « Paiement en attente ». Préparez également la facture séparément. En mode test, aucun paiement réel n’est effectué.</p>
   <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($formProject['price'] ?? '') ?>" placeholder="ex. 1200"></label>
   <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($formProject['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
   <label>Date d’échéance interne (facultative)<input type="date" name="due_date" min="1000-01-01" max="9999-12-31" value="<?= e($formProject['due_date'] ?? '') ?>"></label>
@@ -706,7 +760,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
   <form method="post" action="<?= e($self) ?>" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $client['id'] ?>">
     <?php if ($client['activated']): ?><button class="btn" name="action" value="toggle_client"><?= $client['is_active'] ? 'Désactiver le compte' : 'Réactiver le compte' ?></button><?php endif; ?>
   </form>
-  <?= confirm_delete('delete_client', (int) $client['id'], $self, 'Supprimer le client') ?>
+  <?= confirm_delete('delete_client', (int) $client['id'], $self, 'Supprimer le client', 'Supprime le compte, ses projets, messages, avis et son historique. Vérifiez d’abord les obligations de conservation et les copies externes.') ?>
 </div>
 <?php endif; ?>
 

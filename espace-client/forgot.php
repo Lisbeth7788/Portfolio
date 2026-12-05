@@ -43,7 +43,7 @@ page_header('Mot de passe oublié');
 <p class="auth-tag">Espace client</p>
 <h1>Mot de passe oublié</h1>
 <?php if ($sent): ?>
-<p class="lead">Si un compte correspond à cette adresse, un e-mail contenant un lien de réinitialisation vient d’être envoyé. Pensez à vérifier vos courriers indésirables.</p>
+<p class="lead">Si un compte correspond à cette adresse, un lien de réinitialisation sera envoyé si le service de messagerie est disponible. Vérifiez vos courriers indésirables ; si rien n’arrive, contactez DUC DEV.</p>
 <?php else: ?>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 <form class="stack" method="post">

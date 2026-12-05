@@ -55,7 +55,7 @@ page_header('Tarifs détaillés', $user);
   <label class="pick"><input type="radio" name="offer_id" value="0" data-price="0" checked><h3>À la carte</h3><p>Sans offre de base : composez votre devis uniquement avec les options ci-dessous.</p></label>
 <?php foreach ($offers as $o): ?>
   <?php $lines = array_filter(array_map('trim', preg_split('/\R/u', (string) $o['features']))); ?>
-  <label class="pick"><input type="radio" name="offer_id" value="<?= (int) $o['id'] ?>" data-price="<?= e((string) ($o['price_amount'] ?? 0)) ?>">
+  <label class="pick"><input type="radio" name="offer_id" value="<?= (int) $o['id'] ?>" data-price="<?= e((string) ($o['price_amount'] ?? '')) ?>">
     <h3><?= e($o['title']) ?></h3>
     <?php if ($o['description'] !== ''): ?><p><?= e($o['description']) ?></p><?php endif; ?>
     <p class="offer-price"><?= $o['price_amount'] !== null ? 'À partir de ' . e(money($o['price_amount'])) : e($o['price_label']) ?></p>
@@ -68,10 +68,10 @@ page_header('Tarifs détaillés', $user);
 <h2 class="steps-title">2. Composez votre menu à la carte</h2>
 <div class="palette">
 <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
-  <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>" data-price="<?= e((string) ($optPrices[$key] ?? 0)) ?>"> <?= e($label) ?><?php if (isset($optPrices[$key])): ?> <strong>+ <?= e(money((string) $optPrices[$key])) ?></strong><?php endif; ?></label>
+  <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>" data-price="<?= e(isset($optPrices[$key]) ? (string) $optPrices[$key] : '') ?>"> <?= e($label) ?><?php if (isset($optPrices[$key])): ?> <strong>+ <?= e(money((string) $optPrices[$key])) ?></strong><?php else: ?> <strong>Sur devis</strong><?php endif; ?></label>
 <?php endforeach; ?>
 </div>
-<p><button class="btn live-total" type="submit" aria-live="polite">Votre estimation : <strong id="total">0 €</strong></button></p>
+<p><button class="btn live-total" type="submit" aria-live="polite">Votre estimation : <strong id="total">à calculer</strong></button></p>
 </form>
 <script src="tarifs.js" defer></script>
 <?php page_footer();

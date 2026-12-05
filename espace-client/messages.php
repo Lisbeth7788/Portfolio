@@ -94,6 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             log_activity((int) $user['id'], 'message');
             notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ') vous a écrit'
                 . ($project ? ' au sujet du projet « ' . $project['title'] . ' »' : '') . " :\n\n" . mb_substr($body, 0, 500));
+        } elseif (!notify_client($clientId, 'Nouveau message dans votre espace client', 'messages.php' . ($project ? '?projet=' . $projectId : ''))) {
+            $_SESSION['message_mail_warning'] = true;
         }
         $params = [];
         if ($isAdmin) {
@@ -107,6 +109,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 page_header('Messages', $user);
+if ($isAdmin && !empty($_SESSION['message_mail_warning'])) {
+    unset($_SESSION['message_mail_warning']);
+    echo '<p class="alert" role="alert">Votre réponse est enregistrée, mais la notification e-mail n’a pas pu être envoyée. Prévenez le client autrement.</p>';
+}
 if ($isAdmin && $clientId === 0) {
     $rows = $pdo->query("SELECT u.id, u.name, u.email,
             (SELECT COUNT(*) FROM messages m WHERE m.user_id = u.id AND m.sender = 'client' AND m.read_at IS NULL) AS unread,

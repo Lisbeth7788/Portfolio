@@ -69,15 +69,36 @@ function send_mail(string $to, string $subject, string $body): bool
     $to = str_replace(["\r", "\n"], '', $to);
     $subject = '=?UTF-8?B?' . base64_encode(str_replace(["\r", "\n"], ' ', $subject)) . '?=';
     $headers = "From: " . MAIL_FROM . "\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Mailer: DUC DEV";
-    return @mail($to, $subject, $body, $headers);
+    $sent = function_exists('mail') && @mail($to, $subject, $body, $headers);
+    if (!$sent) {
+        error_log('DUC DEV : échec de transmission d’un e-mail au service de messagerie.');
+    }
+    return $sent;
 }
 
 function notify_admin(string $subject, string $body): void
 {
     $stmt = db()->query("SELECT email FROM users WHERE role = 'admin' AND is_active = 1 AND password_hash IS NOT NULL");
-    foreach ($stmt->fetchAll() as $row) {
+    $admins = $stmt->fetchAll();
+    if (!$admins) {
+        error_log('DUC DEV : aucune adresse administrateur active pour les notifications.');
+    }
+    foreach ($admins as $row) {
         send_mail($row['email'], $subject, $body . "\n\n" . BASE_URL . '/admin-login.php');
     }
+}
+
+function notify_client(int $userId, string $subject, string $path): bool
+{
+    $stmt = db()->prepare("SELECT email FROM users WHERE id = ? AND role = 'client' AND is_active = 1");
+    $stmt->execute([$userId]);
+    $email = $stmt->fetchColumn();
+    if (!$email) {
+        return true;
+    }
+    return send_mail((string) $email, $subject,
+        "Bonjour,\n\nUne nouveauté vous attend dans votre espace client DUC DEV.\n"
+        . BASE_URL . '/' . $path . "\n\nDUC DEV");
 }
 
 function csrf_token(): string
@@ -664,6 +685,7 @@ function render_admin_navigation(array $user, string $script): void
     echo '<header class="admin-bar"><nav class="admin-nav" aria-label="Administration">'
         . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
         . '<a id="admin-clients-link" href="admin.php?tab=clients" aria-label="Clients et projets : ' . $new . ' nouveauté(s)"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
+        . '<a href="admin.php?tab=contacts"' . $on($script === 'admin.php' && $tabNow === 'contacts') . '>Contacts publics</a>'
         . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'
         . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
         . '</nav></header><main class="wrap">' . back_link($user);

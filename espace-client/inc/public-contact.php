@@ -12,6 +12,20 @@ const CONTACT_PROJECTS = [
     'Je ne sais pas encore',
 ];
 
+function ensure_public_contacts_table(PDO $pdo): void
+{
+    $pdo->exec('CREATE TABLE IF NOT EXISTS public_contacts (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(120) NOT NULL,
+        email VARCHAR(190) NOT NULL,
+        project VARCHAR(120) NOT NULL,
+        message TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        handled_at TIMESTAMP NULL DEFAULT NULL,
+        INDEX idx_contacts_handled (handled_at, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
 function validate_public_contact(array $input): array
 {
     foreach (['nom', 'email', 'projet', 'message', 'site_web'] as $field) {
