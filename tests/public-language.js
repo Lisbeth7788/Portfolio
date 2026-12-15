@@ -4,18 +4,20 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('public-language.js', 'utf8');
 
-function setup({ saved = null, storageBlocked = false } = {}) {
-  const node = (text, excluded = false) => ({
+function setup({ saved = null, storageBlocked = false, client = false, register = false, url = 'https://ducdev.fr/espace-client/login.php', links = [] } = {}) {
+  const node = (text, excluded = false, eligible = true) => ({
     nodeValue: text,
-    parentElement: { closest: () => excluded }
+    parentElement: { closest: (query) => query === '[data-i18n]' ? eligible : excluded }
   });
   const heading = node(' Votre présence digitale doit ');
   const privateContent = node('Accueil', true);
+  const unmarkedContent = node('Accueil', false, false);
   const navigation = { nodes: [node('Connexion')] };
   const feedback = { nodes: [] };
-  const root = { nodes: [heading, privateContent, ...navigation.nodes] };
+  const root = { nodes: [heading, privateContent, unmarkedContent, ...navigation.nodes] };
   const attribute = {
     value: 'Navigation principale',
+    closest(query) { return query === '[data-i18n]'; },
     getAttribute(name) { return name === 'aria-label' ? this.value : null; },
     setAttribute(name, value) { this.value = value; }
   };
@@ -24,6 +26,10 @@ function setup({ saved = null, storageBlocked = false } = {}) {
     disabled: true,
     addEventListener(name, callback) { this.change = callback; }
   };
+  const emailLanguage = register ? {
+    value: 'fr',
+    addEventListener(name, callback) { this.change = callback; }
+  } : null;
   const status = { textContent: '' };
   const data = new Map(saved ? [['ducdev-public-language', saved]] : []);
   const localStorage = {
@@ -38,11 +44,16 @@ function setup({ saved = null, storageBlocked = false } = {}) {
   };
   const observerCallbacks = [];
   const document = {
+    body: { hasAttribute: () => client },
     documentElement: root,
     querySelector(query) {
+      if (query === '[data-language-default]') return emailLanguage;
       return { '#home-language': selector, '#home-language-status': status, '.navigation': navigation }[query];
     },
+    dispatchEvent() {},
     querySelectorAll(query) {
+      if (query === 'a[href]') return links;
+      if (query === '[data-i18n-rating]') return [];
       return query.startsWith('[aria-label]') ? [attribute] : [navigation, feedback];
     },
     createTreeWalker(element) {
@@ -57,11 +68,12 @@ function setup({ saved = null, storageBlocked = false } = {}) {
     constructor(callback) { observerCallbacks.push(callback); }
     observe() {}
   }
+  const history = { state: null, replaceState(state, title, target) { this.target = target; } };
   vm.runInNewContext(source, {
     document, localStorage, MutationObserver, NodeFilter: { SHOW_TEXT: 4 },
-    console: { error() {} }
+    console: { error() {} }, URL, Event, window: { location: { hostname: new URL(url).hostname, href: url } }, history
   });
-  return { heading, privateContent, navigation, feedback, attribute, selector, status, data, root, node, notify: () => observerCallbacks.forEach((callback) => callback()) };
+  return { heading, privateContent, unmarkedContent, navigation, feedback, attribute, selector, emailLanguage, status, data, root, node, history, notify: () => observerCallbacks.forEach((callback) => callback()) };
 }
 
 const page = setup({ saved: 'en' });
@@ -70,19 +82,27 @@ assert.equal(page.privateContent.nodeValue, 'Accueil');
 assert.equal(page.attribute.value, 'Main navigation');
 assert.equal(page.root.lang, 'en');
 assert.equal(page.selector.disabled, false);
-assert.equal(page.status.hidden, false);
-assert.match(page.status.textContent, /other pages remain in French/);
+assert.equal(page.status.hidden, true);
+assert.equal(page.status.textContent, '');
 page.selector.value = 'es';
 page.selector.change();
 assert.equal(page.heading.nodeValue, ' Su presencia digital debe ');
 assert.equal(page.data.get('ducdev-public-language'), 'es');
 assert.equal(page.attribute.value, 'Navegación principal');
+assert.equal(page.status.hidden, true);
+assert.equal(page.status.textContent, '');
 page.navigation.nodes.push(page.node('Déconnexion'));
 page.notify();
 assert.equal(page.navigation.nodes.at(-1).nodeValue, 'Cerrar sesión');
 page.feedback.nodes.push(page.node('Votre demande a bien été enregistrée. Nous vous répondrons par e-mail.'));
 page.notify();
 assert.equal(page.feedback.nodes[0].nodeValue, 'Su solicitud se ha registrado correctamente. Le responderemos por correo electrónico.');
+page.feedback.nodes.push(page.node("Historique d'activité du compte : 12 mois, puis suppression lors d'une connexion ultérieure."));
+page.notify();
+assert.equal(page.feedback.nodes[1].nodeValue, 'Historial de actividad de la cuenta: 12 meses y eliminación durante un inicio de sesión posterior.');
+page.selector.value = 'en';
+page.selector.change();
+assert.equal(page.feedback.nodes[1].nodeValue, 'Account activity history: 12 months, then deletion during a later sign-in.');
 page.selector.value = 'fr';
 page.selector.change();
 assert.equal(page.heading.nodeValue, ' Votre présence digitale doit ');
@@ -96,4 +116,35 @@ blocked.selector.value = 'en';
 blocked.selector.change();
 assert.equal(blocked.heading.nodeValue, ' Your digital presence should ');
 assert.match(blocked.status.textContent, /cannot be saved/);
+
+const client = setup({ client: true, url: 'https://ducdev.fr/espace-client/login.php?next=tarifs&site_lang=es#form' });
+assert.equal(client.heading.nodeValue, ' Su presencia digital debe ');
+assert.equal(client.unmarkedContent.nodeValue, 'Accueil');
+assert.equal(client.data.get('ducdev-public-language'), 'es');
+assert.equal(client.history.target, 'https://ducdev.fr/espace-client/login.php?next=tarifs#form');
+client.feedback.nodes.push(client.node('Payé (test, sans paiement réel)'), client.node('En cours (paiement à vérifier)'));
+client.notify();
+assert.equal(client.feedback.nodes[0].nodeValue, 'Pagado (prueba, sin pago real)');
+assert.equal(client.feedback.nodes[1].nodeValue, 'En curso (pago pendiente de verificación)');
+client.selector.value = 'en';
+client.selector.change();
+assert.equal(client.feedback.nodes[0].nodeValue, 'Paid (test, no real payment)');
+assert.equal(client.feedback.nodes[1].nodeValue, 'In progress (payment to be verified)');
+const registration = setup({ client: true, register: true, saved: 'es' });
+assert.equal(registration.emailLanguage.value, 'es');
+registration.selector.value = 'en';
+registration.selector.change();
+assert.equal(registration.emailLanguage.value, 'en');
+registration.emailLanguage.value = 'fr';
+registration.emailLanguage.change();
+registration.selector.value = 'es';
+registration.selector.change();
+assert.equal(registration.emailLanguage.value, 'fr');
+const links = [
+  { href: 'https://ducdev.fr/espace-client/tarifs.php?next=tarifs#details' },
+  { href: 'https://example.test/espace-client/login.php' }
+];
+setup({ saved: 'es', url: 'https://lisbeth7788.github.io/Portfolio/index.html', links });
+assert.equal(links[0].href, 'https://ducdev.fr/espace-client/tarifs.php?next=tarifs&site_lang=es#details');
+assert.equal(links[1].href, 'https://example.test/espace-client/login.php');
 console.log('Home language selection tests passed.');

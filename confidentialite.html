@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215-10">
+  <link rel="stylesheet" href="styles.css?v=20261215-11">
   <link rel="stylesheet" href="header.css?v=20261204-2">
-  <script src="header.js?v=20261204-2" defer></script>
+  <script src="header.js?v=20261215-3" defer></script>
   <script src="script.js?v=20261215-1" defer></script>
+  <script src="public-language.js?v=2" defer></script>
 </head>
 <body class="contact-page">
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -27,7 +28,7 @@
         <span class="menu-toggle-label">Menu</span>
         <span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
       </button>
-      <nav id="navigation-principale" class="navigation" aria-label="Navigation principale">
+      <nav id="navigation-principale" class="navigation navigation-with-language" aria-label="Navigation principale">
         <a href="index.html">Accueil</a>
         <a href="index.html#services">Services</a>
         <a href="index.html#tarifs">Tarifs</a>
@@ -35,11 +36,18 @@
         <a href="index.html#projets">Projets</a>
         <a href="contact.html">Contact</a>
         <a href="https://ducdev.fr/espace-client/login.php">Connexion</a>
+        <div class="home-language">
+          <label class="sr-only" for="home-language">Langue / Language / Idioma</label>
+          <select id="home-language" aria-describedby="home-language-status" disabled>
+            <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+          </select>
+        </div>
       </nav>
     </div>
   </header>
 
   <main id="contenu" class="legal">
+    <p class="language-status" id="home-language-status" role="status" hidden></p>
     <h1>Politique de confidentialité</h1>
     <p class="legal-date">Dernière mise à jour : 15 décembre 2026</p>
     <p>DUC DEV attache de l'importance à la protection de vos données personnelles, conformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés.</p>
@@ -85,7 +93,7 @@
     <p>Vous disposez des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de vos données, ainsi que du droit de définir des directives sur leur sort après votre décès. Pour les exercer, écrivez à <a href="mailto:ducteillisbeth36@gmail.com">ducteillisbeth36@gmail.com</a> ; une réponse vous sera apportée dans un délai d'un mois. Si vous estimez, après nous avoir contactés, que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la <a href="https://www.cnil.fr" rel="noopener noreferrer">CNIL</a>.</p>
 
     <h2>Cookies et traceurs</h2>
-    <p>Le site public n'utilise aucun cookie publicitaire, de mesure d'audience ou de suivi. Le choix de langue de l'accueil et du contact est enregistré dans le stockage local de votre navigateur pour être conservé lors de votre prochaine visite, séparément pour chaque domaine ; il peut être effacé dans les paramètres du navigateur. L'espace client utilise un <strong>cookie de session strictement nécessaire</strong> à la connexion et à la sécurité. Il est exempté de consentement ; la session expire après une période d'inactivité et le cookie est un cookie de session du navigateur. Aucune bannière de consentement n'est donc requise pour ce cookie.</p>
+    <p>Le site public n'utilise aucun cookie publicitaire, de mesure d'audience ou de suivi. Le choix de langue du site et de l'espace client est enregistré dans le stockage local de votre navigateur pour être conservé lors de votre prochaine visite, séparément pour chaque domaine ; il peut être effacé dans les paramètres du navigateur. L'espace client utilise un <strong>cookie de session strictement nécessaire</strong> à la connexion et à la sécurité. Il est exempté de consentement ; la session expire après une période d'inactivité et le cookie est un cookie de session du navigateur. Aucune bannière de consentement n'est donc requise pour ce cookie.</p>
 
     <h2>Sécurité</h2>
     <p>Les échanges sont chiffrés (HTTPS), les mots de passe sont hachés, les formulaires sont protégés contre les attaques courantes et le nombre de tentatives de connexion est limité. Aucun système n'étant infaillible, DUC DEV s'engage à vous informer en cas de violation de données susceptible de vous affecter.</p>

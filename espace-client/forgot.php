@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header('Mot de passe oublié');
 ?>
-<div class="auth">
+<div class="auth" data-i18n>
 <p class="auth-tag">Espace client</p>
 <h1>Mot de passe oublié</h1>
 <?php if ($sent): ?>

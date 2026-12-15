@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215-10">
+  <link rel="stylesheet" href="styles.css?v=20261215-11">
   <link rel="stylesheet" href="header.css?v=20261204-2">
-  <script src="header.js?v=20261204-2" defer></script>
+  <script src="header.js?v=20261215-3" defer></script>
   <script src="script.js?v=20261215-1" defer></script>
+  <script src="public-language.js?v=2" defer></script>
 </head>
 <body class="contact-page">
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -27,7 +28,7 @@
         <span class="menu-toggle-label">Menu</span>
         <span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
       </button>
-      <nav id="navigation-principale" class="navigation" aria-label="Navigation principale">
+      <nav id="navigation-principale" class="navigation navigation-with-language" aria-label="Navigation principale">
         <a href="index.html">Accueil</a>
         <a href="index.html#services">Services</a>
         <a href="index.html#tarifs">Tarifs</a>
@@ -35,11 +36,18 @@
         <a href="index.html#projets">Projets</a>
         <a href="contact.html">Contact</a>
         <a href="https://ducdev.fr/espace-client/login.php">Connexion</a>
+        <div class="home-language">
+          <label class="sr-only" for="home-language">Langue / Language / Idioma</label>
+          <select id="home-language" aria-describedby="home-language-status" disabled>
+            <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+          </select>
+        </div>
       </nav>
     </div>
   </header>
 
   <main id="contenu" class="legal">
+    <p class="language-status" id="home-language-status" role="status" hidden></p>
     <h1>Conditions d'utilisation</h1>
     <p class="legal-date">Dernière mise à jour : 15 décembre 2026</p>
 

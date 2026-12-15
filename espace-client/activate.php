@@ -26,11 +26,12 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 page_header('Activer mon compte');
+echo '<div data-i18n>';
 if (!$user): ?>
 <h1>Lien invalide ou expiré</h1>
 <p class="lead">Demandez une nouvelle invitation via le <a href="../contact.html#formulaire-contact">formulaire de contact</a>.</p>
 <?php else: ?>
-<h1>Bienvenue <?= e($user['name']) ?></h1>
+<h1>Bienvenue <span data-no-i18n><?= e($user['name']) ?></span></h1>
 <p class="lead">Choisissez un mot de passe (12 caractères minimum) pour activer votre compte.</p>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 <form class="stack" method="post">
@@ -40,4 +41,5 @@ if (!$user): ?>
   <button class="btn" type="submit">Activer mon compte</button>
 </form>
 <?php endif;
+echo '</div>';
 page_footer();

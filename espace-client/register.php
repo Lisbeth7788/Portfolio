@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header('Créer un compte');
 ?>
-<div class="auth">
+<div class="auth" data-i18n>
 <h1>Créer un compte</h1>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
 <script src="turnstile.js" defer></script>
@@ -81,7 +81,7 @@ page_header('Créer un compte');
   <?= csrf_field() ?>
   <label>Nom<input type="text" name="name" required maxlength="120" autocomplete="name" value="<?= e($name) ?>"></label>
   <label>Adresse e-mail<input type="email" name="email" required maxlength="190" autocomplete="username" value="<?= e($email) ?>"></label>
-  <label>Langue des e-mails <select name="language" required>
+  <label>Langue des e-mails <select name="language" required<?= $_SERVER['REQUEST_METHOD'] === 'GET' ? ' data-language-default' : '' ?>>
     <?php foreach (['fr' => 'Français', 'en' => 'English', 'es' => 'Español'] as $code => $label): ?>
     <option value="<?= e($code) ?>"<?= $language === $code ? ' selected' : '' ?>><?= e($label) ?></option>
     <?php endforeach; ?>

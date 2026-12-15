@@ -39,6 +39,7 @@ function setup({ url = 'https://ducdev.fr/', pendingName, status, logout } = {})
     URL, URLSearchParams, console: { error() {} },
     document: {
       body,
+      documentElement: { lang: 'fr' },
       createElement: () => new Element(),
       querySelector(selector) {
         if (selector === '.menu-toggle') return menu;
@@ -50,7 +51,8 @@ function setup({ url = 'https://ducdev.fr/', pendingName, status, logout } = {})
         return null;
       },
       querySelectorAll: () => [],
-      addEventListener() {}
+      addEventListener(name, callback) { this[name] = callback; },
+      removeEventListener(name, callback) { if (this[name] === callback) delete this[name]; }
     },
     history: { state: null, replaceState(_state, _title, value) { replacedUrl = value; } },
     window: {
@@ -83,6 +85,10 @@ async function main() {
   assert.deepStrictEqual(noticeText(notice), ['Connexion réussie', 'Bienvenue, <Client> !']);
   assert.strictEqual(notice.children[1].children[1].children.length, 0);
   assert.strictEqual(notice.attributes.role, 'status');
+  state.context.document.documentElement.lang = 'es';
+  state.context.document['ducdev-language-change']();
+  assert.deepStrictEqual(noticeText(notice), ['Sesión iniciada correctamente', '¡Bienvenido/a, <Client>!']);
+  assert.strictEqual(notice.children[2].attributes['aria-label'], 'Cerrar notificación');
   assert.strictEqual(state.pending.removed, true);
   assert.strictEqual(state.timers[0].delay, 8000);
   state.timers[0].callback();

@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isAdminLogin);
 ?>
-<div class="auth auth-login<?= $isAdminLogin ? ' auth-admin' : '' ?>">
+<div class="auth auth-login<?= $isAdminLogin ? ' auth-admin' : '' ?>"<?= $isAdminLogin ? '' : ' data-i18n' ?>>
 <p class="auth-tag"><?= $isAdminLogin ? 'Espace administrateur' : 'Espace client' ?></p>
 <h1><?= $isAdminLogin ? 'Connexion administrateur' : 'Connexion client' ?></h1>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
@@ -107,5 +107,5 @@ page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isA
 <p class="small"><a href="admin-login.php">Accès administrateur</a></p>
 <?php endif; ?>
 </div>
-<script src="password-toggle.js?v=20261205-1" defer></script>
+<script src="password-toggle.js?v=20261215-2" defer></script>
 <?php page_footer();

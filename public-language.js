@@ -216,29 +216,290 @@
     "Le formulaire est momentanément indisponible. Réessayez plus tard.": ["The form is temporarily unavailable. Please try again later.", "El formulario no está disponible temporalmente. Vuelva a intentarlo más tarde."],
     "Trop de demandes depuis cette connexion. Réessayez dans une heure.": ["Too many requests from this connection. Please try again in one hour.", "Se han enviado demasiadas solicitudes desde esta conexión. Vuelva a intentarlo dentro de una hora."],
     "La vérification de sécurité a échoué. Réessayez.": ["Security verification failed. Please try again.", "La verificación de seguridad ha fallado. Vuelva a intentarlo."],
-    "Votre demande a bien été enregistrée. Nous vous répondrons par e-mail.": ["Your enquiry has been recorded. We will reply by email.", "Su solicitud se ha registrado correctamente. Le responderemos por correo electrónico."]
+    "Votre demande a bien été enregistrée. Nous vous répondrons par e-mail.": ["Your enquiry has been recorded. We will reply by email.", "Su solicitud se ha registrado correctamente. Le responderemos por correo electrónico."],
+    "Conditions d'utilisation — DUC DEV": ["Terms of use — DUC DEV", "Condiciones de uso — DUC DEV"],
+    "Mentions légales — DUC DEV": ["Legal notice — DUC DEV", "Aviso legal — DUC DEV"],
+    "Politique de confidentialité — DUC DEV": ["Privacy policy — DUC DEV", "Política de privacidad — DUC DEV"],
+    "Conditions d'utilisation": ["Terms of use", "Condiciones de uso"],
+    "conditions d'utilisation": ["terms of use", "condiciones de uso"],
+    "Politique de confidentialité": ["Privacy policy", "Política de privacidad"],
+    "Dernière mise à jour : 15 décembre 2026": ["Last updated: 15 December 2026", "Última actualización: 15 de diciembre de 2026"],
+    "Présentation du site": ["About the website", "Presentación del sitio"],
+    "DUC DEV est un portfolio édité par Lisbeth Ducteil. Les descriptions, tarifs, estimations et délais sont présentés à titre indicatif et ne constituent pas un devis. Aucune commande ni aucun paiement, réel ou simulé, ne peut être effectué sur le site. Les conditions applicables à une activité commerciale devront être établies et vérifiées avant son ouverture.": ["DUC DEV is a portfolio published by Lisbeth Ducteil. Descriptions, prices, estimates and timeframes are indicative and do not constitute a quote. No order or payment, real or simulated, can be made on the site. The terms applicable to a commercial activity must be established and checked before it opens.", "DUC DEV es un portafolio publicado por Lisbeth Ducteil. Las descripciones, los precios, las estimaciones y los plazos son orientativos y no constituyen un presupuesto. No se pueden realizar pedidos ni pagos, reales o simulados, en el sitio. Las condiciones aplicables a una actividad comercial deberán establecerse y comprobarse antes de su apertura."],
+    "Pour toute question, vous pouvez utiliser le": ["For any questions, you can use the", "Para cualquier consulta, puede utilizar el"],
+    "La création d'un compte est gratuite et réservée aux personnes majeures ou aux représentants d'une entreprise. Les informations fournies doivent être exactes.": ["Creating an account is free and restricted to adults or company representatives. The information provided must be accurate.", "La creación de una cuenta es gratuita y está reservada a personas mayores de edad o representantes de una empresa. La información facilitada debe ser exacta."],
+    "Le client protège ses identifiants (mot de passe d'au moins 12 caractères) et signale sans délai toute utilisation suspecte. Il est responsable des actions réalisées depuis son compte.": ["Clients must protect their credentials (password of at least 12 characters) and promptly report any suspicious use. They are responsible for actions performed through their account.", "El cliente debe proteger sus credenciales (contraseña de al menos 12 caracteres) y comunicar sin demora cualquier uso sospechoso. Es responsable de las acciones realizadas desde su cuenta."],
+    "Les tarifs affichés dans l'espace client sont indicatifs et ne constituent pas un devis.": ["Prices displayed in the client area are indicative and do not constitute a quote.", "Los precios mostrados en el área de clientes son orientativos y no constituyen un presupuesto."],
+    "Il est interdit de tenter de contourner la sécurité du service, d'y déposer des contenus illicites ou injurieux, ou d'en perturber le fonctionnement.": ["Attempts to bypass the service's security, post unlawful or abusive content, or disrupt its operation are prohibited.", "Está prohibido intentar eludir la seguridad del servicio, publicar contenidos ilícitos o injuriosos o perturbar su funcionamiento."],
+    "DUC DEV peut suspendre ou supprimer un compte en cas de non-respect de ces conditions. Le client peut demander la suppression de son compte à tout moment par e-mail.": ["DUC DEV may suspend or delete an account if these terms are not respected. Clients can request deletion of their account by email at any time.", "DUC DEV puede suspender o eliminar una cuenta en caso de incumplimiento de estas condiciones. El cliente puede solicitar la eliminación de su cuenta por correo electrónico en cualquier momento."],
+    "Le service est fourni sans garantie de disponibilité continue ; des interruptions pour maintenance sont possibles.": ["The service is provided without a guarantee of continuous availability; maintenance interruptions may occur.", "El servicio se presta sin garantía de disponibilidad continua; pueden producirse interrupciones por mantenimiento."],
+    "Données personnelles": ["Personal data", "Datos personales"],
+    "Les données sont traitées conformément à la": ["Data is processed in accordance with the", "Los datos se tratan de conformidad con la"],
+    "Éditrice du site": ["Website publisher", "Editora del sitio"],
+    "Le site DUC DEV est un portfolio édité par": ["The DUC DEV website is a portfolio published by", "El sitio DUC DEV es un portafolio publicado por"],
+    ", porteuse du projet": [", creator of the project", ", responsable del proyecto"],
+    ". Aucune commande ni aucun paiement ne peut être effectué sur ce site.": [". No orders or payments can be made on this site.", ". No se pueden realizar pedidos ni pagos en este sitio."],
+    "Activité : conception et développement de sites web et d'outils numériques, à distance.": ["Activity: remote design and development of websites and digital tools.", "Actividad: diseño y desarrollo a distancia de sitios web y herramientas digitales."],
+    "Immatriculation : non encore effectuée.": ["Registration: not yet completed.", "Registro: aún no realizado."],
+    "Régime de TVA : à vérifier avant toute commande réelle.": ["VAT status: to be checked before any real order.", "Régimen de IVA: debe verificarse antes de cualquier pedido real."],
+    "Adresse et téléphone professionnels : à compléter avant toute commande réelle.": ["Business address and telephone: to be provided before any real order.", "Dirección y teléfono profesionales: deben completarse antes de cualquier pedido real."],
+    "E-mail :": ["Email:", "Correo electrónico:"],
+    "Directrice de la publication : Lisbeth Ducteil.": ["Publication director: Lisbeth Ducteil.", "Directora de la publicación: Lisbeth Ducteil."],
+    "Hébergement": ["Hosting", "Alojamiento"],
+    "Site et espace client : Hostinger International Ltd., 61 Lordou Vironos Street, 6023 Larnaca, Chypre —": ["Website and client area: Hostinger International Ltd., 61 Lordou Vironos Street, 6023 Larnaca, Cyprus —", "Sitio y área de clientes: Hostinger International Ltd., 61 Lordou Vironos Street, 6023 Larnaca, Chipre —"],
+    "Version miroir du site : GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.": ["Mirror version of the site: GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States.", "Versión espejo del sitio: GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Estados Unidos."],
+    "Propriété intellectuelle": ["Intellectual property", "Propiedad intelectual"],
+    "Les textes, illustrations, logo, graphismes et le code du site sont la propriété de DUC DEV, sauf mention contraire. Toute reproduction, représentation ou adaptation, totale ou partielle, sans autorisation écrite préalable est interdite. Les marques et sites des clients présentés dans la rubrique « Projets » appartiennent à leurs propriétaires respectifs.": ["The site's text, illustrations, logo, graphics and code belong to DUC DEV unless otherwise stated. Any reproduction, representation or adaptation, in whole or in part, without prior written permission is prohibited. Client brands and websites presented in the “Projects” section belong to their respective owners.", "Los textos, ilustraciones, logotipo, elementos gráficos y código del sitio son propiedad de DUC DEV, salvo indicación contraria. Se prohíbe toda reproducción, representación o adaptación, total o parcial, sin autorización previa por escrito. Las marcas y los sitios de clientes presentados en la sección «Proyectos» pertenecen a sus respectivos propietarios."],
+    "Responsabilité": ["Liability", "Responsabilidad"],
+    "DUC DEV s'efforce de fournir des informations exactes et à jour, sans garantie d'exhaustivité. Les liens vers des sites tiers sont fournis à titre indicatif ; DUC DEV n'est pas responsable de leur contenu. Les indications du site ne constituent pas un devis ; aucune commande ne peut être passée sur ce site pour le moment.": ["DUC DEV strives to provide accurate and up-to-date information, without guaranteeing completeness. Links to third-party sites are provided for information; DUC DEV is not responsible for their content. Information on this site does not constitute a quote; no order can currently be placed on this site.", "DUC DEV procura ofrecer información exacta y actualizada, sin garantizar que sea exhaustiva. Los enlaces a sitios de terceros se facilitan a título informativo; DUC DEV no es responsable de su contenido. La información del sitio no constituye un presupuesto; por el momento no se pueden realizar pedidos en este sitio."],
+    "Données personnelles et cookies": ["Personal data and cookies", "Datos personales y cookies"],
+    "Le traitement des données personnelles est détaillé dans la": ["Personal data processing is detailed in the", "El tratamiento de los datos personales se detalla en la"],
+    ". Les règles d'utilisation du site figurent dans les": [". The rules for using the site are set out in the", ". Las reglas de uso del sitio figuran en las"],
+    "Droit applicable": ["Applicable law", "Derecho aplicable"],
+    "Le site est soumis au droit français. En cas de litige, les tribunaux français sont compétents, sous réserve des règles impératives applicables aux consommateurs.": ["The site is subject to French law. In the event of a dispute, French courts have jurisdiction, subject to mandatory rules applicable to consumers.", "El sitio está sujeto al derecho francés. En caso de litigio, serán competentes los tribunales franceses, sin perjuicio de las normas imperativas aplicables a los consumidores."],
+    "DUC DEV attache de l'importance à la protection de vos données personnelles, conformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés.": ["DUC DEV values the protection of your personal data, in accordance with the General Data Protection Regulation (GDPR) and the French Data Protection Act.", "DUC DEV da importancia a la protección de sus datos personales, de conformidad con el Reglamento General de Protección de Datos (RGPD) y la ley francesa de informática y libertades."],
+    "Responsable du traitement": ["Data controller", "Responsable del tratamiento"],
+    "Lisbeth Ducteil, porteuse du projet DUC DEV — contact :": ["Lisbeth Ducteil, creator of the DUC DEV project — contact:", "Lisbeth Ducteil, responsable del proyecto DUC DEV — contacto:"],
+    ". Voir les": [". See the", ". Consulte el"],
+    "mentions légales": ["legal notice", "aviso legal"],
+    "Données collectées et finalités": ["Data collected and purposes", "Datos recogidos y finalidades"],
+    "Création et gestion du compte client": ["Client account creation and management", "Creación y gestión de la cuenta de cliente"],
+    "(nom, adresse e-mail, mot de passe) — pour vous donner accès à l'espace client et aux tarifs. Base légale : exécution de mesures précontractuelles ou du contrat. Le mot de passe est stocké sous forme chiffrée (hachée) et n'est jamais lisible.": ["(name, email address, password) — to give you access to the client area and prices. Legal basis: performance of pre-contractual measures or of the contract. The password is stored in encrypted (hashed) form and is never readable.", "(nombre, dirección de correo electrónico, contraseña) — para darle acceso al área de clientes y a los precios. Base jurídica: ejecución de medidas precontractuales o del contrato. La contraseña se almacena de forma cifrada (mediante hash) y nunca es legible."],
+    "Préférences de communication": ["Communication preferences", "Preferencias de comunicación"],
+    "(langue et consentement facultatif) — pour envoyer les notifications dans la langue choisie et, avec votre consentement, permettre l'envoi de communications commerciales. Vous pouvez retirer ce consentement dans votre espace client à tout moment. Aucune synchronisation avec un outil marketing n'est actuellement active.": ["(language and optional consent) — to send notifications in the chosen language and, with your consent, enable commercial communications. You can withdraw this consent in your client area at any time. No synchronisation with a marketing tool is currently active.", "(idioma y consentimiento facultativo) — para enviar notificaciones en el idioma elegido y, con su consentimiento, permitir el envío de comunicaciones comerciales. Puede retirar este consentimiento en su área de cliente en cualquier momento. Actualmente no hay ninguna sincronización activa con una herramienta de marketing."],
+    "Messagerie et avis": ["Messages and reviews", "Mensajería y opiniones"],
+    "(contenu de vos messages, note facultative de 1 à 5) — pour répondre à vos demandes et suivre votre projet. Base légale : exécution du contrat ou mesures précontractuelles.": ["(content of your messages, optional rating from 1 to 5) — to respond to your enquiries and follow your project. Legal basis: performance of the contract or pre-contractual measures.", "(contenido de sus mensajes, puntuación facultativa de 1 a 5) — para responder a sus solicitudes y hacer seguimiento de su proyecto. Base jurídica: ejecución del contrato o medidas precontractuales."],
+    "Demandes de projet": ["Project requests", "Solicitudes de proyecto"],
+    "(type de projet, options, budget et délai souhaités, précisions) — pour établir un devis et suivre votre projet. Base légale : mesures précontractuelles ou exécution du contrat.": ["(project type, options, desired budget and timeframe, details) — to prepare a quote and follow your project. Legal basis: pre-contractual measures or performance of the contract.", "(tipo de proyecto, opciones, presupuesto y plazo deseados, detalles) — para elaborar un presupuesto y hacer seguimiento de su proyecto. Base jurídica: medidas precontractuales o ejecución del contrato."],
+    "Historique d'activité du compte": ["Account activity history", "Historial de actividad de la cuenta"],
+    "(dates de connexion, adresse IP, type d'appareil et de navigateur, actions réalisées dans l'espace client) — pour la sécurité du compte et le suivi de la relation client. Base légale : intérêt légitime. Les entrées de plus de 12 mois sont supprimées lors d'une connexion ultérieure.": ["(sign-in dates, IP address, device and browser type, actions taken in the client area) — for account security and customer relationship management. Legal basis: legitimate interest. Entries older than 12 months are deleted during a later sign-in.", "(fechas de inicio de sesión, dirección IP, tipo de dispositivo y navegador, acciones realizadas en el área de clientes) — para la seguridad de la cuenta y el seguimiento de la relación con el cliente. Base jurídica: interés legítimo. Los registros de más de 12 meses se eliminan durante un inicio de sesión posterior."],
+    "Sécurité de la connexion": ["Sign-in security", "Seguridad del inicio de sesión"],
+    "(adresse IP, adresse e-mail saisie, date des tentatives) — pour limiter les tentatives frauduleuses et les créations abusives de comptes. Base légale : intérêt légitime (sécurité du service). Les entrées de plus de 24 heures sont supprimées lors d'une tentative de connexion ultérieure.": ["(IP address, email address entered, time of attempts) — to limit fraudulent attempts and abusive account creation. Legal basis: legitimate interest (service security). Entries older than 24 hours are deleted during a later sign-in attempt.", "(dirección IP, correo electrónico introducido, fecha de los intentos) — para limitar los intentos fraudulentos y la creación abusiva de cuentas. Base jurídica: interés legítimo (seguridad del servicio). Los registros de más de 24 horas se eliminan durante un intento posterior de inicio de sesión."],
+    "(nom, adresse e-mail, objet et message) : votre demande est enregistrée dans l'administration afin de vous répondre, sans création de compte. Une notification est également transmise par e-mail à DUC DEV. Base légale : intérêt légitime ou mesures précontractuelles.": ["(name, email address, subject and message): your enquiry is recorded in the administration area so that we can reply, without creating an account. A notification is also emailed to DUC DEV. Legal basis: legitimate interest or pre-contractual measures.", "(nombre, correo electrónico, asunto y mensaje): su solicitud se registra en la administración para poder responderle, sin crear una cuenta. También se envía una notificación por correo electrónico a DUC DEV. Base jurídica: interés legítimo o medidas precontractuales."],
+    "Sécurité du formulaire de contact": ["Contact form security", "Seguridad del formulario de contacto"],
+    "(empreinte de l'adresse IP, date et nombre de demandes) : ces informations servent à limiter les envois abusifs. Les entrées de plus de 24 heures sont supprimées lors d'une demande ultérieure. Base légale : intérêt légitime (sécurité du service).": ["(IP address fingerprint, date and number of requests): this information is used to limit abusive submissions. Entries older than 24 hours are deleted during a later request. Legal basis: legitimate interest (service security).", "(huella de la dirección IP, fecha y número de solicitudes): esta información se utiliza para limitar los envíos abusivos. Los registros de más de 24 horas se eliminan durante una solicitud posterior. Base jurídica: interés legítimo (seguridad del servicio)."],
+    "Protection antibot": ["Bot protection", "Protección contra bots"],
+    ": lorsque Cloudflare Turnstile est activé, des données techniques, dont l'adresse IP et des informations sur le navigateur, sont traitées par Cloudflare pour vérifier les formulaires. Base légale : intérêt légitime à protéger le service.": [": when Cloudflare Turnstile is enabled, technical data, including the IP address and browser information, is processed by Cloudflare to verify forms. Legal basis: legitimate interest in protecting the service.", ": cuando Cloudflare Turnstile está activado, Cloudflare trata datos técnicos, incluida la dirección IP e información del navegador, para verificar los formularios. Base jurídica: interés legítimo en proteger el servicio."],
+    "Facturation et comptabilité": ["Billing and accounting", "Facturación y contabilidad"],
+    "(identité, coordonnées, montants) — pour respecter les obligations légales. Base légale : obligation légale.": ["(identity, contact details, amounts) — to comply with legal obligations. Legal basis: legal obligation.", "(identidad, datos de contacto, importes) — para cumplir las obligaciones legales. Base jurídica: obligación legal."],
+    "Durées de conservation": ["Retention periods", "Plazos de conservación"],
+    "Compte client : tant que le compte est actif, puis suppression sur demande ou après 3 ans d'inactivité, par un contrôle et une suppression manuels, sous réserve des obligations légales de conservation.": ["Client account: while the account is active, then deletion on request or after 3 years of inactivity, through manual review and deletion, subject to legal retention obligations.", "Cuenta de cliente: mientras la cuenta esté activa y, después, eliminación previa solicitud o tras 3 años de inactividad, mediante revisión y eliminación manuales, sin perjuicio de las obligaciones legales de conservación."],
+    "Demandes de contact, messages et échanges commerciaux : jusqu'à 3 ans après le dernier contact, avec contrôle et suppression manuels, sous réserve des obligations légales de conservation.": ["Contact requests, messages and business correspondence: up to 3 years after the last contact, with manual review and deletion, subject to legal retention obligations.", "Solicitudes de contacto, mensajes y comunicaciones comerciales: hasta 3 años después del último contacto, con revisión y eliminación manuales, sin perjuicio de las obligaciones legales de conservación."],
+    "Pièces comptables : 10 ans, conformément à la loi.": ["Accounting records: 10 years, in accordance with the law.", "Documentos contables: 10 años, de conformidad con la ley."],
+    "Données de sécurité de connexion : 24 heures, puis suppression lors d'une tentative de connexion ultérieure.": ["Sign-in security data: 24 hours, then deletion during a later sign-in attempt.", "Datos de seguridad del inicio de sesión: 24 horas y eliminación durante un intento posterior de inicio de sesión."],
+    "Historique d'activité du compte : 12 mois, puis suppression lors d'une connexion ultérieure.": ["Account activity history: 12 months, then deletion during a later sign-in.", "Historial de actividad de la cuenta: 12 meses y eliminación durante un inicio de sesión posterior."],
+    "Destinataires et sous-traitants": ["Recipients and processors", "Destinatarios y encargados del tratamiento"],
+    "Vos données ne sont ni vendues ni cédées à des fins commerciales. Elles sont accessibles uniquement à DUC DEV et à ses prestataires techniques :": ["Your data is neither sold nor transferred for commercial purposes. It is accessible only to DUC DEV and its technical providers:", "Sus datos no se venden ni se ceden con fines comerciales. Solo pueden acceder a ellos DUC DEV y sus proveedores técnicos:"],
+    "Hostinger International Ltd. (Chypre, Union européenne) : hébergement du site, de l'espace client et de la base de données.": ["Hostinger International Ltd. (Cyprus, European Union): hosting of the website, client area and database.", "Hostinger International Ltd. (Chipre, Unión Europea): alojamiento del sitio, el área de clientes y la base de datos."],
+    "GitHub, Inc. (États-Unis) : hébergement d'une version miroir du site (pages publiques uniquement, sans données de compte).": ["GitHub, Inc. (United States): hosting of a mirror version of the site (public pages only, without account data).", "GitHub, Inc. (Estados Unidos): alojamiento de una versión espejo del sitio (solo páginas públicas, sin datos de cuentas)."],
+    "Google (Gmail) : réception et conservation des demandes envoyées à l'adresse e-mail de DUC DEV.": ["Google (Gmail): receipt and storage of enquiries sent to DUC DEV's email address.", "Google (Gmail): recepción y conservación de las solicitudes enviadas a la dirección de correo de DUC DEV."],
+    "Google Fonts (Google Ireland Ltd.) : affichage des polices de caractères sur les pages publiques ; votre adresse IP peut être transmise à Google à cette occasion.": ["Google Fonts (Google Ireland Ltd.): display of fonts on public pages; your IP address may be sent to Google for this purpose.", "Google Fonts (Google Ireland Ltd.): visualización de fuentes en las páginas públicas; su dirección IP puede transmitirse a Google con este fin."],
+    "Cloudflare : protection antibot des formulaires lorsque Turnstile est activé.": ["Cloudflare: bot protection for forms when Turnstile is enabled.", "Cloudflare: protección de los formularios contra bots cuando Turnstile está activado."],
+    "Lorsqu'un transfert hors de l'Union européenne a lieu, il s'appuie sur les garanties prévues par le RGPD (clauses contractuelles types ou décision d'adéquation).": ["When a transfer outside the European Union occurs, it relies on the safeguards provided for by the GDPR (standard contractual clauses or an adequacy decision).", "Cuando se realiza una transferencia fuera de la Unión Europea, se basa en las garantías previstas por el RGPD (cláusulas contractuales tipo o decisión de adecuación)."],
+    "Vos droits": ["Your rights", "Sus derechos"],
+    "Vous disposez des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de vos données, ainsi que du droit de définir des directives sur leur sort après votre décès. Pour les exercer, écrivez à": ["You have rights of access, rectification, erasure, restriction, objection and portability of your data, as well as the right to set instructions concerning your data after your death. To exercise them, write to", "Tiene derecho de acceso, rectificación, supresión, limitación, oposición y portabilidad de sus datos, así como derecho a establecer instrucciones sobre su destino después de su fallecimiento. Para ejercerlos, escriba a"],
+    "; une réponse vous sera apportée dans un délai d'un mois. Si vous estimez, après nous avoir contactés, que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la": ["; you will receive a response within one month. If, after contacting us, you believe your rights are not respected, you may lodge a complaint with the", "; recibirá una respuesta en el plazo de un mes. Si, después de contactarnos, considera que no se respetan sus derechos, puede presentar una reclamación ante la"],
+    "Cookies et traceurs": ["Cookies and trackers", "Cookies y rastreadores"],
+    "Le site public n'utilise aucun cookie publicitaire, de mesure d'audience ou de suivi. Le choix de langue du site et de l'espace client est enregistré dans le stockage local de votre navigateur pour être conservé lors de votre prochaine visite, séparément pour chaque domaine ; il peut être effacé dans les paramètres du navigateur. L'espace client utilise un": ["The public site uses no advertising, audience measurement or tracking cookies. The language choice for the site and client area is stored locally in your browser for your next visit, separately for each domain; it can be cleared in your browser settings. The client area uses a", "El sitio público no utiliza cookies de publicidad, medición de audiencia ni seguimiento. El idioma elegido para el sitio y el área de clientes se guarda en el almacenamiento local de su navegador para su próxima visita, por separado para cada dominio; puede borrarlo en la configuración del navegador. El área de clientes utiliza una"],
+    "cookie de session strictement nécessaire": ["strictly necessary session cookie", "cookie de sesión estrictamente necesaria"],
+    "à la connexion et à la sécurité. Il est exempté de consentement ; la session expire après une période d'inactivité et le cookie est un cookie de session du navigateur. Aucune bannière de consentement n'est donc requise pour ce cookie.": ["for sign-in and security. It is exempt from consent; the session expires after a period of inactivity and the cookie is a browser session cookie. No consent banner is therefore required for this cookie.", "para el inicio de sesión y la seguridad. Está exenta de consentimiento; la sesión caduca después de un período de inactividad y la cookie es una cookie de sesión del navegador. Por tanto, no se requiere ningún banner de consentimiento para esta cookie."],
+    "Sécurité": ["Security", "Seguridad"],
+    "Les échanges sont chiffrés (HTTPS), les mots de passe sont hachés, les formulaires sont protégés contre les attaques courantes et le nombre de tentatives de connexion est limité. Aucun système n'étant infaillible, DUC DEV s'engage à vous informer en cas de violation de données susceptible de vous affecter.": ["Communications are encrypted (HTTPS), passwords are hashed, forms are protected against common attacks and sign-in attempts are limited. As no system is infallible, DUC DEV undertakes to inform you in the event of a data breach likely to affect you.", "Las comunicaciones están cifradas (HTTPS), las contraseñas se almacenan mediante hash, los formularios están protegidos frente a ataques habituales y el número de intentos de inicio de sesión está limitado. Dado que ningún sistema es infalible, DUC DEV se compromete a informarle en caso de una violación de datos que pueda afectarle."],
+    "Modification de la politique": ["Changes to this policy", "Modificación de la política"],
+    "Cette politique peut être mise à jour ; la date de dernière mise à jour figure en haut de page.": ["This policy may be updated; the date of the last update appears at the top of the page.", "Esta política puede actualizarse; la fecha de la última actualización figura en la parte superior de la página."],
+    "Connexion — Espace client": ["Sign in — Client area", "Iniciar sesión — Área de clientes"],
+    "Créer un compte — Espace client": ["Create an account — Client area", "Crear una cuenta — Área de clientes"],
+    "Mot de passe oublié — Espace client": ["Forgot password — Client area", "Contraseña olvidada — Área de clientes"],
+    "Nouveau mot de passe — Espace client": ["New password — Client area", "Nueva contraseña — Área de clientes"],
+    "Activer mon compte — Espace client": ["Activate my account — Client area", "Activar mi cuenta — Área de clientes"],
+    "Mon espace — Espace client": ["My account — Client area", "Mi cuenta — Área de clientes"],
+    "Messages — Espace client": ["Messages — Client area", "Mensajes — Área de clientes"],
+    "Tarifs détaillés — Espace client": ["Detailed pricing — Client area", "Precios detallados — Área de clientes"],
+    "Messages": ["Messages", "Mensajes"],
+    "Connexion client": ["Client sign in", "Inicio de sesión de clientes"],
+    "Adresse e-mail": ["Email address", "Dirección de correo electrónico"],
+    "Mot de passe": ["Password", "Contraseña"],
+    "Afficher le mot de passe": ["Show password", "Mostrar contraseña"],
+    "Masquer le mot de passe": ["Hide password", "Ocultar contraseña"],
+    "Se connecter": ["Sign in", "Iniciar sesión"],
+    "Mot de passe oublié ?": ["Forgot your password?", "¿Ha olvidado su contraseña?"],
+    "Pas encore de compte ?": ["Don't have an account yet?", "¿Aún no tiene cuenta?"],
+    "Créer un compte": ["Create an account", "Crear una cuenta"],
+    "Accès administrateur": ["Administrator access", "Acceso de administración"],
+    "Identifiants incorrects.": ["Incorrect credentials.", "Credenciales incorrectas."],
+    "Trop de tentatives. Réessayez dans 15 minutes.": ["Too many attempts. Please try again in 15 minutes.", "Demasiados intentos. Vuelva a intentarlo en 15 minutos."],
+    "Nom": ["Name", "Nombre"],
+    "Langue des e-mails": ["Email language", "Idioma de los correos"],
+    "Je souhaite recevoir des communications commerciales par e-mail. Je peux retirer mon consentement dans mon espace client.": ["I would like to receive marketing communications by email. I can withdraw my consent in my client area.", "Deseo recibir comunicaciones comerciales por correo electrónico. Puedo retirar mi consentimiento en mi área de cliente."],
+    "Mot de passe (12 caractères minimum)": ["Password (at least 12 characters)", "Contraseña (mínimo 12 caracteres)"],
+    "Confirmer le mot de passe": ["Confirm password", "Confirmar contraseña"],
+    "Créer mon compte": ["Create my account", "Crear mi cuenta"],
+    "En créant un compte, vous acceptez les": ["By creating an account, you accept the", "Al crear una cuenta, acepta las"],
+    "conditions générales": ["terms and conditions", "condiciones generales"],
+    "et la": ["and the", "y la"],
+    "Déjà un compte ?": ["Already have an account?", "¿Ya tiene una cuenta?"],
+    "Trop de créations de compte depuis cette connexion. Réessayez plus tard.": ["Too many accounts have been created from this connection. Please try again later.", "Se han creado demasiadas cuentas desde esta conexión. Vuelva a intentarlo más tarde."],
+    "Indiquez votre nom (120 caractères maximum).": ["Enter your name (120 characters maximum).", "Indique su nombre (120 caracteres como máximo)."],
+    "Adresse e-mail invalide.": ["Invalid email address.", "Dirección de correo electrónico no válida."],
+    "Vérifiez vos préférences.": ["Check your preferences.", "Compruebe sus preferencias."],
+    "Les mots de passe ne correspondent pas.": ["The passwords do not match.", "Las contraseñas no coinciden."],
+    "Le mot de passe doit contenir au moins 12 caractères.": ["The password must contain at least 12 characters.", "La contraseña debe contener al menos 12 caracteres."],
+    "Le mot de passe est trop long.": ["The password is too long.", "La contraseña es demasiado larga."],
+    "Impossible de créer un compte avec ces informations. Si vous en avez déjà un, connectez-vous.": ["An account cannot be created with these details. If you already have one, sign in.", "No se puede crear una cuenta con estos datos. Si ya tiene una, inicie sesión."],
+    "Mot de passe oublié": ["Forgot password", "Contraseña olvidada"],
+    "Trop de demandes. Réessayez plus tard.": ["Too many requests. Please try again later.", "Demasiadas solicitudes. Vuelva a intentarlo más tarde."],
+    "Si un compte correspond à cette adresse, un lien de réinitialisation sera envoyé si le service de messagerie est disponible. Vérifiez vos courriers indésirables ; si rien n’arrive, contactez DUC DEV.": ["If an account matches this address, a reset link will be sent if the email service is available. Check your spam folder; if nothing arrives, contact DUC DEV.", "Si existe una cuenta con esta dirección, se enviará un enlace de restablecimiento si el servicio de correo está disponible. Revise el correo no deseado; si no recibe nada, contacte con DUC DEV."],
+    "Recevoir le lien": ["Receive the link", "Recibir el enlace"],
+    "Retour à la connexion": ["Back to sign in", "Volver al inicio de sesión"],
+    "Lien invalide ou expiré": ["Invalid or expired link", "Enlace no válido o caducado"],
+    "Ce lien n’est plus valable. Vous pouvez en demander un nouveau.": ["This link is no longer valid. You can request a new one.", "Este enlace ya no es válido. Puede solicitar uno nuevo."],
+    "Nouveau mot de passe": ["New password", "Nueva contraseña"],
+    "Nouveau mot de passe (12 caractères minimum)": ["New password (at least 12 characters)", "Nueva contraseña (mínimo 12 caracteres)"],
+    "Confirmer": ["Confirm", "Confirmar"],
+    "Enregistrer": ["Save", "Guardar"],
+    "Demandez une nouvelle invitation via le": ["Request a new invitation using the", "Solicite una nueva invitación mediante el"],
+    "Bienvenue": ["Welcome", "Bienvenido/a"],
+    "Choisissez un mot de passe (12 caractères minimum) pour activer votre compte.": ["Choose a password (at least 12 characters) to activate your account.", "Elija una contraseña (mínimo 12 caracteres) para activar su cuenta."],
+    "Activer mon compte": ["Activate my account", "Activar mi cuenta"],
+    "Préférences enregistrées.": ["Preferences saved.", "Preferencias guardadas."],
+    "Je souhaite recevoir des communications commerciales par e-mail.": ["I would like to receive marketing communications by email.", "Deseo recibir comunicaciones comerciales por correo electrónico."],
+    "Enregistrer mes préférences": ["Save my preferences", "Guardar mis preferencias"],
+    "Pour toute demande concernant votre projet, utilisez le formulaire de contact.": ["For any enquiry about your project, use the contact form.", "Para cualquier consulta sobre su proyecto, utilice el formulario de contacto."],
+    "Les précisions sont limitées à 3000 caractères.": ["Details are limited to 3,000 characters.", "Los detalles están limitados a 3000 caracteres."],
+    "Projet introuvable.": ["Project not found.", "Proyecto no encontrado."],
+    "Vos précisions ont bien été enregistrées.": ["Your details have been saved.", "Sus detalles se han guardado correctamente."],
+    "Projet introuvable ou déjà en cours de traitement.": ["Project not found or already being processed.", "Proyecto no encontrado o ya en curso de tramitación."],
+    "Projet supprimé. Les messages restent dans la conversation générale.": ["Project deleted. Messages remain in the general conversation.", "Proyecto eliminado. Los mensajes permanecen en la conversación general."],
+    "Projet introuvable ou déjà modifié.": ["Project not found or already changed.", "Proyecto no encontrado o ya modificado."],
+    "Une estimation ne remplace pas un devis. Envoyez votre demande pour recevoir un devis séparément.": ["An estimate is not a quote. Send your request to receive a separate quote.", "Una estimación no sustituye a un presupuesto. Envíe su solicitud para recibir un presupuesto por separado."],
+    "Vérifiez le budget et le délai.": ["Check the budget and timeframe.", "Compruebe el presupuesto y el plazo."],
+    "Modifications enregistrées.": ["Changes saved.", "Cambios guardados."],
+    "Impossible de vérifier le paiement en attente. Réessayez avant de modifier ce projet.": ["The pending payment could not be checked. Try again before changing this project.", "No se puede comprobar el pago pendiente. Vuelva a intentarlo antes de modificar este proyecto."],
+    "Une session de paiement est en cours ou terminée. Faites vérifier le paiement ou attendez son expiration avant de modifier ce projet.": ["A payment session is in progress or completed. Have the payment checked or wait for it to expire before changing this project.", "Hay una sesión de pago en curso o finalizada. Solicite la verificación del pago o espere a que caduque antes de modificar este proyecto."],
+    "Proposition tarifaire": ["Price proposal", "Propuesta de precio"],
+    "Mon estimation": ["My estimate", "Mi estimación"],
+    "Ma demande": ["My request", "Mi solicitud"],
+    "Mon projet": ["My project", "Mi proyecto"],
+    "Statut :": ["Status:", "Estado:"],
+    "À finaliser": ["To be finalised", "Por finalizar"],
+    "Devis à préparer": ["Quote to prepare", "Presupuesto por preparar"],
+    "Devis transmis": ["Quote sent", "Presupuesto enviado"],
+    "Accepté": ["Accepted", "Aceptado"],
+    "Paiement en attente": ["Payment pending", "Pago pendiente"],
+    "Payé": ["Paid", "Pagado"],
+    "En cours": ["In progress", "En curso"],
+    "Terminé": ["Completed", "Terminado"],
+    "Refusé": ["Declined", "Rechazado"],
+    "sur devis": ["by quote", "bajo presupuesto"],
+    "Sur devis": ["By quote", "Bajo presupuesto"],
+    "Total estimé": ["Estimated total", "Total estimado"],
+    "Première commande : prix avant remise": ["First order: price before discount", "Primer pedido: precio antes del descuento"],
+    ", remise de 20 % incluse dans le montant proposé.": [", 20% discount included in the proposed amount.", ", descuento del 20 % incluido en el importe propuesto."],
+    "Commande confirmée ; paiement non confirmé.": ["Order confirmed; payment not confirmed.", "Pedido confirmado; pago no confirmado."],
+    "Remise réservée à ce devis.": ["Discount reserved for this quote.", "Descuento reservado para este presupuesto."],
+    "Montant proposé :": ["Proposed amount:", "Importe propuesto:"],
+    ". Aucun paiement n’est proposé sur le site. Pour discuter de cette proposition, utilisez le formulaire de contact.": [". No payment is offered on the site. To discuss this proposal, use the contact form.", ". No se ofrecen pagos en el sitio. Para hablar de esta propuesta, utilice el formulario de contacto."],
+    "Me contacter via le formulaire": ["Contact me using the form", "Contactar mediante el formulario"],
+    "Modifier mon estimation": ["Edit my estimate", "Modificar mi estimación"],
+    "Cette estimation est indicative. Pour discuter de votre besoin ou demander un devis, utilisez le formulaire de contact.": ["This estimate is indicative. To discuss your needs or request a quote, use the contact form.", "Esta estimación es orientativa. Para hablar de sus necesidades o solicitar un presupuesto, utilice el formulario de contacto."],
+    "Votre demande est en attente d’une réponse. Pour ajouter une question, utilisez le formulaire de contact.": ["Your request is awaiting a response. To add a question, use the contact form.", "Su solicitud está pendiente de respuesta. Para añadir una pregunta, utilice el formulario de contacto."],
+    "Supprimer ce projet": ["Delete this project", "Eliminar este proyecto"],
+    "Confirmer la suppression": ["Confirm deletion", "Confirmar la eliminación"],
+    "Précisions sur mon projet": ["My project details", "Detalles de mi proyecto"],
+    "Décrivez votre activité, le thème, les couleurs souhaitées et tout autre besoin particulier. Enregistrez vos précisions avant de quitter cette page : elles seront visibles par DUC DEV.": ["Describe your business, theme, desired colours and any other specific needs. Save your details before leaving this page: they will be visible to DUC DEV.", "Describa su actividad, el tema, los colores deseados y cualquier otra necesidad particular. Guarde sus detalles antes de salir de esta página: serán visibles para DUC DEV."],
+    "Vos besoins": ["Your needs", "Sus necesidades"],
+    "Enregistrer mes précisions": ["Save my details", "Guardar mis detalles"],
+    "Conversation de ce projet": ["Project conversation", "Conversación de este proyecto"],
+    "Mes projets": ["My projects", "Mis proyectos"],
+    "Aucun projet pour le moment.": ["No projects at the moment.", "No hay proyectos por el momento."],
+    "Projet": ["Project", "Proyecto"],
+    "Statut": ["Status", "Estado"],
+    "Prix": ["Price", "Precio"],
+    "Délai": ["Timeframe", "Plazo"],
+    "Précisions": ["Details", "Detalles"],
+    "Supprimer": ["Delete", "Eliminar"],
+    "Tarifs détaillés": ["Detailed pricing", "Precios detallados"],
+    "Ces tarifs indicatifs sont réservés aux personnes connectées. Les montants et estimations permettent de discuter de votre projet et ne constituent pas un devis. Pour toute question, utilisez le formulaire de contact. Aucun paiement ni commande ne peut être effectué en ligne.": ["These indicative prices are available to signed-in users. The amounts and estimates help discuss your project and do not constitute a quote. For any questions, use the contact form. No payment or order can be made online.", "Estos precios orientativos están reservados a las personas que hayan iniciado sesión. Los importes y estimaciones permiten hablar de su proyecto y no constituyen un presupuesto. Para cualquier consulta, utilice el formulario de contacto. No se pueden realizar pagos ni pedidos en línea."],
+    "1. Choisissez une offre (facultatif)": ["1. Choose an offer (optional)", "1. Elija una oferta (opcional)"],
+    "À la carte": ["À la carte", "A la carta"],
+    "Sans offre de base : calculez une estimation avec les options ci-dessous.": ["No base offer: calculate an estimate using the options below.", "Sin oferta básica: calcule una estimación con las opciones siguientes."],
+    "À partir de": ["From", "A partir de"],
+    "Délai indicatif :": ["Indicative timeframe:", "Plazo orientativo:"],
+    "2. Choisissez des options complémentaires": ["2. Choose additional options", "2. Elija opciones adicionales"],
+    "Référencement (SEO)": ["Search engine optimisation (SEO)", "Posicionamiento (SEO)"],
+    "Site multilingue": ["Multilingual website", "Sitio web multilingüe"],
+    "Réservation / prise de rendez-vous": ["Booking / appointment scheduling", "Reservas / solicitud de citas"],
+    "Paiement en ligne": ["Online payment", "Pago en línea"],
+    "Rédaction des contenus": ["Content writing", "Redacción de contenidos"],
+    "Logo / identité visuelle": ["Logo / visual identity", "Logotipo / identidad visual"],
+    "Maintenance et suivi": ["Maintenance and support", "Mantenimiento y seguimiento"],
+    "Formation à la gestion du site": ["Website management training", "Formación para la gestión del sitio"],
+    "Notifications (e-mail, mobile)": ["Notifications (email, mobile)", "Notificaciones (correo, móvil)"],
+    "Application mobile (iOS / Android)": ["Mobile application (iOS / Android)", "Aplicación móvil (iOS / Android)"],
+    "Tableau de bord et statistiques": ["Dashboard and statistics", "Panel de control y estadísticas"],
+    "Connexion à d’autres outils (API)": ["Connection to other tools (API)", "Conexión con otras herramientas (API)"],
+    "L’option « Paiement en ligne » concerne une fonctionnalité à intégrer au site du client ; elle ne permet pas de régler une prestation DUC DEV.": ["The “Online payment” option is a feature to be integrated into the client's site; it cannot be used to pay for a DUC DEV service.", "La opción «Pago en línea» es una función que se integrará en el sitio del cliente; no permite pagar un servicio de DUC DEV."],
+    "Votre estimation :": ["Your estimate:", "Su estimación:"],
+    "à calculer": ["to be calculated", "por calcular"],
+    "Messages et avis": ["Messages and reviews", "Mensajes y opiniones"],
+    "Échangez avec DUC DEV au sujet de chacun de vos projets.": ["Communicate with DUC DEV about each of your projects.", "Comuníquese con DUC DEV sobre cada uno de sus proyectos."],
+    "Vos conversations": ["Your conversations", "Sus conversaciones"],
+    "Conversation générale": ["General conversation", "Conversación general"],
+    "non lu(s)": ["unread", "sin leer"],
+    "Projet :": ["Project:", "Proyecto:"],
+    "Voir le projet et ses précisions": ["View the project and its details", "Ver el proyecto y sus detalles"],
+    "Aucun message pour l’instant.": ["No messages yet.", "Todavía no hay mensajes."],
+    "Votre message": ["Your message", "Su mensaje"],
+    "Envoyer": ["Send", "Enviar"],
+    "Laisser un avis": ["Leave a review", "Dejar una opinión"],
+    "Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.": ["Once approved, your review may be published on the site, signed with your first name only.", "Tras su validación, su opinión podrá publicarse en el sitio, firmada únicamente con su nombre de pila."],
+    "Merci ! Votre avis a été envoyé. Il sera publié après validation.": ["Thank you! Your review has been sent. It will be published after approval.", "¡Gracias! Su opinión se ha enviado. Se publicará tras su validación."],
+    "Votre note (obligatoire)": ["Your rating (required)", "Su puntuación (obligatoria)"],
+    "Votre avis": ["Your review", "Su opinión"],
+    "Envoyer mon avis": ["Submit my review", "Enviar mi opinión"],
+    "Vous pourrez laisser un avis après un paiement réel confirmé.": ["You can leave a review after a confirmed real payment.", "Podrá dejar una opinión después de un pago real confirmado."],
+    "La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.": ["Payment verification is temporarily unavailable. Please try again later.", "La verificación de su pago no está disponible temporalmente. Vuelva a intentarlo más tarde."],
+    "Un paiement réel confirmé est nécessaire pour laisser un avis.": ["A confirmed real payment is required to leave a review.", "Es necesario un pago real confirmado para dejar una opinión."],
+    "Merci de choisir une note de 1 à 5 et d’écrire un commentaire (1000 caractères maximum).": ["Please choose a rating from 1 to 5 and write a comment (1,000 characters maximum).", "Elija una puntuación de 1 a 5 y escriba un comentario (1000 caracteres como máximo)."],
+    "Vous avez déjà plusieurs avis en attente de validation.": ["You already have several reviews awaiting approval.", "Ya tiene varias opiniones pendientes de validación."],
+    "Client introuvable.": ["Client not found.", "Cliente no encontrado."],
+    "Le message doit contenir entre 1 et 3000 caractères.": ["The message must contain between 1 and 3,000 characters.", "El mensaje debe contener entre 1 y 3000 caracteres."],
+    "À valider": ["Awaiting approval", "Pendiente de validación"],
+    "Publié": ["Published", "Publicado"],
+    "Non publié": ["Not published", "No publicado"]
   };
+
+  for (const status of ['Accepté', 'Payé', 'En cours', 'Terminé']) {
+    for (const [suffix, translated] of [
+      [' (test, sans paiement réel)', [' (test, no real payment)', ' (prueba, sin pago real)']],
+      [' (paiement à vérifier)', [' (payment to be verified)', ' (pago pendiente de verificación)']]
+    ]) {
+      translations[status + suffix] = translations[status].map((label, index) => label + translated[index]);
+    }
+  }
 
   const selector = document.querySelector('#home-language');
   const status = document.querySelector('#home-language-status');
-  const statusMessages = {
-    fr: "La traduction de l'accueil et du contact est en cours ; certains messages et les autres pages restent en français.",
-    en: 'The home and contact page translations are in progress; some messages and other pages remain in French.',
-    es: 'La traducción de las páginas de inicio y contacto está en curso; algunos mensajes y las demás páginas siguen en francés.'
-  };
+  const clientPage = document.body.hasAttribute('data-client-language');
+  const emailLanguage = clientPage ? document.querySelector('[data-language-default]') : null;
+  let emailLanguageEdited = false;
+  if (emailLanguage) emailLanguage.addEventListener('change', () => { emailLanguageEdited = true; });
   const storageMessages = {
-    fr: ' La langue ne peut pas être mémorisée dans ce navigateur.',
-    en: ' The language cannot be saved in this browser.',
-    es: ' No se puede guardar el idioma en este navegador.'
+    fr: 'La langue ne peut pas être mémorisée dans ce navigateur.',
+    en: 'The language cannot be saved in this browser.',
+    es: 'No se puede guardar el idioma en este navegador.'
   };
   const textNodes = [];
   const attributes = [];
+  const ratings = clientPage ? [...document.querySelectorAll('[data-i18n-rating]')].map((element) => [element, element.getAttribute('aria-label')]) : [];
   const capturedNodes = new WeakSet();
   function collectText(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (!capturedNodes.has(node) && !node.parentElement.closest('script, style, .home-language, #liste-avis, .auth-notice')) {
+      if (!capturedNodes.has(node)
+        && !node.parentElement.closest('script, style, textarea, .home-language, #liste-avis, .auth-notice, [data-no-i18n]')
+        && (!clientPage || node.parentElement.closest('[data-i18n]'))) {
         const source = node.nodeValue.trim();
         if (Object.prototype.hasOwnProperty.call(translations, source)) {
           textNodes.push([node, node.nodeValue, source]);
@@ -248,8 +509,9 @@
     }
   }
   collectText(document.documentElement);
-  document.querySelectorAll('[aria-label], img[alt], [placeholder]').forEach((element) => {
-    for (const name of ['aria-label', 'alt', 'placeholder']) {
+  document.querySelectorAll('[aria-label], img[alt], [placeholder], [title]').forEach((element) => {
+    if (clientPage && (!element.closest('[data-i18n]') || element.closest('[data-no-i18n]'))) return;
+    for (const name of ['aria-label', 'alt', 'placeholder', 'title']) {
       const source = element.getAttribute(name);
       if (source && Object.prototype.hasOwnProperty.call(translations, source)) {
         attributes.push([element, name, source]);
@@ -265,10 +527,29 @@
     for (const [element, name, source] of attributes) {
       element.setAttribute(name, language === 'fr' ? source : translations[source][index]);
     }
+    for (const [element, original] of ratings) {
+      const count = element.dataset.i18nRating;
+      const score = element.dataset.i18nRatingKind === 'score';
+      const label = language === 'fr' ? original : language === 'en'
+        ? (score ? `Rating ${count} out of 5` : `${count} ${count === '1' ? 'star' : 'stars'} out of 5`)
+        : (score ? `Puntuación ${count} de 5` : `${count} ${count === '1' ? 'estrella' : 'estrellas'} de 5`);
+      element.setAttribute('aria-label', label);
+    }
     document.documentElement.lang = language;
     selector.value = language;
-    status.textContent = statusMessages[language] + (storageFailed ? storageMessages[language] : '');
-    status.hidden = language === 'fr' && !storageFailed;
+    if (emailLanguage && !emailLanguageEdited) emailLanguage.value = language;
+    status.textContent = storageFailed ? storageMessages[language] : '';
+    status.hidden = !storageFailed;
+    document.dispatchEvent(new Event('ducdev-language-change'));
+    if (!clientPage && window.location.hostname !== 'ducdev.fr') {
+      document.querySelectorAll('a[href]').forEach((link) => {
+        const target = new URL(link.href, window.location.href);
+        if (target.origin === 'https://ducdev.fr' && target.pathname.startsWith('/espace-client/')) {
+          target.searchParams.set('site_lang', language);
+          link.href = target.href;
+        }
+      });
+    }
   }
 
   let storedLanguage = 'fr';
@@ -279,6 +560,21 @@
   } catch (error) {
     console.error('Unable to read the public language preference.', error);
     storageFailed = true;
+  }
+  if (clientPage) {
+    const url = new URL(window.location.href);
+    const incoming = url.searchParams.get('site_lang');
+    if (['fr', 'en', 'es'].includes(incoming)) {
+      storedLanguage = incoming;
+      try {
+        localStorage.setItem('ducdev-public-language', incoming);
+      } catch (error) {
+        console.error('Unable to save the public language preference.', error);
+        storageFailed = true;
+      }
+      url.searchParams.delete('site_lang');
+      history.replaceState(history.state, '', url.href);
+    }
   }
   applyLanguage(storedLanguage, storageFailed);
   selector.disabled = false;
@@ -292,7 +588,7 @@
     }
     applyLanguage(selector.value, storageFailed);
   });
-  for (const root of document.querySelectorAll('.navigation, .form-feedback, [data-turnstile-status]')) {
+  for (const root of document.querySelectorAll('.navigation, .form-feedback, [data-turnstile-status], [data-i18n-status]')) {
     new MutationObserver(() => {
       collectText(root);
       applyLanguage(selector.value, storageFailed);

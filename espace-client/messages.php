@@ -205,72 +205,72 @@ if (!$isAdmin && !$project) {
   <div class="msg-head"><div><h1><?= e($client['name']) ?></h1><p class="small"><?= e($client['email']) ?></p></div>
     <span><a class="btn ghost" href="messages.php">← Tous les messages</a> <a class="btn ghost" href="admin.php?tab=client&amp;id=<?= (int) $clientId ?>">Fiche client</a></span></div>
 <?php else: ?>
-  <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Échangez avec DUC DEV au sujet de chacun de vos projets.</p></div></div>
+  <div class="msg-head" data-i18n><div><h1>Messages et avis</h1><p class="small">Échangez avec DUC DEV au sujet de chacun de vos projets.</p></div></div>
 <?php endif; ?>
 
 <section class="panel" aria-labelledby="h-list">
-  <h2 id="h-list">Vos conversations</h2>
+  <h2 id="h-list" data-i18n>Vos conversations</h2>
   <div class="convos">
-    <a class="card convo" href="<?= e($baseConversation) ?>">Conversation générale<?= $generalUnread ? ' · ' . $generalUnread . ' non lu(s)' : '' ?></a>
+    <a class="card convo" href="<?= e($baseConversation) ?>"><span><span data-i18n>Conversation générale</span><?php if ($generalUnread): ?> · <?= $generalUnread ?> <span data-i18n>non lu(s)</span><?php endif; ?></span></a>
     <?php foreach ($projectConversations as $conversation): ?>
     <a class="card convo" href="<?= e($baseConversation . $projectSeparator . 'projet=' . (int) $conversation['id']) ?>">
-      Projet : <?= e($conversation['title']) ?><?= (int) $conversation['unread'] ? ' · ' . (int) $conversation['unread'] . ' non lu(s)' : '' ?>
+      <span><span data-i18n>Projet :</span> <?= e($conversation['title']) ?><?php if ((int) $conversation['unread']): ?> · <?= (int) $conversation['unread'] ?> <span data-i18n>non lu(s)</span><?php endif; ?></span>
     </a>
     <?php endforeach; ?>
   </div>
 </section>
 
 <section class="panel" aria-labelledby="h-conv">
-<h2 id="h-conv"><?= $project ? 'Projet : ' . e($project['title']) : 'Conversation générale' ?></h2>
-<?php if ($project): ?><p class="small"><a href="<?= $isAdmin ? 'admin.php?tab=projet&amp;id=' : 'dashboard.php?projet=' ?><?= $projectId ?>">Voir le projet et ses précisions</a></p><?php endif; ?>
+<h2 id="h-conv"><?php if ($project): ?><span data-i18n>Projet :</span> <?= e($project['title']) ?><?php else: ?><span data-i18n>Conversation générale</span><?php endif; ?></h2>
+<?php if ($project): ?><p class="small"><a href="<?= $isAdmin ? 'admin.php?tab=projet&amp;id=' : 'dashboard.php?projet=' ?><?= $projectId ?>" data-i18n>Voir le projet et ses précisions</a></p><?php endif; ?>
 <div class="thread">
 <?php foreach ($thread as $m): $mine = ($m['sender'] === 'admin') === $isAdmin; ?>
   <div class="bubble <?= $mine ? 'mine' : 'theirs' ?>">
-    <?php if ($m['rating'] !== null): ?><div class="stars" aria-label="Note <?= (int) $m['rating'] ?> sur 5"><?= str_repeat('★', (int) $m['rating']) . str_repeat('☆', 5 - (int) $m['rating']) ?></div><?php endif; ?>
+    <?php if ($m['rating'] !== null): ?><div class="stars" aria-label="Note <?= (int) $m['rating'] ?> sur 5" data-i18n-rating="<?= (int) $m['rating'] ?>" data-i18n-rating-kind="score"><?= str_repeat('★', (int) $m['rating']) . str_repeat('☆', 5 - (int) $m['rating']) ?></div><?php endif; ?>
     <p><?= nl2br(e($m['body'])) ?></p>
     <span class="small"><?= $m['sender'] === 'admin' ? 'DUC DEV' : e($client['name']) ?> · <?= e($m['created_at']) ?></span>
   </div>
 <?php endforeach; ?>
-<?php if (!$thread): ?><p class="empty">Aucun message pour l’instant.</p><?php endif; ?>
+<?php if (!$thread): ?><p class="empty" data-i18n>Aucun message pour l’instant.</p><?php endif; ?>
 </div>
 
 <span id="bas"></span>
-<?php if ($error && ($_POST['action'] ?? '') !== 'review'): ?><div class="alert"><?= e($error) ?></div><?php endif; ?>
+<?php if ($error && ($_POST['action'] ?? '') !== 'review'): ?><div class="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
 <form method="post" class="stack wide reply">
   <?= csrf_field() ?>
-  <label><?= $isAdmin ? 'Votre réponse' : 'Votre message' ?>
+  <label data-i18n><?= $isAdmin ? 'Votre réponse' : 'Votre message' ?>
     <textarea name="body" rows="4" maxlength="3000" required><?= $error && ($_POST['action'] ?? '') !== 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
-  <button class="btn" type="submit"><?= $isAdmin ? 'Répondre' : 'Envoyer' ?></button>
+  <button class="btn" type="submit" data-i18n><?= $isAdmin ? 'Répondre' : 'Envoyer' ?></button>
 </form>
 </section>
 
 <?php if (!$isAdmin && !$project): ?>
 <section class="panel" id="avis" aria-labelledby="h-avis">
-  <h2 id="h-avis">Laisser un avis</h2>
-  <p class="small">Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>
-  <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status">Merci ! Votre avis a été envoyé. Il sera publié après validation.</div><?php endif; ?>
-  <?php if ($error && ($_POST['action'] ?? '') === 'review'): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
+  <h2 id="h-avis" data-i18n>Laisser un avis</h2>
+  <p class="small" data-i18n>Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>
+  <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé. Il sera publié après validation.</div><?php endif; ?>
+  <?php if ($error && ($_POST['action'] ?? '') === 'review'): ?><div class="alert" role="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
   <?php if ($reviewPayment === 'paid'): ?>
   <form method="post" class="stack wide">
     <?= csrf_field() ?><input type="hidden" name="action" value="review">
     <fieldset class="rating-field">
-      <legend>Votre note (obligatoire)</legend>
+      <legend data-i18n>Votre note (obligatoire)</legend>
       <div class="rating-stars">
         <?php for ($rating = 5; $rating >= 1; $rating--): ?>
           <input type="radio" id="rating-<?= $rating ?>" name="rating" value="<?= $rating ?>" required<?= (int) ($_POST['rating'] ?? 0) === $rating && ($_POST['action'] ?? '') === 'review' ? ' checked' : '' ?>>
-          <label for="rating-<?= $rating ?>" aria-label="<?= $rating ?> étoile<?= $rating > 1 ? 's' : '' ?> sur 5">★</label>
+          <label for="rating-<?= $rating ?>" aria-label="<?= $rating ?> étoile<?= $rating > 1 ? 's' : '' ?> sur 5" data-i18n-rating="<?= $rating ?>">★</label>
         <?php endfor; ?>
       </div>
     </fieldset>
-    <label>Votre avis<textarea name="body" rows="4" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
-    <button class="btn" type="submit">Envoyer mon avis</button>
+    <label data-i18n>Votre avis<textarea name="body" rows="4" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
+    <button class="btn" type="submit" data-i18n>Envoyer mon avis</button>
   </form>
   <?php elseif (!$error || ($_POST['action'] ?? '') !== 'review'): ?>
-    <p class="small"><?= $reviewPayment === 'unavailable' ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.' : 'Vous pourrez laisser un avis après un paiement réel confirmé.' ?></p>
+    <p class="small" data-i18n><?= $reviewPayment === 'unavailable' ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.' : 'Vous pourrez laisser un avis après un paiement réel confirmé.' ?></p>
   <?php endif; ?>
   <?php foreach ($myReviews as $v): ?>
     <div class="card review">
-      <span class="row"><span class="stars"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span><span class="pill rv-<?= e($v['status']) ?>"><?= e(REVIEW_STATUSES[$v['status']]) ?></span></span>
+      <span class="row"><span class="stars"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span><span class="pill rv-<?= e($v['status']) ?>" data-i18n><?= e(REVIEW_STATUSES[$v['status']]) ?></span></span>
       <p><?= nl2br(e($v['body'])) ?></p><span class="small"><?= e($v['created_at']) ?></span>
     </div>
   <?php endforeach; ?>

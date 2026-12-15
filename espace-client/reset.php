@@ -28,7 +28,7 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header('Nouveau mot de passe');
 ?>
-<div class="auth">
+<div class="auth" data-i18n>
 <?php if (!$user): ?>
 <h1>Lien invalide ou expiré</h1>
 <p class="lead">Ce lien n’est plus valable. Vous pouvez en demander un nouveau.</p>

@@ -172,10 +172,10 @@ $preferences = $preferencesQuery->fetch() ?: ['language' => 'fr', 'marketing_con
 
 page_header('Mon espace', $user);
 ?>
-<h1>Mon espace</h1>
-<?php if ($notice): ?><div class="alert ok" role="status"><?= e($notice) ?></div><?php endif; ?>
-<?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
-<details class="panel">
+<h1 data-i18n>Mon espace</h1>
+<?php if ($notice): ?><div class="alert ok" role="status" data-i18n><?= e($notice) ?></div><?php endif; ?>
+<?php if ($error): ?><div class="alert" role="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
+<details class="panel" data-i18n>
   <summary>Préférences de communication</summary>
   <form method="post" class="stack">
     <?= csrf_field() ?>
@@ -192,57 +192,57 @@ page_header('Mon espace', $user);
 <?php if ($edit): $chosen = array_filter(explode(',', (string) $edit['options'])); $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer'; $canEditOrder = in_array($edit['status'], ['brouillon', 'demande', 'apayer'], true);
     $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']); ?>
 <section class="panel" aria-labelledby="h-edit">
-  <h2 id="h-edit"><?= $canEditOrder ? ($toPay ? 'Proposition tarifaire' : ($isDraft ? 'Mon estimation' : 'Ma demande')) : 'Mon projet' ?> : <?= e($edit['title']) ?></h2>
-  <p>Statut : <span class="pill st-<?= e($edit['status']) ?>"><?= e(project_status_label($edit)) ?></span></p>
+  <h2 id="h-edit"><span data-i18n><?= $canEditOrder ? ($toPay ? 'Proposition tarifaire' : ($isDraft ? 'Mon estimation' : 'Ma demande')) : 'Mon projet' ?></span> : <?= e($edit['title']) ?></h2>
+  <p><span data-i18n>Statut :</span> <span class="pill st-<?= e($edit['status']) ?>" data-i18n><?= e(project_status_label($edit)) ?></span></p>
   <?php if ($est['lines']): ?>
   <table class="quote" aria-label="Estimation">
-    <?php foreach ($est['lines'] as [$label, $amount]): ?><tr><td><?= e($label) ?></td><td><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></td></tr><?php endforeach; ?>
-    <?php if ($est['complete']): ?><tr class="total"><td>Total estimé</td><td><?= e(money((string) $est['total'])) ?></td></tr><?php endif; ?>
+    <?php foreach ($est['lines'] as [$label, $amount]): ?><tr><td><?= e($label) ?></td><td><span data-i18n><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></span></td></tr><?php endforeach; ?>
+    <?php if ($est['complete']): ?><tr class="total"><td data-i18n>Total estimé</td><td><?= e(money((string) $est['total'])) ?></td></tr><?php endif; ?>
   </table>
   <?php endif; ?>
   <?php if ($toPay): ?>
-  <?php if ($editPromotion): ?><p>Première commande : prix avant remise <?= e(money((string) $editPromotion['original_amount'])) ?>, remise de 20 % incluse dans le montant proposé. <?= $editPromotion['confirmed_at'] !== null ? 'Commande confirmée ; paiement non confirmé.' : 'Remise réservée à ce devis.' ?></p><?php endif; ?>
-  <p class="small">Montant proposé : <strong><?= e(money((string) $edit['price'])) ?></strong>. Aucun paiement n’est proposé sur le site. Pour discuter de cette proposition, utilisez le formulaire de contact.</p>
+  <?php if ($editPromotion): ?><p><span data-i18n>Première commande : prix avant remise</span> <?= e(money((string) $editPromotion['original_amount'])) ?><span data-i18n>, remise de 20 % incluse dans le montant proposé.</span> <span data-i18n><?= $editPromotion['confirmed_at'] !== null ? 'Commande confirmée ; paiement non confirmé.' : 'Remise réservée à ce devis.' ?></span></p><?php endif; ?>
+  <p class="small" data-i18n>Montant proposé : <strong><?= e(money((string) $edit['price'])) ?></strong>. Aucun paiement n’est proposé sur le site. Pour discuter de cette proposition, utilisez le formulaire de contact.</p>
   <div class="row">
-    <a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a>
-    <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen">Modifier mon estimation</button></form>
+    <a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact" data-i18n>Me contacter via le formulaire</a>
+    <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen" data-i18n>Modifier mon estimation</button></form>
   </div>
   <?php elseif ($canEditOrder): ?>
   <?php if ($isDraft): ?>
-  <p class="small">Cette estimation est indicative. Pour discuter de votre besoin ou demander un devis, utilisez le formulaire de contact.</p>
-  <p><a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a></p>
+  <p class="small" data-i18n>Cette estimation est indicative. Pour discuter de votre besoin ou demander un devis, utilisez le formulaire de contact.</p>
+  <p><a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact" data-i18n>Me contacter via le formulaire</a></p>
   <?php else: ?>
-  <p class="small">Votre demande est en attente d’une réponse. Pour ajouter une question, utilisez le formulaire de contact.</p>
-  <p><a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a></p>
+  <p class="small" data-i18n>Votre demande est en attente d’une réponse. Pour ajouter une question, utilisez le formulaire de contact.</p>
+  <p><a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact" data-i18n>Me contacter via le formulaire</a></p>
   <?php endif; ?>
   <?php endif; ?>
-  <?php if ($canEditOrder): ?><details class="confirm" id="supprimer"><summary>Supprimer ce projet</summary>
+  <?php if ($canEditOrder): ?><details class="confirm" id="supprimer" data-i18n><summary>Supprimer ce projet</summary>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn danger" type="submit" name="action" value="delete">Confirmer la suppression</button></form>
   </details><?php endif; ?>
 </section>
 <section class="panel" aria-labelledby="h-details">
-  <h2 id="h-details">Précisions sur mon projet</h2>
-  <p class="small">Décrivez votre activité, le thème, les couleurs souhaitées et tout autre besoin particulier. Enregistrez vos précisions avant de quitter cette page : elles seront visibles par DUC DEV.</p>
+  <h2 id="h-details" data-i18n>Précisions sur mon projet</h2>
+  <p class="small" data-i18n>Décrivez votre activité, le thème, les couleurs souhaitées et tout autre besoin particulier. Enregistrez vos précisions avant de quitter cette page : elles seront visibles par DUC DEV.</p>
   <form method="post" class="stack wide">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
-    <label>Vos besoins<textarea name="description" rows="6" maxlength="3000"><?= e($error && ($_POST['action'] ?? '') === 'details' ? (string) ($_POST['description'] ?? '') : (string) $edit['description']) ?></textarea></label>
-    <button class="btn" type="submit" name="action" value="details">Enregistrer mes précisions</button>
+    <label data-i18n>Vos besoins<textarea name="description" rows="6" maxlength="3000"><?= e($error && ($_POST['action'] ?? '') === 'details' ? (string) ($_POST['description'] ?? '') : (string) $edit['description']) ?></textarea></label>
+    <button class="btn" type="submit" name="action" value="details" data-i18n>Enregistrer mes précisions</button>
   </form>
-  <p><a class="btn ghost-dark" href="messages.php?projet=<?= (int) $edit['id'] ?>">Conversation de ce projet</a></p>
+  <p><a class="btn ghost-dark" href="messages.php?projet=<?= (int) $edit['id'] ?>" data-i18n>Conversation de ce projet</a></p>
 </section>
 <?php endif; ?>
 
-<h2>Mes projets</h2>
-<?php if (!$mine): ?><p class="empty-box">Aucun projet pour le moment. <?php if ($isClient): ?><a href="tarifs.php">Voir les tarifs</a><?php endif; ?></p><?php else: ?>
+<h2 data-i18n>Mes projets</h2>
+<?php if (!$mine): ?><p class="empty-box" data-i18n>Aucun projet pour le moment. <?php if ($isClient): ?><a href="tarifs.php">Voir les tarifs</a><?php endif; ?></p><?php else: ?>
 <div class="card"><table class="projects">
-  <tr><th>Projet</th><th>Statut</th><th>Prix</th><th>Délai</th><th></th></tr>
+  <tr data-i18n><th>Projet</th><th>Statut</th><th>Prix</th><th>Délai</th><th></th></tr>
   <?php foreach ($mine as $p): ?>
-  <tr><td><?= e($p['title']) ?></td><td><span class="pill st-<?= e($p['status']) ?>"><?= e(project_status_label($p)) ?></span></td><td><?= e(money($p['price'])) ?></td><td><?= e($p['delay_label'] ?: '—') ?></td>
-  <td><a href="dashboard.php?projet=<?= (int) $p['id'] ?>">Précisions</a> · <a href="messages.php?projet=<?= (int) $p['id'] ?>">Messages</a><?php if ($isClient && in_array($p['status'], ['brouillon', 'demande', 'apayer'], true)): ?> · <a href="dashboard.php?projet=<?= (int) $p['id'] ?>#supprimer">Supprimer</a><?php endif; ?></td></tr>
+  <tr><td><?= e($p['title']) ?></td><td><span class="pill st-<?= e($p['status']) ?>" data-i18n><?= e(project_status_label($p)) ?></span></td><td><?= e(money($p['price'])) ?></td><td><?= e($p['delay_label'] ?: '—') ?></td>
+  <td data-i18n><a href="dashboard.php?projet=<?= (int) $p['id'] ?>">Précisions</a> · <a href="messages.php?projet=<?= (int) $p['id'] ?>">Messages</a><?php if ($isClient && in_array($p['status'], ['brouillon', 'demande', 'apayer'], true)): ?> · <a href="dashboard.php?projet=<?= (int) $p['id'] ?>#supprimer">Supprimer</a><?php endif; ?></td></tr>
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>
 <?php if ($isClient): ?>
-<p><a class="btn" href="tarifs.php">Voir les tarifs</a></p>
+<p><a class="btn" href="tarifs.php" data-i18n>Voir les tarifs</a></p>
 <?php endif; ?>
 <?php page_footer();

@@ -29,15 +29,33 @@ window.matchMedia('(min-width: 1051px)').addEventListener('change', (event) => {
   if (event.matches) closeMenu();
 });
 
+let cleanupAuthNotice = null;
+
 function showAuthNotice(type, name = '') {
   const messages = {
-    connected: ['Connexion réussie', name ? `Bienvenue, ${name} !` : 'Bienvenue !'],
-    disconnected: ['Déconnexion réussie', 'À bientôt !'],
-    error: ['Déconnexion impossible', 'Veuillez réessayer.']
+    fr: {
+      connected: ['Connexion réussie', name ? `Bienvenue, ${name} !` : 'Bienvenue !'],
+      disconnected: ['Déconnexion réussie', 'À bientôt !'],
+      error: ['Déconnexion impossible', 'Veuillez réessayer.'],
+      close: 'Fermer la notification'
+    },
+    en: {
+      connected: ['Signed in successfully', name ? `Welcome, ${name}!` : 'Welcome!'],
+      disconnected: ['Signed out successfully', 'See you soon!'],
+      error: ['Unable to sign out', 'Please try again.'],
+      close: 'Close notification'
+    },
+    es: {
+      connected: ['Sesión iniciada correctamente', name ? `¡Bienvenido/a, ${name}!` : '¡Bienvenido/a!'],
+      disconnected: ['Sesión cerrada correctamente', '¡Hasta pronto!'],
+      error: ['No se pudo cerrar la sesión', 'Vuelva a intentarlo.'],
+      close: 'Cerrar notificación'
+    }
   };
-  if (!Object.prototype.hasOwnProperty.call(messages, type)) {
+  if (!Object.prototype.hasOwnProperty.call(messages.fr, type) || type === 'close') {
     throw new Error('Type de notification de connexion invalide.');
   }
+  if (cleanupAuthNotice) cleanupAuthNotice();
   document.querySelector('.auth-notice')?.remove();
   const notice = document.createElement('div');
   notice.className = `auth-notice${type === 'error' ? ' auth-notice--error' : ''}`;
@@ -49,19 +67,31 @@ function showAuthNotice(type, name = '') {
   const content = document.createElement('div');
   content.className = 'auth-notice__content';
   const title = document.createElement('strong');
-  title.textContent = messages[type][0];
   const message = document.createElement('span');
-  message.textContent = messages[type][1];
   content.append(title, message);
   const close = document.createElement('button');
   close.className = 'auth-notice__close';
   close.type = 'button';
-  close.setAttribute('aria-label', 'Fermer la notification');
   close.textContent = '×';
-  close.addEventListener('click', () => notice.remove());
+  function updateLanguage() {
+    const language = document.documentElement?.lang || 'fr';
+    const selected = messages[language] || messages.fr;
+    title.textContent = selected[type][0];
+    message.textContent = selected[type][1];
+    close.setAttribute('aria-label', selected.close);
+  }
+  function removeNotice() {
+    document.removeEventListener('ducdev-language-change', updateLanguage);
+    notice.remove();
+    if (cleanupAuthNotice === removeNotice) cleanupAuthNotice = null;
+  }
+  cleanupAuthNotice = removeNotice;
+  document.addEventListener('ducdev-language-change', updateLanguage);
+  updateLanguage();
+  close.addEventListener('click', removeNotice);
   notice.append(icon, content, close);
   document.body.prepend(notice);
-  window.setTimeout(() => notice.remove(), 8000);
+  window.setTimeout(removeNotice, 8000);
 }
 
 const pendingAuthNotice = document.querySelector('[data-auth-notice]');

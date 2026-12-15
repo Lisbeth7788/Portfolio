@@ -13,6 +13,11 @@ const button = {
   setAttribute(name, value) { this.attributes[name] = value; }
 };
 const document = {
+  documentElement: { lang: 'fr' },
+  addEventListener(type, handler) {
+    assert.strictEqual(type, 'ducdev-language-change');
+    this.languageChanged = handler;
+  },
   getElementById(id) {
     assert.strictEqual(id, 'login-password');
     return password;
@@ -30,6 +35,12 @@ assert.strictEqual(password.type, 'text');
 assert.strictEqual(button.attributes['aria-pressed'], 'true');
 assert.strictEqual(button.title, 'Masquer le mot de passe');
 assert.strictEqual(password.value, 'mot-de-passe-test');
+document.documentElement.lang = 'es';
+document.languageChanged();
+assert.strictEqual(button.title, 'Ocultar contraseña');
+assert.strictEqual(button.attributes['aria-label'], 'Ocultar contraseña');
+document.documentElement.lang = 'fr';
+document.languageChanged();
 button.click();
 assert.strictEqual(password.type, 'password');
 assert.strictEqual(button.attributes['aria-pressed'], 'false');

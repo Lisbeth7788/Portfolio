@@ -619,13 +619,15 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow">'
-        . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
+        . '<title' . ($isAdmin ? '' : ' data-i18n') . '>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261215-3"><link rel="stylesheet" href="../header.css?v=20261204-2">'
-        . '<script src="../header.js?v=20261204-2" defer></script>'
-        . '<script src="success-notices.js?v=20261204-1" defer></script></head><body'
-        . ($isAdmin ? ' class="is-admin"' : '') . '>';
+        . '<link rel="stylesheet" href="espace.css?v=20261215-4"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<script src="../header.js?v=20261215-3" defer></script>'
+        . '<script src="success-notices.js?v=20261204-1" defer></script>'
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=2" defer></script>')
+        . '</head><body'
+        . ($isAdmin ? ' class="is-admin"' : ' data-client-language') . '>';
     if ($user && !empty($_SESSION['just_connected'])) {
         unset($_SESSION['just_connected']);
         echo '<div data-auth-notice="connected" data-auth-name="' . e($user['name']) . '"></div>';
@@ -640,18 +642,18 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         render_admin_navigation($user, $script);
         return;
     }
-    echo '<main class="wrap">';
+    echo '<main class="wrap"><p class="language-status" id="home-language-status" role="status" hidden></p>';
 }
 
 function render_main_navigation(?array $user, bool $isAdmin, string $script): void
 {
     $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
     echo '<header class="site-header"><div class="topbar">'
-        . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil">'
+        . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
-        . '<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation-principale">'
+        . '<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation-principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button>'
-        . '<nav id="navigation-principale" class="navigation" aria-label="Navigation principale">'
+        . '<nav id="navigation-principale" class="navigation' . ($isAdmin ? '' : ' navigation-with-language') . '" aria-label="Navigation principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
         . '<a href="' . ($user && !$isAdmin ? 'tarifs.php' : '../index.html#tarifs') . '"' . $on($script === 'tarifs.php') . '>Tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
@@ -659,6 +661,12 @@ function render_main_navigation(?array $user, bool $isAdmin, string $script): vo
         render_user_navigation($user, $isAdmin, $script);
     } else {
         echo '<a href="login.php"' . $on($script === 'login.php') . '>Connexion</a>';
+    }
+    if (!$isAdmin) {
+        echo '<div class="home-language"><label class="sr-only" for="home-language">Langue / Language / Idioma</label>'
+            . '<select id="home-language" aria-describedby="home-language-status" disabled>'
+            . '<option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>'
+            . '</select></div>';
     }
     echo '</nav></div></header>';
 }
@@ -710,7 +718,7 @@ function page_footer(): void
         return;
     }
     echo '</main><footer class="site-footer"><div class="footer-inner"><p>© ' . date('Y') . ' DUC DEV</p>'
-        . '<nav class="footer-links" aria-label="Informations légales">'
+        . '<nav class="footer-links" aria-label="Informations légales" data-i18n>'
         . '<a href="../mentions-legales.html">Mentions légales</a><a href="../cgv.html">Conditions générales</a>'
         . '<a href="../confidentialite.html">Confidentialité</a></nav></div></footer></body></html>';
 }
