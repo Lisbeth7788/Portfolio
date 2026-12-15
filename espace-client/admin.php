@@ -10,6 +10,7 @@ $pdo = db();
 ensure_crm_columns();
 ensure_offers_schema();
 ensure_messages_table();
+ensure_reviews_table();
 ensure_public_contacts_table($pdo);
 ensure_first_order_promotions_table($pdo);
 
@@ -375,7 +376,7 @@ $clients = $pdo->query("SELECT u.id, u.name, u.email, u.role, u.is_active, u.cre
     ORDER BY u.name, u.id")->fetchAll();
 $clientNames = array_column($clients, 'name', 'id');
 $clientRoles = array_column($clients, 'role', 'id');
-$projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC')->fetchAll();
+$projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC, p.id DESC')->fetchAll();
 $offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers ORDER BY sort_order, id')->fetchAll();
 $unread = unread_count($admin);
 
@@ -385,6 +386,7 @@ $unverifiedPaid = 0;
 $unreadConversations = [];
 $deadlineTasks = [];
 $publicContactCount = (int) $pdo->query('SELECT COUNT(*) FROM public_contacts WHERE handled_at IS NULL')->fetchColumn();
+$pendingReviews = $tab === 'accueil' ? (int) $pdo->query("SELECT COUNT(*) FROM reviews WHERE status = 'attente'")->fetchColumn() : 0;
 $publicContacts = $tab === 'contacts'
     ? $pdo->query('SELECT id, name, email, project, message, created_at, handled_at FROM public_contacts ORDER BY handled_at IS NOT NULL, created_at DESC, id DESC')->fetchAll()
     : [];
@@ -411,14 +413,14 @@ if ($tab === 'accueil') {
     }
     usort($deadlineTasks, static fn ($a, $b) => strcmp($a['project']['due_date'], $b['project']['due_date']) ?: ($a['project']['id'] <=> $b['project']['id']));
     if ($unread > 0) {
-        $unreadConversations = $pdo->query("SELECT m.user_id, m.project_id, u.id AS client_id, u.name AS client_name, u.role AS client_role,
+        $unreadConversations = $pdo->query("SELECT m.user_id, m.project_id, u.name AS client_name,
                 p.id AS valid_project_id, p.title AS project_title, COUNT(*) AS unread_count, MIN(m.created_at) AS first_unread
             FROM messages m
             JOIN users u ON u.id = m.user_id
             LEFT JOIN projects p ON p.id = m.project_id AND p.user_id = m.user_id
             WHERE m.sender = 'client' AND m.read_at IS NULL
                 AND ((u.role = 'client' AND u.password_hash IS NOT NULL) OR u.role = 'admin')
-            GROUP BY m.user_id, m.project_id, u.id, u.name, u.role, p.id, p.title
+            GROUP BY m.user_id, m.project_id, u.name, p.id, p.title
             ORDER BY first_unread, m.user_id, m.project_id LIMIT 3")->fetchAll();
     }
 }
@@ -558,47 +560,42 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 
 <?php if ($tab === 'accueil'): ?>
 <h1>Tableau de bord</h1>
-<?php if (!ONLINE_PAYMENTS_ENABLED): ?><p class="small">Les paiements en ligne sont désactivés. Les demandes arrivent par le formulaire de contact ou la messagerie.</p><?php endif; ?>
-<section class="inbox-priority" aria-labelledby="h-inbox">
-  <h2 id="h-inbox">Demandes et messages à consulter</h2>
-  <p class="small">Les compteurs de la barre d’administration sont actualisés pendant votre connexion ; les aperçus ci-dessous sont mis à jour en rechargeant la page. Les demandes restent enregistrées même si l’e-mail de notification échoue.</p>
+<section aria-labelledby="h-inbox">
+  <h2 id="h-inbox">À suivre</h2>
+  <div class="admin-overview">
+    <a class="admin-overview-item" href="admin.php?tab=clients&amp;status=demande"><strong><?= count($quoteTasks) ?></strong><span>Devis à préparer</span></a>
+    <a class="admin-overview-item" href="admin.php?tab=contacts"><strong data-dashboard-contacts><?= $publicContactCount ?></strong><span>Contacts à traiter</span></a>
+    <a class="admin-overview-item" href="messages.php"><strong data-dashboard-messages><?= (int) $unread ?></strong><span>Messages non lus</span></a>
+    <a class="admin-overview-item" href="messages.php?avis=attente#avis"><strong><?= $pendingReviews ?></strong><span>Avis à valider</span></a>
+  </div>
+  <p class="small">Les contacts et les anciens messages restent distincts des projets. Actualisez la page pour mettre à jour les projets et les avis.</p>
+</section>
+<details class="panel admin-previews">
+  <summary>Aperçu des contacts et messages à consulter</summary>
   <div class="todo-grid">
-    <div class="card todo-card">
-      <h3>Demandes de contact à traiter <span class="badge"><?= $publicContactCount ?></span></h3>
-      <?php if (!$recentContacts): ?><p class="small">Aucune demande à traiter.</p><?php else: ?>
-      <ul>
-        <?php foreach ($recentContacts as $contact): ?>
-        <li><?= e($contact['name']) ?> · <?= e($contact['project']) ?><br><span class="small">Reçue le <?= e($contact['created_at']) ?></span></li>
-        <?php endforeach; ?>
-      </ul>
+    <div>
+      <h3>Contacts à traiter</h3>
+      <?php if (!$recentContacts): ?><p class="small">Aucun contact à traiter.</p><?php else: ?>
+      <ul><?php foreach ($recentContacts as $contact): ?><li><?= e($contact['name']) ?> · <?= e($contact['project']) ?><br><span class="small">Reçu le <?= e($contact['created_at']) ?></span></li><?php endforeach; ?></ul>
       <?php endif; ?>
-      <a href="admin.php?tab=contacts">Voir les demandes</a>
+      <a href="admin.php?tab=contacts">Voir tous les contacts</a>
     </div>
-    <div class="card todo-card">
-      <h3>Messages clients non lus <span class="badge"><?= (int) $unread ?></span></h3>
-      <?php if (!$unread): ?><p class="small">Aucun message non lu.</p><?php else: ?>
-      <ul>
-        <?php foreach ($unreadConversations as $conversation): ?>
-        <li>
-          <?php if ($conversation['client_id'] && in_array($conversation['client_role'], ['client', 'admin'], true) && ($conversation['project_id'] === null || $conversation['valid_project_id'])): ?>
+    <div>
+      <h3>Messages non lus</h3>
+      <?php if (!$unreadConversations): ?><p class="small">Aucun message non lu.</p><?php else: ?>
+      <ul><?php foreach ($unreadConversations as $conversation): ?>
+        <li><?php if ($conversation['project_id'] === null || $conversation['valid_project_id']): ?>
           <a href="messages.php?client=<?= (int) $conversation['user_id'] ?><?= $conversation['project_id'] === null ? '' : '&amp;projet=' . (int) $conversation['valid_project_id'] ?>"><?= e($conversation['client_name']) ?> · <?= e($conversation['project_id'] === null ? 'Conversation générale' : $conversation['project_title']) ?></a>
-          <?php else: ?>
-          Conversation indisponible : client ou projet introuvable.
-          <?php endif; ?>
-          <br><span class="small"><?= (int) $conversation['unread_count'] ?> message(s) non lu(s) · Depuis le <?= e($conversation['first_unread']) ?></span>
-        </li>
-        <?php endforeach; ?>
-      </ul>
+          <?php else: ?>Conversation indisponible : projet introuvable.<?php endif; ?>
+          <br><span class="small"><?= (int) $conversation['unread_count'] ?> message(s) non lu(s) · Depuis le <?= e($conversation['first_unread']) ?></span></li>
+      <?php endforeach; ?></ul>
       <?php endif; ?>
-      <a href="messages.php">Voir les messages</a>
+      <a href="messages.php">Voir tous les messages et avis</a>
     </div>
   </div>
-</section>
-<section class="panel" aria-labelledby="h-todo">
-  <h2 id="h-todo">À faire</h2>
-  <div class="todo-grid">
-    <div class="card todo-card">
-      <h3>Échéances proches ou dépassées <span class="badge"><?= count($deadlineTasks) ?></span></h3>
+</details>
+<details class="panel admin-deadlines"<?= $deadlineTasks ? ' open' : '' ?>>
+      <summary>Échéances proches ou dépassées <span class="badge"><?= count($deadlineTasks) ?></span></summary>
       <?php if (!$deadlineTasks): ?><p class="small">Aucune échéance dans les trois prochains jours ni en retard.</p><?php else: ?>
       <ul>
         <?php foreach (array_slice($deadlineTasks, 0, 3) as $task): $p = $task['project']; ?>
@@ -616,19 +613,8 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
       </details>
       <?php endif; ?>
       <?php endif; ?>
-    </div>
-    <div class="card todo-card">
-      <h3>Devis à préparer <span class="badge"><?= count($quoteTasks) ?></span></h3>
-      <?php if (!$quoteTasks): ?><p class="small">Aucun devis à préparer.</p><?php else: ?>
-      <ul>
-        <?php foreach (array_slice($quoteTasks, 0, 3) as $task): ?>
-        <li><a href="admin.php?tab=projet&amp;id=<?= (int) $task['id'] ?>"><?= e($task['title']) ?></a><br><span class="small"><?= e($task['client_name'] ?? 'Sans compte associé') ?></span></li>
-        <?php endforeach; ?>
-      </ul>
-      <a href="admin.php?tab=clients&amp;status=demande">Voir tous les devis</a>
-      <?php endif; ?>
-    </div>
-    <?php if (ONLINE_PAYMENTS_ENABLED): ?><div class="card todo-card">
+</details>
+<?php if (ONLINE_PAYMENTS_ENABLED): ?><div class="card todo-card">
       <h3>Projets à examiner <span class="badge"><?= count($paidTasks) ?></span></h3>
       <?php if (!$paidTasks): ?><p class="small">Aucun projet payé à examiner.</p><?php else: ?>
       <ul>
@@ -640,11 +626,8 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
       <?php endif; ?>
       <?php if ($unverifiedPaid): ?><p class="small"><a href="admin.php?tab=clients&amp;status=paye"><?= $unverifiedPaid ?> projet(s) au statut Payé nécessitent une vérification.</a></p><?php endif; ?>
     </div><?php endif; ?>
-  </div>
-</section>
+<?php if (ONLINE_PAYMENTS_ENABLED): ?>
 <div class="stats">
-  <a class="stat" href="admin.php?tab=clients&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>Devis à préparer</span></a>
-  <?php if (ONLINE_PAYMENTS_ENABLED): ?>
   <a class="stat" href="admin.php?tab=clients&amp;status=actifs"><b><?= (int) $count['accepte'] + (int) $count['paye'] + (int) $count['encours'] ?></b><span>Acceptés / payés / en cours</span></a>
   <div class="stat"><b><?= $unpricedProjects > 0 && $pricedProjects === 0 ? 'À chiffrer' : e(money((string) $revenue)) ?></b><span>Chiffre d’affaires potentiel</span></div>
   <div class="stat" id="completed-receipts" data-csrf="<?= e(csrf_token()) ?>">
@@ -652,38 +635,45 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
     <span data-receipts-retry-container hidden><button class="btn ghost-dark" type="button" data-receipts-retry>Réessayer</button></span>
     <noscript><span>Activez JavaScript pour vérifier les paiements.</span></noscript>
   </div>
-  <?php endif; ?>
 </div>
-<?php if (ONLINE_PAYMENTS_ENABLED): ?>
 <p class="small">Le potentiel additionne les prix des projets acceptés, payés, en cours ou terminés, y compris les projets de test. Il ne correspond pas nécessairement aux paiements reçus.</p>
 <p class="small">Les encaissements comprennent uniquement les paiements Stripe réels confirmés pour les projets actuellement terminés, après remboursements et avant frais Stripe. Les autres paiements ne sont pas suivis ici ; supprimer un projet ou changer son statut modifie ce total.</p>
 <p class="alert" data-receipts-error role="alert" hidden></p>
 <?php if ($unpricedProjects > 0): ?><p class="small"><?= $unpricedProjects ?> projet(s) sans prix ne sont pas inclus dans le potentiel.</p><?php endif; ?>
 <?php endif; ?>
-<h2>Statut des projets</h2>
+<h2>Projets</h2>
 <?php if (ONLINE_PAYMENTS_ENABLED): ?>
 <p class="small">Les demandes de devis, les commandes en attente de paiement et les projets payés ont des statuts distincts.</p>
 <?php else: ?><p class="small">Les paiements en ligne sont désactivés ; contactez les clients par e-mail pour échanger sur les projets.</p><?php endif; ?>
+<p><a class="btn ghost-dark" href="admin.php?tab=clients">Rechercher un client ou filtrer les projets</a></p>
 <?php if (!$projects): ?><p class="empty-box">Aucun projet pour le moment.</p><?php else: ?>
 <?php $pg = paginate($projects, 'page', 10);
 $statusAction = 'admin.php' . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '');
 $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_status') ? (int) ($_POST['id'] ?? 0) : 0; ?>
-<div class="cards client-list">
+<div class="project-grid admin-project-grid">
 <?php foreach ($pg['items'] as $p): ?>
-  <details class="card client"<?= $updatedProjectId === (int) $p['id'] ? ' open' : '' ?>>
-    <summary class="client-summary">
-      <span><strong><?= e($p['title']) ?></strong><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br>
-        <span class="small"><?= e($p['client_name'] ?? 'Sans compte associé') ?><?= ($clientRoles[(int) $p['user_id']] ?? '') === 'admin' ? ' · Compte administrateur (test)' : '' ?> · <?= e(money($p['price'])) ?><?= $p['due_date'] ? ' · Échéance : ' . e(deadline_label($p['due_date'])) : '' ?></span></span>
+  <details class="project-card"<?= $updatedProjectId === (int) $p['id'] ? ' open' : '' ?>>
+    <summary class="project-card-summary">
+      <span class="project-card-heading">
+        <span class="project-card-title"><?= e($p['title']) ?></span>
+        <span class="project-card-date"><?= e($p['client_name'] ?? 'Sans compte associé') ?><?= ($clientRoles[(int) $p['user_id']] ?? '') === 'admin' ? ' · Test' : '' ?></span>
+        <span class="project-card-date">Créé le <time datetime="<?= e(substr((string) $p['created_at'], 0, 10)) ?>"><?= e((new DateTimeImmutable((string) $p['created_at']))->format('d/m/Y')) ?></time></span>
+        <span class="project-card-date">Montant : <?= e(money($p['price'])) ?></span>
+        <span class="project-card-date">Échéance : <?= e($p['due_date'] ? deadline_label($p['due_date']) : '—') ?></span>
+      </span>
+      <?php if (!$p['admin_seen']): ?><span class="badge">Nouveau</span><?php endif; ?>
       <?= pill($p['status'], $p) ?>
+      <span class="project-card-toggle">Détails du projet</span>
     </summary>
+    <div class="project-card-content">
     <p><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>">Voir le projet et ses précisions</a></p>
     <?= status_form($p, $statusAction) ?>
     <?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?>
+    </div>
   </details>
 <?php endforeach; ?>
 </div>
 <?= pager($pg, 'admin.php?') ?>
-<p><a class="btn ghost-dark" href="admin.php?tab=clients">Voir les clients et projets</a></p>
 <?php endif; ?>
 
 <?php elseif ($tab === 'contacts'): ?>

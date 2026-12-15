@@ -696,7 +696,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title' . ($isAdmin ? '' : ' data-i18n') . '>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261216-2"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<link rel="stylesheet" href="espace.css?v=20261216-3"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
         . ($isAdmin ? '' : '<script src="../public-language.js?v=6" defer></script>')
@@ -771,13 +771,15 @@ function render_admin_navigation(array $user, string $script): void
     $nb = static fn (int $n): string => $n > 0 ? ' <span class="badge">' . $n . '</span>' : '';
     echo '<header class="admin-bar"><nav class="admin-nav" aria-label="Administration">'
         . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
+        . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
+        . '<details class="admin-shortcuts"><summary>Accès rapides <span class="badge" data-inbox-total' . (($inbox['contacts']['count'] + $inbox['messages']['count']) === 0 ? ' hidden' : '') . '>' . ($inbox['contacts']['count'] + $inbox['messages']['count']) . '</span></summary><div>'
         . '<a id="admin-clients-link" href="admin.php?tab=clients" aria-label="Clients et projets : ' . $new . ' nouveauté(s)"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
         . '<a id="admin-contacts-link" href="admin.php?tab=contacts"' . $on($script === 'admin.php' && $tabNow === 'contacts') . '>Demandes <span class="badge admin-inbox-badge" data-inbox-contacts' . ($inbox['contacts']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['contacts']['count'] . '</span></a>'
-        . '<a id="admin-messages-link" href="messages.php"' . $on($script === 'messages.php') . '>Messages <span class="badge admin-inbox-badge" data-inbox-messages' . ($inbox['messages']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['messages']['count'] . '</span></a>'
-        . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
+        . '<a id="admin-messages-link" href="messages.php"' . $on($script === 'messages.php') . '>Messages et avis <span class="badge admin-inbox-badge" data-inbox-messages' . ($inbox['messages']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['messages']['count'] . '</span></a>'
+        . '</div></details>'
         . '</nav></header><main class="wrap">' . back_link($user)
         . '<div id="admin-inbox-status" class="alert admin-inbox-status" role="status" aria-live="polite" hidden data-contacts-latest="' . $inbox['contacts']['latest'] . '" data-messages-latest="' . $inbox['messages']['latest'] . '"></div>'
-        . '<script src="admin-inbox.js?v=20261215-1" defer></script>';
+        . '<script src="admin-inbox.js?v=20261216-1" defer></script>';
 }
 
 function page_footer(): void

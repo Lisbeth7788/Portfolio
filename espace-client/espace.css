@@ -181,6 +181,21 @@ body.is-admin { background:#eef0f6; }
 .admin-nav a { color:#fff; text-decoration:none; padding:.5rem 1rem; border-radius:8px; font-weight:600; font-size:.95rem; }
 .admin-nav a:hover, .admin-nav a:focus-visible { background:rgba(255,255,255,.12); outline:none; }
 .admin-nav a.on { background:#fff; color:#1d2145; }
+.admin-shortcuts { position:relative; }
+.admin-shortcuts summary { padding:.5rem 1rem; border-radius:8px; cursor:pointer; font-weight:600; }
+.admin-shortcuts summary:hover, .admin-shortcuts summary:focus-visible { background:rgba(255,255,255,.12); outline:2px solid #fff; outline-offset:2px; }
+.admin-shortcuts > div { position:absolute; z-index:20; right:0; top:100%; display:grid; gap:.2rem; width:min(17rem,90vw); padding:.5rem; background:#1d2145; border:1px solid #747999; border-radius:10px; box-shadow:0 10px 24px rgba(0,0,0,.2); text-align:left; }
+.admin-shortcuts a { display:block; }
+.admin-overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.65rem; }
+.admin-overview-item { display:grid; gap:.15rem; padding:.75rem; background:#fff; border:1px solid var(--line); border-radius:12px; color:var(--ink); text-align:left; text-decoration:none; }
+.admin-overview-item strong { font-size:1.35rem; line-height:1.1; }
+.admin-overview-item span { font-size:.85rem; font-weight:600; }
+.admin-overview-item:hover, .admin-overview-item:focus-visible { border-color:#1d2145; outline:2px solid #1d2145; outline-offset:2px; }
+.admin-deadlines { margin-top:1rem !important; }
+.admin-deadlines summary, .admin-previews summary { cursor:pointer; font-weight:700; }
+.admin-previews { margin-top:1rem !important; }
+.admin-project-grid .project-card-summary { min-height:17rem; }
+.admin-project-grid .project-card[open] > .project-card-summary { min-height:0; }
 .is-admin .badge { background:#ffb020; color:#1d2145; }
 .is-admin .btn:not(.ghost):not(.ghost-dark) { background:#1d2145; }
 .is-admin .btn.ghost { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.5); }

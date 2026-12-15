@@ -6,6 +6,9 @@ async function main() {
   const status = { dataset: { contactsLatest: '2', messagesLatest: '3' }, hidden: true, textContent: '' };
   const contacts = { hidden: false, textContent: '1' };
   const messages = { hidden: true, textContent: '0' };
+  const dashboardContacts = { textContent: '1' };
+  const dashboardMessages = { textContent: '0' };
+  const total = { textContent: '1', hidden: false };
   let interval;
   let result = { contacts: { count: 1, latest: 2 }, messages: { count: 0, latest: 0 } };
   let calls = 0;
@@ -18,7 +21,11 @@ async function main() {
   const document = {
     hidden: false,
     getElementById: () => status,
-    querySelector: (selector) => selector === '[data-inbox-contacts]' ? contacts : messages,
+    querySelector: (selector) => ({
+      '[data-inbox-contacts]': contacts, '[data-inbox-messages]': messages,
+      '[data-dashboard-contacts]': dashboardContacts, '[data-dashboard-messages]': dashboardMessages,
+      '[data-inbox-total]': total
+    })[selector] || null,
     addEventListener(event, callback) { if (event === 'visibilitychange') visibilityChange = callback; }
   };
   const context = {
@@ -39,6 +46,9 @@ async function main() {
   result = { contacts: { count: 1, latest: 4 }, messages: { count: 1, latest: 7 } };
   await interval();
   assert.strictEqual(messages.textContent, '1');
+  assert.strictEqual(dashboardContacts.textContent, '1');
+  assert.strictEqual(dashboardMessages.textContent, '1');
+  assert.strictEqual(total.textContent, '2');
   assert.strictEqual(messages.hidden, false);
   assert.match(status.textContent, /nouvelle demande ou un nouveau message/);
   assert.strictEqual(status.hidden, false);
@@ -63,6 +73,7 @@ async function main() {
   await interval();
   assert.strictEqual(contacts.hidden, true);
   assert.strictEqual(messages.hidden, true);
+  assert.strictEqual(total.hidden, true);
   assert.strictEqual(status.hidden, true);
   document.hidden = true;
   const before = calls;

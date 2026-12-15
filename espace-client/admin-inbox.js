@@ -2,6 +2,9 @@
   const status = document.getElementById('admin-inbox-status');
   const contacts = document.querySelector('[data-inbox-contacts]');
   const messages = document.querySelector('[data-inbox-messages]');
+  const dashboardContacts = document.querySelector('[data-dashboard-contacts]');
+  const dashboardMessages = document.querySelector('[data-dashboard-messages]');
+  const total = document.querySelector('[data-inbox-total]');
   if (!status || !contacts || !messages) return;
 
   let latestContacts = Number(status.dataset.contactsLatest);
@@ -37,6 +40,12 @@
       contacts.hidden = result.contacts.count === 0;
       messages.textContent = String(result.messages.count);
       messages.hidden = result.messages.count === 0;
+      if (dashboardContacts) dashboardContacts.textContent = String(result.contacts.count);
+      if (dashboardMessages) dashboardMessages.textContent = String(result.messages.count);
+      if (total) {
+        total.textContent = String(result.contacts.count + result.messages.count);
+        total.hidden = result.contacts.count + result.messages.count === 0;
+      }
       if (result.contacts.latest > latestContacts || result.messages.latest > latestMessages) {
         hasNew = true;
       } else if (result.contacts.count === 0 && result.messages.count === 0) {

@@ -72,7 +72,7 @@ if ($isAdmin && $clientId === 0) {
         . ($filter === 'tous' ? '' : ' WHERE r.status = ' . $pdo->quote($filter)) . ' ORDER BY r.created_at DESC LIMIT 100';
     $reviews = $pdo->query($sql)->fetchAll();
     ?>
-    <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Répondez à vos clients et choisissez quels avis sont publiés sur le site public.</p></div></div>
+    <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Consultez les messages conservés et choisissez quels avis sont publiés. Pour répondre, contactez le client par e-mail.</p></div></div>
 
     <section class="panel" aria-labelledby="h-conv">
       <h2 id="h-conv">Conversations <?php if ($totalUnread > 0): ?><span class="badge"><?= $totalUnread ?> non lu(s)</span><?php endif; ?></h2>
@@ -101,7 +101,7 @@ if ($isAdmin && $clientId === 0) {
         <div class="card review">
           <span class="row"><strong><?= e($v['name']) ?></strong><span class="stars"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span></span>
           <p><?= nl2br(e($v['body'])) ?></p>
-          <span class="small"><span class="pill rv-<?= e($v['status']) ?>"><?= e(REVIEW_STATUSES[$v['status']]) ?></span> · <?= e($v['created_at']) ?> · <a href="messages.php?client=<?= (int) $v['user_id'] ?>">Répondre au client</a></span>
+          <span class="small"><span class="pill rv-<?= e($v['status']) ?>"><?= e(REVIEW_STATUSES[$v['status']]) ?></span> · <?= e($v['created_at']) ?> · <a href="messages.php?client=<?= (int) $v['user_id'] ?>">Voir la conversation</a></span>
           <form method="post" class="row actions"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $v['id'] ?>"><input type="hidden" name="filter" value="<?= e($filter) ?>">
             <?php if ($v['status'] !== 'publie'): ?><button class="btn" name="action" value="review_publie">Valider et publier</button><?php endif; ?>
             <?php if ($v['status'] !== 'refuse'): ?><button class="btn ghost-dark" name="action" value="review_refuse">Ne pas publier</button><?php endif; ?>

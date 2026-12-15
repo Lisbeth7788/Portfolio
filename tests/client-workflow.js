@@ -160,6 +160,16 @@ async function login(email, isAdmin = false) {
   assert.ok(adminProject.text.includes(offerTitle));
   assert.ok(adminProject.text.includes('(SEO)'));
   assert.ok(adminProject.text.includes('Site de photographie, couleurs bleues.'));
+  const adminHome = await request('admin.php', administrator);
+  assert.ok(adminHome.text.includes('Contacts à traiter'));
+  assert.ok(adminHome.text.includes('Messages non lus'));
+  assert.ok(adminHome.text.includes('Avis à valider'));
+  assert.ok(adminHome.text.includes('href="admin.php?tab=clients&amp;status=demande"'));
+  assert.ok(adminHome.text.includes('href="messages.php?avis=attente#avis"'));
+  assert.ok(adminHome.text.includes('class="project-grid admin-project-grid"'));
+  assert.ok(adminHome.text.includes('Créé le <time datetime='));
+  assert.ok(adminHome.text.includes('Échéance :'));
+  assert.ok(adminHome.text.includes('admin.php?tab=projet&amp;id=' + id));
   const adminPath = 'messages.php?client=' + clientId + '&projet=' + id;
   const adminThread = await request(adminPath, administrator);
   assert.ok(adminThread.text.includes('Site de photographie, couleurs bleues.'));
@@ -224,6 +234,12 @@ async function login(email, isAdmin = false) {
   const after = await request(optionsSaved.location, first);
   assert.ok(!projectHtml(after.text, optionsId).includes('Site multilingue'));
   assert.ok(!projectHtml(after.text, optionsId).includes('Référencement (SEO)'));
+  const statusChange = await request('admin.php', administrator, {
+    csrf: csrf(adminHome.text), action: 'set_status', id: optionsId, status: 'refuse'
+  });
+  assert.ok(statusChange.text.includes('Refusé'));
+  const changedProject = await request('admin.php?tab=projet&id=' + optionsId, administrator);
+  assert.ok(changedProject.text.includes('value="refuse" selected'));
   console.log('Client workflow tests passed.');
 })().catch((error) => {
   console.error(error);
