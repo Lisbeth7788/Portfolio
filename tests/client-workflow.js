@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 
 const base = new URL(process.env.WORKFLOW_BASE_URL || '');
 const client = process.env.WORKFLOW_CLIENT;
@@ -15,13 +16,17 @@ if (!['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname)
 }
 
 async function request(path, cookie, form) {
+  const body = new URLSearchParams();
+  for (const [key, value] of Object.entries(form || {})) {
+    for (const item of Array.isArray(value) ? value : [value]) body.append(key, item);
+  }
   const response = await fetch(new URL(path, base), {
     redirect: 'manual',
     headers: {
       ...(cookie ? { cookie } : {}),
       ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {})
     },
-    ...(form ? { method: 'POST', body: new URLSearchParams(form) } : {})
+    ...(form ? { method: 'POST', body } : {})
   });
   return {
     status: response.status,
@@ -35,6 +40,13 @@ function csrf(html) {
   const match = html.match(/name="csrf" value="([^"]+)"/);
   assert.ok(match, 'Missing CSRF token');
   return match[1];
+}
+
+function projectHtml(html, id) {
+  const start = html.indexOf('<details class="project-card" id="projet-' + id + '"');
+  assert.notEqual(start, -1);
+  const next = html.indexOf('<details class="project-card"', start + 1);
+  return html.slice(start, next === -1 ? html.indexOf('\n</div>', start) : next);
 }
 
 async function login(email, isAdmin = false) {
@@ -94,6 +106,9 @@ async function login(email, isAdmin = false) {
   assert.ok(selected.text.includes('id="projet-' + id + '" open>'));
   assert.ok(selected.text.includes('id="projet-' + secondId + '">'));
   assert.equal((multiple.text.match(/<time datetime="/g) || []).length >= 2, true);
+  const secondAdminPath = 'admin.php?tab=projet&id=' + secondId;
+  assert.equal((await request('admin.php?tab=projet&id=' + id, administrator)).status, 200);
+  assert.equal((await request(secondAdminPath, administrator)).status, 200);
   const savedDetails = await request(secondSaved.location, first, {
     csrf: token, action: 'details', id: secondId, description: 'Boutique verte.'
   });
@@ -104,6 +119,18 @@ async function login(email, isAdmin = false) {
   const firstStart = savedDetails.text.indexOf('id="projet-' + id + '"');
   assert.ok(savedDetails.text.slice(secondStart, firstStart).includes('Boutique verte.'));
   assert.ok(!savedDetails.text.slice(firstStart).includes('Boutique verte.'));
+  const adminClients = await request('admin.php?tab=clients', administrator);
+  assert.match(adminClients.text, /1 nouveauté\(s\) à consulter/);
+  const updatedAdminProject = await request(secondAdminPath, administrator);
+  assert.ok(updatedAdminProject.text.includes('Boutique verte.'));
+  assert.ok(!updatedAdminProject.text.includes('Site de photographie, couleurs bleues.'));
+  await request(secondSaved.location, first, {
+    csrf: token, action: 'details', id: secondId, description: 'Boutique bleue.'
+  });
+  assert.match((await request('admin.php?tab=clients', administrator)).text, /1 nouveauté\(s\) à consulter/);
+  const updatedAgain = await request(secondAdminPath, administrator);
+  assert.ok(updatedAgain.text.includes('Boutique bleue.'));
+  assert.ok(!updatedAgain.text.includes('Boutique verte.'));
   const invalidDetails = await request(secondSaved.location, first, {
     csrf: token, action: 'details', id: secondId, description: 'x'.repeat(3001)
   });
@@ -149,6 +176,54 @@ async function login(email, isAdmin = false) {
   assert.equal(removed.status, 200);
   assert.ok(!removed.text.includes('id="projet-' + secondId + '"'));
   assert.ok(removed.text.includes('id="projet-' + id + '"'));
+
+  const optionsSaved = await request('tarifs.php', first, {
+    csrf: token, offer_id: '0', 'options[]': ['seo', 'multilingue']
+  });
+  const optionsId = Number(optionsSaved.location.split('=')[1]);
+  const submitted = await request(optionsSaved.location, first, {
+    csrf: token, action: 'send_estimate', id: optionsId, description: ''
+  });
+  assert.equal(submitted.status, 302);
+  const before = await request(optionsSaved.location, first);
+  const version = before.text.match(/name="options_version" value="([^"]+)"/)[1];
+  const invalidOption = await request(optionsSaved.location, first, {
+    csrf: token, action: 'remove_options', id: optionsId, options_version: version, 'options[]': 'reservation'
+  });
+  assert.ok(invalidOption.text.includes('Les options ne peuvent pas être modifiées.'));
+  const foreignOption = await request('dashboard.php', second, {
+    csrf: csrf(otherDashboard.text), action: 'remove_options', id: optionsId, options_version: version
+  });
+  assert.ok(foreignOption.text.includes('Les options ne peuvent pas être modifiées.'));
+  const adminForm = await request('admin.php?tab=projet&id=' + optionsId, administrator);
+  const adminVersion = adminForm.text.match(/name="options_version" value="([^"]+)"/)[1];
+  const removedOption = await request(optionsSaved.location, first, {
+    csrf: token, action: 'remove_options', id: optionsId, options_version: version, 'options[]': 'multilingue'
+  });
+  assert.ok(removedOption.text.includes('Options mises à jour.'));
+  assert.ok(!projectHtml(removedOption.text, optionsId).includes('Référencement (SEO)'));
+  assert.ok(projectHtml(removedOption.text, optionsId).includes('Site multilingue'));
+  assert.ok(projectHtml(removedOption.text, optionsId).includes('390,00'));
+  const staleClient = await request(optionsSaved.location, first, {
+    csrf: token, action: 'remove_options', id: optionsId, options_version: version
+  });
+  assert.ok(staleClient.text.includes('Les options ne peuvent pas être modifiées.'));
+  const adminUpdate = {
+    csrf: csrf(adminForm.text), action: 'save_project', id: optionsId, title: 'À la carte',
+    user_id: clientId, description: '', description_version: createHash('sha256').update('').digest('hex'),
+    service: '', budget: '', wanted_delay: '', status: 'demande', price: '680.00', delay_label: '',
+    admin_note: '', options_version: adminVersion
+  };
+  const staleAdmin = await request('admin.php?tab=projet&id=' + optionsId, administrator, adminUpdate);
+  assert.ok(staleAdmin.text.includes('Les options ont changé'));
+  const refreshedAdmin = await request('admin.php?tab=projet&id=' + optionsId, administrator);
+  adminUpdate.options_version = refreshedAdmin.text.match(/name="options_version" value="([^"]+)"/)[1];
+  adminUpdate.price = '390.00';
+  const adminRemoved = await request('admin.php?tab=projet&id=' + optionsId, administrator, adminUpdate);
+  assert.ok(adminRemoved.text.includes('Projet enregistré.'));
+  const after = await request(optionsSaved.location, first);
+  assert.ok(!projectHtml(after.text, optionsId).includes('Site multilingue'));
+  assert.ok(!projectHtml(after.text, optionsId).includes('Référencement (SEO)'));
   console.log('Client workflow tests passed.');
 })().catch((error) => {
   console.error(error);

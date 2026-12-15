@@ -410,6 +410,60 @@ function decode_estimate_snapshot(string $snapshot): array
     return $estimate;
 }
 
+function update_estimate_options(string $snapshot, string $oldOptions, string $newOptions): array
+{
+    $estimate = decode_estimate_snapshot($snapshot);
+    $old = array_values(array_filter(explode(',', $oldOptions), 'strlen'));
+    $new = array_values(array_filter(explode(',', $newOptions), 'strlen'));
+    if (count($old) !== count(array_unique($old)) || count($new) !== count(array_unique($new))
+        || count(array_filter(array_merge($old, $new), static fn ($key) => !isset(PROJECT_OPTIONS[$key]))) > 0) {
+        throw new UnexpectedValueException('Options de l’estimation invalides.');
+    }
+    $base = [];
+    $savedOptions = [];
+    $index = 0;
+    foreach ($estimate['lines'] as $line) {
+        if (($line[2] ?? '') === 'offer') {
+            $base[] = $line;
+        } elseif (($line[2] ?? '') === 'option' && isset($old[$index]) && $line[0] === PROJECT_OPTIONS[$old[$index]]) {
+            $savedOptions[$old[$index++]] = $line;
+        } else {
+            throw new UnexpectedValueException('Les options ne correspondent pas à l’estimation enregistrée.');
+        }
+    }
+    if ($index !== count($old)) {
+        throw new UnexpectedValueException('Les options ne correspondent pas à l’estimation enregistrée.');
+    }
+    $prices = option_prices();
+    $lines = $base;
+    foreach ($new as $key) {
+        $lines[] = $savedOptions[$key] ?? [PROJECT_OPTIONS[$key], $prices[$key] ?? null, 'option'];
+    }
+    $total = 0.0;
+    $complete = $lines !== [];
+    foreach ($lines as $line) {
+        if ($line[1] === null) {
+            $complete = false;
+        } else {
+            $total += (float) $line[1];
+        }
+    }
+    $estimate['lines'] = $lines;
+    $estimate['total'] = $total;
+    $estimate['complete'] = $complete && $total > 0;
+    return $estimate;
+}
+
+function estimate_project_price(array $estimate): ?string
+{
+    return $estimate['complete'] ? number_format((float) $estimate['total'], 2, '.', '') : null;
+}
+
+function estimate_options_version(array $project): string
+{
+    return hash('sha256', (string) $project['options'] . "\0" . (string) $project['estimate_snapshot']);
+}
+
 function stripe_request(string $method, string $path, array $params = [], int $timeout = 15): ?array
 {
     $key = (string) ($GLOBALS['config']['stripe_secret'] ?? '');
@@ -642,10 +696,10 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title' . ($isAdmin ? '' : ' data-i18n') . '>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261216-1"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<link rel="stylesheet" href="espace.css?v=20261216-2"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
-        . ($isAdmin ? '' : '<script src="../public-language.js?v=5" defer></script>')
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=6" defer></script>')
         . '</head><body'
         . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
     if ($user && !empty($_SESSION['just_connected'])) {

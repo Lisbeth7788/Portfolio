@@ -97,6 +97,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
                 redirect('dashboard.php?projet=' . $id);
             }
         }
+    } elseif ($action === 'remove_options') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $editId = $id;
+        $selected = $_POST['options'] ?? [];
+        if (!is_array($selected) || count($selected) > count(PROJECT_OPTIONS)
+            || count(array_filter($selected, static fn ($value) => !is_string($value) || !isset(PROJECT_OPTIONS[$value]))) > 0
+            || count($selected) !== count(array_unique($selected))) {
+            $error = 'Vérifiez votre sélection et réessayez.';
+        } else {
+            $pdo->beginTransaction();
+            $q = $pdo->prepare('SELECT * FROM projects WHERE id = ? AND user_id = ? FOR UPDATE');
+            $q->execute([$id, $user['id']]);
+            $project = $q->fetch();
+            $old = $project ? array_values(array_filter(explode(',', (string) $project['options']), 'strlen')) : [];
+            if (!$project || !in_array($project['status'], ['brouillon', 'demande'], true)
+                || $project['estimate_snapshot'] === null || $project['stripe_session'] !== null || $project['confirmed_payment_session'] !== null
+                || !hash_equals(estimate_options_version($project), (string) ($_POST['options_version'] ?? ''))
+                || array_diff($selected, $old)) {
+                $pdo->rollBack();
+                $error = 'Les options ne peuvent pas être modifiées. Rechargez la page et vérifiez le statut du projet.';
+            } else {
+                try {
+                    $previous = decode_estimate_snapshot((string) $project['estimate_snapshot']);
+                    $estimate = update_estimate_options((string) $project['estimate_snapshot'], (string) $project['options'], implode(',', $selected));
+                    $snapshot = json_encode($estimate, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                    $price = $project['price'];
+                    $oldPrice = estimate_project_price($previous);
+                    if (($price === null && $oldPrice === null) || ($price !== null && $oldPrice !== null && payment_cents($price) === payment_cents($oldPrice))) {
+                        $price = estimate_project_price($estimate);
+                    }
+                    $pdo->prepare('UPDATE projects SET options = ?, estimate_snapshot = ?, price = ?, admin_seen = 0 WHERE id = ? AND user_id = ?')
+                        ->execute([implode(',', $selected), $snapshot, $price, $id, $user['id']]);
+                    $pdo->commit();
+                    notify_admin('Options de projet mises à jour', $user['name'] . " a modifié les options de son projet.\n\nConsultez le récapitulatif dans l’administration :\n" . BASE_URL . '/admin.php?tab=projet&id=' . $id);
+                    $notice = 'Options mises à jour.';
+                } catch (JsonException | UnexpectedValueException $exception) {
+                    $pdo->rollBack();
+                    error_log('Modification des options impossible : ' . $exception->getMessage());
+                    $error = 'Cette estimation ne peut pas être modifiée. Contactez-nous pour la vérifier.';
+                }
+            }
+        }
     } elseif ($action === 'details') {
         $id = (int) ($_POST['id'] ?? 0);
         $description = trim((string) ($_POST['description'] ?? ''));
@@ -113,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
             } else {
                 $pdo->prepare('UPDATE projects SET description = ?, admin_seen = 0 WHERE id = ? AND user_id = ?')->execute([$description, $id, $user['id']]);
                 $pdo->commit();
+                notify_admin('Précisions de projet mises à jour', $user['name'] . " a enregistré des précisions sur son projet.\n\nConsultez le récapitulatif et les précisions dans l’administration :\n" . BASE_URL . '/admin.php?tab=projet&id=' . $id);
                 $notice = 'Vos précisions ont bien été enregistrées.';
             }
         }
@@ -270,6 +313,7 @@ page_header('Mon espace', $user);
 <?php if ($notice): ?><div class="alert ok" role="status" data-i18n><?= e($notice) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert" role="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
 <?php if (!$mine): ?><p class="empty-box" data-i18n>Aucun projet pour le moment.</p><?php endif; ?>
+<?php if ($mine): ?><div class="project-grid">
 <?php foreach ($mine as $edit): $projectId = (int) $edit['id']; $editPromotion = $promotions[$projectId] ?? null; $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer'; $canEditOrder = in_array($edit['status'], ['brouillon', 'demande', 'apayer'], true);
     $snapshotError = false;
     if ($edit['estimate_snapshot'] !== null) {
@@ -307,6 +351,19 @@ page_header('Mon espace', $user);
     <?php if ($est['complete']): ?><tr class="total"><td data-i18n>Total estimé</td><td><?= e(money((string) $est['total'])) ?></td></tr><?php endif; ?>
   </table>
   <?php endif; ?>
+  <?php if (in_array($edit['status'], ['brouillon', 'demande'], true) && $edit['estimate_snapshot'] !== null && !$snapshotError && $edit['stripe_session'] === null && $edit['confirmed_payment_session'] === null && $edit['options'] !== ''): ?>
+  <form method="post" action="dashboard.php?projet=<?= $projectId ?>#projet-<?= $projectId ?>" class="stack wide" data-options-form>
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $projectId ?>"><input type="hidden" name="options_version" value="<?= e(estimate_options_version($edit)) ?>">
+    <fieldset><legend data-i18n>Options choisies</legend>
+    <?php foreach (explode(',', (string) $edit['options']) as $key): if (!isset(PROJECT_OPTIONS[$key])) continue; ?>
+      <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>" checked> <span data-i18n><?= e(PROJECT_OPTIONS[$key]) ?></span></label>
+    <?php endforeach; ?>
+    </fieldset>
+    <p class="small" data-i18n>Décochez les options à retirer, puis enregistrez.</p>
+    <span hidden data-unsaved-warning data-i18n>Vos précisions non enregistrées seront perdues. Continuer ?</span>
+    <button class="btn ghost-dark" type="submit" name="action" value="remove_options" data-i18n>Mettre à jour les options</button>
+  </form>
+  <?php endif; ?>
   <?php if ($toPay): ?>
   <?php if ($editPromotion): ?><p><span data-i18n>Première commande : prix avant remise</span> <?= e(money((string) $editPromotion['original_amount'])) ?><span data-i18n>, remise de 20 % incluse dans le montant proposé.</span> <span data-i18n><?= $editPromotion['confirmed_at'] !== null ? 'Commande confirmée ; paiement non confirmé.' : 'Remise réservée à ce devis.' ?></span></p><?php endif; ?>
   <p class="small"><span data-i18n>Montant proposé :</span> <strong><?= e(money((string) $edit['price'])) ?></strong>. <span data-i18n>Aucun paiement n’est proposé sur le site. Nous vous contacterons pour discuter de cette proposition.</span></p>
@@ -330,7 +387,7 @@ page_header('Mon espace', $user);
   <?php if ($isDraft): ?><p class="small" data-i18n>Vos précisions sont facultatives et seront transmises avec votre demande.</p><?php endif; ?>
   <form method="post" action="dashboard.php?projet=<?= $projectId ?>#projet-<?= $projectId ?>" class="stack wide">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $projectId ?>">
-    <label data-i18n>Vos besoins<textarea name="description" rows="6" maxlength="3000"><?= e($error && $editId === $projectId && in_array($_POST['action'] ?? '', ['details', 'send_estimate'], true) && is_string($_POST['description'] ?? null) ? $_POST['description'] : (string) $edit['description']) ?></textarea></label>
+    <label data-i18n>Vos besoins<textarea name="description" rows="6" maxlength="3000" data-project-description<?= $error && $editId === $projectId && in_array($_POST['action'] ?? '', ['details', 'send_estimate'], true) ? ' data-unsaved' : '' ?>><?= e($error && $editId === $projectId && in_array($_POST['action'] ?? '', ['details', 'send_estimate'], true) && is_string($_POST['description'] ?? null) ? $_POST['description'] : (string) $edit['description']) ?></textarea></label>
     <button class="btn" type="submit" name="action" value="details" data-i18n>Enregistrer mes précisions</button>
     <?php if ($isDraft && !$snapshotError): ?><button class="btn" type="submit" name="action" value="send_estimate" data-i18n>Envoyer ma demande</button><?php endif; ?>
   </form>
@@ -338,6 +395,7 @@ page_header('Mon espace', $user);
   </div>
 </details>
 <?php endforeach; ?>
+</div><?php endif; ?>
 
 <?php if ($generalConversation || !$mine): ?>
 <section class="panel" id="avis" aria-labelledby="h-avis">
@@ -372,4 +430,5 @@ page_header('Mon espace', $user);
     <button class="btn" type="submit" name="action" value="preferences">Enregistrer mes préférences</button>
   </form>
 </details>
+<script src="dashboard.js?v=20261216-1" defer></script>
 <?php page_footer();

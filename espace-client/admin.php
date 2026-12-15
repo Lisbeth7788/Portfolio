@@ -94,8 +94,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->rollBack();
                     $error = 'Pour protéger les informations du client, effacez d’abord ses précisions avant de réattribuer le projet.';
                 } else {
-                    [$price, $error] = prepare_first_order_promotion($pdo, $id, $uid, $price, $status,
-                        $current['user_id'] === null ? null : (int) $current['user_id']);
+                    $snapshot = $current['estimate_snapshot'];
+                    $oldOptions = array_values(array_filter(explode(',', (string) $current['options']), 'strlen'));
+                    $newOptions = array_values(array_filter(explode(',', $options), 'strlen'));
+                    $optionsChanged = (bool) (array_diff($oldOptions, $newOptions) || array_diff($newOptions, $oldOptions));
+                    if (!$optionsChanged) {
+                        $options = (string) $current['options'];
+                    }
+                    if ($snapshot !== null && (!is_string($_POST['options_version'] ?? null)
+                        || !hash_equals(estimate_options_version($current), $_POST['options_version']))) {
+                        $error = 'Les options ont changé ou ne peuvent plus être modifiées. Rechargez la fiche et vérifiez le statut.';
+                    } elseif ($snapshot !== null && $optionsChanged) {
+                        if (!in_array($current['status'], ['brouillon', 'demande'], true)
+                            || $current['stripe_session'] !== null || $current['confirmed_payment_session'] !== null) {
+                            $error = 'Les options ont changé ou ne peuvent plus être modifiées. Rechargez la fiche et vérifiez le statut.';
+                        } else {
+                            try {
+                                $previous = decode_estimate_snapshot((string) $snapshot);
+                                $estimate = update_estimate_options((string) $snapshot, (string) $current['options'], $options);
+                                $snapshot = json_encode($estimate, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                                $oldPrice = estimate_project_price($previous);
+                                if (($current['price'] === null && $oldPrice === null && $price === null)
+                                    || ($current['price'] !== null && $oldPrice !== null && $price !== null
+                                        && payment_cents($current['price']) === payment_cents($oldPrice)
+                                        && payment_cents($price) === payment_cents($current['price']))) {
+                                    $price = estimate_project_price($estimate);
+                                }
+                            } catch (JsonException | UnexpectedValueException $exception) {
+                                error_log('Modification des options impossible : ' . $exception->getMessage());
+                                $error = 'Cette estimation ne peut pas être modifiée. Vérifiez le projet avec le client.';
+                            }
+                        }
+                    }
+                    if ($error === '') {
+                        [$price, $error] = prepare_first_order_promotion($pdo, $id, $uid, $price, $status,
+                            $current['user_id'] === null ? null : (int) $current['user_id']);
+                    }
                     $candidate = $current;
                     $candidate['user_id'] = $uid;
                     $candidate['price'] = $price;
@@ -128,11 +162,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $changedPayment ? null : $current['confirmed_payment_session'],
                                 $changedPayment ? null : $current['confirmed_payment_amount'],
                                 $changedPayment ? null : $current['confirmed_payment_user_id'],
-                                $ownerChanged ? null : $current['offer_id'], $ownerChanged ? null : $current['estimate_snapshot'], $id]);
+                                $ownerChanged ? null : $current['offer_id'], $ownerChanged ? null : $snapshot, $id]);
                         $pdo->commit();
                         $message = 'Projet enregistré.';
                         if ($uid && ((int) $current['user_id'] !== $uid
-                            || $current['status'] !== $status || payment_cents($current['price']) !== payment_cents($price) || $current['delay_label'] !== $delay)
+                            || $current['status'] !== $status || payment_cents($current['price']) !== payment_cents($price) || $current['delay_label'] !== $delay || $optionsChanged)
                             && !notify_client($uid, 'project_update', 'dashboard.php?projet=' . $id)) {
                             $error = 'Le projet est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
                         }
@@ -723,7 +757,13 @@ if ($invalidDueDate) {
       <?php foreach (SERVICES as $key => $label): ?><option value="<?= e($key) ?>"<?= ($formProject['service'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
     </select>
   </label>
-  <fieldset>
+  <?php $optionsLocked = $project && $project['estimate_snapshot'] !== null && (!in_array($project['status'], ['brouillon', 'demande'], true) || $project['stripe_session'] !== null || $project['confirmed_payment_session'] !== null); ?>
+  <?php if ($project && $project['estimate_snapshot'] !== null): ?><input type="hidden" name="options_version" value="<?= e(estimate_options_version($project)) ?>"><?php endif; ?>
+  <?php if ($optionsLocked): ?>
+    <p class="small">Les options de cette estimation ne sont plus modifiables depuis cette fiche.</p>
+    <?php foreach (explode(',', (string) $project['options']) as $key): if (isset(PROJECT_OPTIONS[$key])): ?><input type="hidden" name="options[]" value="<?= e($key) ?>"><?php endif; endforeach; ?>
+  <?php endif; ?>
+  <fieldset<?= $optionsLocked ? ' disabled' : '' ?>>
     <legend>Options</legend>
     <?php $picked = explode(',', (string) ($formProject['options'] ?? '')); foreach (PROJECT_OPTIONS as $key => $label): ?>
     <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>"<?= in_array($key, $picked, true) ? ' checked' : '' ?>> <?= e($label) ?></label>
