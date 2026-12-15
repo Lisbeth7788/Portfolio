@@ -19,7 +19,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
     require_post();
     $action = (string) ($_POST['action'] ?? 'devis');
 
-    if ($action === 'devis' || $action === 'submit') {
+    if ($action === 'preferences') {
+        $language = $_POST['language'] ?? '';
+        $marketing = $_POST['marketing'] ?? null;
+        if (!is_string($language) || !in_array($language, ['fr', 'en', 'es'], true)
+            || ($marketing !== null && $marketing !== 'yes')) {
+            $error = 'Vérifiez vos préférences.';
+        } else {
+            ensure_client_preferences_table($pdo);
+            $pdo->prepare('INSERT INTO client_preferences (user_id, language, marketing_consent_at) VALUES (?, ?, IF(? = 1, NOW(), NULL))
+                ON DUPLICATE KEY UPDATE language = VALUES(language), marketing_consent_at = IF(? = 1, COALESCE(marketing_consent_at, NOW()), NULL)')
+                ->execute([$user['id'], $language, (int) ($marketing === 'yes'), (int) ($marketing === 'yes')]);
+            $notice = 'Préférences enregistrées.';
+        }
+    } elseif ($action === 'devis' || $action === 'submit') {
         $error = 'Pour toute demande concernant votre projet, utilisez le formulaire de contact.';
         $editId = (int) ($_POST['id'] ?? 0);
     } elseif ($action === 'details') {
@@ -144,12 +157,29 @@ if ($editId > 0 && $isClient) {
 $mine = $pdo->prepare('SELECT id, title, status, price, delay_label, created_at, stripe_session, confirmed_payment_session FROM projects WHERE user_id = ? ORDER BY created_at DESC');
 $mine->execute([$user['id']]);
 $mine = $mine->fetchAll();
+ensure_client_preferences_table($pdo);
+$preferencesQuery = $pdo->prepare('SELECT language, marketing_consent_at FROM client_preferences WHERE user_id = ?');
+$preferencesQuery->execute([$user['id']]);
+$preferences = $preferencesQuery->fetch() ?: ['language' => 'fr', 'marketing_consent_at' => null];
 
 page_header('Mon espace', $user);
 ?>
 <h1>Mon espace</h1>
 <?php if ($notice): ?><div class="alert ok" role="status"><?= e($notice) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
+<details class="panel">
+  <summary>Préférences de communication</summary>
+  <form method="post" class="stack">
+    <?= csrf_field() ?>
+    <label>Langue des e-mails <select name="language">
+      <?php foreach (['fr' => 'Français', 'en' => 'English', 'es' => 'Español'] as $code => $label): ?>
+      <option value="<?= e($code) ?>"<?= $preferences['language'] === $code ? ' selected' : '' ?>><?= e($label) ?></option>
+      <?php endforeach; ?>
+    </select></label>
+    <label><input type="checkbox" name="marketing" value="yes"<?= $preferences['marketing_consent_at'] !== null ? ' checked' : '' ?>> Je souhaite recevoir des communications commerciales par e-mail.</label>
+    <button class="btn" type="submit" name="action" value="preferences">Enregistrer mes préférences</button>
+  </form>
+</details>
 
 <?php if ($edit): $chosen = array_filter(explode(',', (string) $edit['options'])); $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer'; $canEditOrder = in_array($edit['status'], ['brouillon', 'demande', 'apayer'], true);
     $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']); ?>

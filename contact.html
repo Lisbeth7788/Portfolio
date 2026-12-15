@@ -19,7 +19,8 @@
   <link rel="stylesheet" href="styles.css?v=20261215-9">
   <link rel="stylesheet" href="header.css?v=20261204-2">
   <script src="header.js?v=20261204-2" defer></script>
-  <script src="script.js?v=20261215-1" defer></script>
+  <script src="script.js?v=20261215-2" defer></script>
+  <script src="https://ducdev.fr/espace-client/turnstile.js?v=1" defer></script>
 </head>
 <body class="contact-page">
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -61,7 +62,7 @@
       </div>
 
       <div class="contact-panel reveal">
-        <form class="contact-form" id="formulaire-contact" method="post" action="https://ducdev.fr/espace-client/contact-public.php">
+        <form class="contact-form" id="formulaire-contact" method="post" action="https://ducdev.fr/espace-client/contact-public.php" data-turnstile-action="contact">
           <div class="form-row">
             <label for="nom">Votre nom</label>
             <input id="nom" name="nom" type="text" autocomplete="name" maxlength="120" placeholder="Marie Dupont" required>
@@ -79,6 +80,7 @@
             <textarea id="message" name="message" rows="4" placeholder="Votre activité, votre objectif, vos contraintes…" minlength="20" maxlength="3000" required></textarea>
           </div>
           <div class="contact-trap" aria-hidden="true"><label for="site-web">Site web</label><input id="site-web" name="site_web" type="text" tabindex="-1" autocomplete="off"></div>
+          <div data-turnstile-widget></div><p role="status" data-turnstile-status></p>
           <button class="button button-primary form-submit" type="submit">Envoyer mon message <span aria-hidden="true">↗</span></button>
           <p class="form-note">Consultez la <a href="confidentialite.html">politique de confidentialité</a>.</p>
           <p class="form-feedback" role="status" aria-live="polite"></p>

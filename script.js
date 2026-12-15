@@ -72,6 +72,9 @@ contactForm?.addEventListener('submit', async (event) => {
     formFeedback.classList.add('error');
     formFeedback.textContent = 'L’envoi n’a pas pu être confirmé. Votre message a peut-être été transmis.';
   } finally {
+    if (contactForm.turnstileWidget !== undefined && window.turnstile) {
+      window.turnstile.reset(contactForm.turnstileWidget);
+    }
     button.disabled = false;
   }
 });

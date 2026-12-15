@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $message = 'Projet enregistré.';
                         if ($uid && ((int) $current['user_id'] !== $uid
                             || $current['status'] !== $status || payment_cents($current['price']) !== payment_cents($price) || $current['delay_label'] !== $delay)
-                            && !notify_client($uid, 'Mise à jour de votre projet', 'dashboard.php?projet=' . $id)) {
+                            && !notify_client($uid, 'project_update', 'dashboard.php?projet=' . $id)) {
                             $error = 'Le projet est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
                         }
                     }
@@ -138,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ->execute([$uid, $title, $description, $price, $delay, $dueDate, $status, $service, $options, $budget, $wanted, $note]);
                     $message = 'Projet ajouté.';
                     $newProjectId = (int) $pdo->lastInsertId();
-                    if ($uid && !notify_client($uid, 'Nouveau projet dans votre espace client', 'dashboard.php?projet=' . $newProjectId)) {
+                    if ($uid && !notify_client($uid, 'project_new', 'dashboard.php?projet=' . $newProjectId)) {
                         $error = 'Le projet est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
                     }
                 }
@@ -170,7 +170,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->commit();
                     $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
                     if ($current['user_id'] && $current['status'] !== $status
-                        && !notify_client((int) $current['user_id'], 'Mise à jour de votre projet', 'dashboard.php?projet=' . $id)) {
+                        && !notify_client((int) $current['user_id'], 'project_update', 'dashboard.php?projet=' . $id)) {
                         $error = 'Le statut est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
                     }
                 }
@@ -205,6 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'delete_client') {
         ensure_reviews_table();
         ensure_activity_table();
+        ensure_client_preferences_table($pdo);
         $pdo->beginTransaction();
         $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND role = 'client' FOR UPDATE");
         $stmt->execute([$id]);
@@ -226,6 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('DELETE FROM messages WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM reviews WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM user_activity WHERE user_id = ?')->execute([$id]);
+                $pdo->prepare('DELETE FROM client_preferences WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM projects WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'client'")->execute([$id]);
                 $pdo->commit();

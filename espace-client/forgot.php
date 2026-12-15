@@ -22,16 +22,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Trop de demandes. Réessayez plus tard.';
     } else {
         $pdo->prepare("INSERT INTO login_attempts (email, ip) VALUES ('@reset', ?)")->execute([$ip]);
-        $stmt = $pdo->prepare('SELECT id, name FROM users WHERE email = ? AND is_active = 1 AND password_hash IS NOT NULL');
+        ensure_client_preferences_table($pdo);
+        $stmt = $pdo->prepare("SELECT u.id, u.name, COALESCE(p.language, 'fr') AS language FROM users u LEFT JOIN client_preferences p ON p.user_id = u.id WHERE u.email = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL");
         $stmt->execute([substr($email, 0, 190)]);
         if ($row = $stmt->fetch()) {
             $token = bin2hex(random_bytes(32));
             $pdo->prepare('UPDATE users SET invite_token_hash = ?, invite_expires_at = (NOW() + INTERVAL 1 HOUR) WHERE id = ?')
                 ->execute([hash('sha256', $token), $row['id']]);
-            send_mail($email, 'Réinitialisation de votre mot de passe',
-                "Bonjour " . $row['name'] . ",\n\nPour choisir un nouveau mot de passe (lien valable 1 heure) :\n"
-                . BASE_URL . '/reset.php?token=' . $token
-                . "\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.\n\nDUC DEV");
+            [$subject, $body] = client_mail($row['language'], 'reset', [
+                '{name}' => $row['name'], '{url}' => BASE_URL . '/reset.php?token=' . $token,
+            ]);
+            send_mail($email, $subject, $body);
         }
         $sent = true; // Même réponse que le compte existe ou non.
     }

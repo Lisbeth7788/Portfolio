@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             log_activity((int) $user['id'], 'message');
             notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ') vous a écrit'
                 . ($project ? ' au sujet du projet « ' . $project['title'] . ' »' : '') . " :\n\n" . mb_substr($body, 0, 500));
-        } elseif (!notify_client($clientId, 'Nouveau message dans votre espace client', 'messages.php' . ($project ? '?projet=' . $projectId : ''))) {
+        } elseif (!notify_client($clientId, 'message', 'messages.php' . ($project ? '?projet=' . $projectId : ''))) {
             $_SESSION['message_mail_warning'] = true;
         }
         $params = [];

@@ -12,4 +12,8 @@ return [
     'secure_cookies' => false,
     // Paiements Stripe : ils restent désactivés tant que ONLINE_PAYMENTS_ENABLED vaut false.
     'stripe_secret' => '',
+    // Activer uniquement après avoir configuré les deux clés Turnstile sur l'hébergement.
+    'turnstile_enabled' => false,
+    'turnstile_site_key' => '',
+    'turnstile_secret' => '',
 ];

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/inc/public-contact.php';
+require __DIR__ . '/inc/turnstile.php';
 
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
@@ -73,6 +74,9 @@ try {
     $stmt->execute([$ipHash]);
     if ((int) $stmt->fetchColumn() > 5) {
         contact_response(429, 'Trop de demandes depuis cette connexion. Réessayez dans une heure.');
+    }
+    if (!verify_turnstile($config, $_POST['cf-turnstile-response'] ?? null, 'contact')) {
+        contact_response(422, 'La vérification de sécurité a échoué. Réessayez.');
     }
     ensure_public_contacts_table($pdo);
     $stmt = $pdo->prepare('INSERT INTO public_contacts (name, email, project, message) VALUES (?, ?, ?, ?)');

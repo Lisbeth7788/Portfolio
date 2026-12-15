@@ -9,11 +9,13 @@ if (!is_file($configFile)) {
 $config = require $configFile;
 require_once __DIR__ . '/stripe-receipts.php';
 require_once __DIR__ . '/project-payment.php';
+require_once __DIR__ . '/client-preferences.php';
+require_once __DIR__ . '/turnstile.php';
 
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
@@ -91,17 +93,17 @@ function notify_admin(string $subject, string $body): void
     }
 }
 
-function notify_client(int $userId, string $subject, string $path): bool
+function notify_client(int $userId, string $kind, string $path): bool
 {
-    $stmt = db()->prepare("SELECT email FROM users WHERE id = ? AND role = 'client' AND is_active = 1");
+    ensure_client_preferences_table(db());
+    $stmt = db()->prepare("SELECT u.email, COALESCE(p.language, 'fr') AS language FROM users u LEFT JOIN client_preferences p ON p.user_id = u.id WHERE u.id = ? AND u.role = 'client' AND u.is_active = 1");
     $stmt->execute([$userId]);
-    $email = $stmt->fetchColumn();
-    if (!$email) {
+    $client = $stmt->fetch();
+    if (!$client) {
         return true;
     }
-    return send_mail((string) $email, $subject,
-        "Bonjour,\n\nUne nouveauté vous attend dans votre espace client DUC DEV.\n"
-        . BASE_URL . '/' . $path . "\n\nDUC DEV");
+    [$subject, $body] = client_mail($client['language'], $kind, ['{url}' => BASE_URL . '/' . $path]);
+    return send_mail($client['email'], $subject, $body);
 }
 
 function csrf_token(): string
