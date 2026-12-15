@@ -61,7 +61,13 @@ async function login(email, isAdmin = false) {
   assert.ok(dashboard.text.includes(offerTitle));
   assert.ok(dashboard.text.includes('(SEO)'));
   assert.ok(dashboard.text.includes('name="description"'));
-  assert.ok(dashboard.text.indexOf('name="marketing"') > dashboard.text.indexOf('id="messages"'));
+  assert.ok(dashboard.text.includes('id="projet-' + id + '"'));
+  assert.match(dashboard.text, /<time datetime="\d{4}-\d{2}-\d{2}">\d{2}\/\d{2}\/\d{4}<\/time>/);
+  assert.ok(!dashboard.text.includes('id="messages"'));
+  assert.ok(!dashboard.text.includes('value="send_message"'));
+  assert.ok(!dashboard.text.includes('<h2 data-i18n>Mes projets</h2>'));
+  assert.ok(!dashboard.text.includes('>Voir les tarifs</a>'));
+  assert.ok(dashboard.text.indexOf('name="marketing"') > dashboard.text.indexOf('id="projet-' + id + '"'));
 
   assert.equal((await request(saved.location, second)).status, 404);
   assert.equal((await request(saved.location, first, {
@@ -73,13 +79,31 @@ async function login(email, isAdmin = false) {
   });
   assert.ok(unauthorized.status === 404 || unauthorized.text.includes('ne peut pas'));
 
+  const secondSaved = await request('tarifs.php', first, { csrf: token, offer_id: offerId });
+  assert.equal(secondSaved.status, 302);
+  const secondId = Number(secondSaved.location.split('=')[1]);
+  const multiple = await request('dashboard.php', first);
+  assert.ok(multiple.text.indexOf('id="projet-' + secondId + '"') < multiple.text.indexOf('id="projet-' + id + '"'));
+  assert.equal((multiple.text.match(/<time datetime="/g) || []).length >= 2, true);
+  const savedDetails = await request(secondSaved.location, first, {
+    csrf: token, action: 'details', id: secondId, description: 'Boutique verte.'
+  });
+  assert.equal(savedDetails.status, 200);
+  const secondStart = savedDetails.text.indexOf('id="projet-' + secondId + '"');
+  const firstStart = savedDetails.text.indexOf('id="projet-' + id + '"');
+  assert.ok(savedDetails.text.slice(secondStart, firstStart).includes('Boutique verte.'));
+  assert.ok(!savedDetails.text.slice(firstStart).includes('Boutique verte.'));
+
   const sent = await request(saved.location, first, {
     csrf: token, action: 'send_estimate', id, description: 'Site de photographie, couleurs bleues.'
   });
   assert.equal(sent.status, 302);
   const sentPage = await request(sent.location, first);
   assert.ok(sentPage.text.includes('Site de photographie, couleurs bleues.'));
-  assert.ok(!sentPage.text.includes('value="send_estimate"'));
+  const projectStart = sentPage.text.indexOf('id="projet-' + id + '"');
+  const detailsEnd = sentPage.text.indexOf('</section>', sentPage.text.indexOf('</section>', projectStart) + 10);
+  const sentProject = sentPage.text.slice(projectStart, detailsEnd);
+  assert.ok(!sentProject.includes('value="send_estimate"'));
   const duplicate = await request(saved.location, first, {
     csrf: token, action: 'send_estimate', id, description: 'duplicate'
   });
@@ -88,32 +112,27 @@ async function login(email, isAdmin = false) {
   const message = await request(saved.location, first, {
     csrf: token, action: 'send_message', id, body: 'Autre precision du projet.'
   });
-  assert.equal(message.status, 302);
-  const general = await request('dashboard.php?conversation=general', first, {
-    csrf: token, action: 'send_message', id: 0, body: 'Message general.'
-  });
-  assert.equal(general.status, 302);
-  const generalPage = await request('dashboard.php?conversation=general', first);
-  assert.ok(generalPage.text.includes('Message general.'));
-  assert.ok(!generalPage.text.includes('Autre precision du projet.'));
+  assert.equal(message.status, 410);
   const adminProject = await request('admin.php?tab=projet&id=' + id, administrator);
   assert.ok(adminProject.text.includes(offerTitle));
   assert.ok(adminProject.text.includes('(SEO)'));
   assert.ok(adminProject.text.includes('Site de photographie, couleurs bleues.'));
   const adminPath = 'messages.php?client=' + clientId + '&projet=' + id;
   const adminThread = await request(adminPath, administrator);
-  assert.ok(adminThread.text.includes('Autre precision du projet.'));
+  assert.ok(adminThread.text.includes('Site de photographie, couleurs bleues.'));
+  assert.ok(adminThread.text.includes('mailto:'));
   assert.equal((await request(adminPath, administrator, {
     csrf: csrf(adminThread.text), body: 'Reponse administrative.'
-  })).status, 302);
-  assert.ok((await request(saved.location, first)).text.includes('Reponse administrative.'));
+  })).status, 410);
   assert.equal((await request('messages.php?projet=' + id, first)).status, 302);
 
-  const empty = await request('tarifs.php', first, { csrf: token, offer_id: offerId });
-  const emptyId = Number(empty.location.split('=')[1]);
-  assert.equal((await request(empty.location, first, {
-    csrf: token, action: 'send_estimate', id: emptyId, description: ''
+  assert.equal((await request(secondSaved.location, first, {
+    csrf: token, action: 'send_estimate', id: secondId, description: ''
   })).status, 302);
+  const removed = await request('dashboard.php', first, { csrf: token, action: 'delete', id: secondId });
+  assert.equal(removed.status, 200);
+  assert.ok(!removed.text.includes('id="projet-' + secondId + '"'));
+  assert.ok(removed.text.includes('id="projet-' + id + '"'));
   console.log('Client workflow tests passed.');
 })().catch((error) => {
   console.error(error);

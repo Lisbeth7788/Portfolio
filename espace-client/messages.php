@@ -6,19 +6,12 @@ $user = require_login();
 $isAdmin = $user['role'] === 'admin';
 if (!$isAdmin && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $projectId = (int) ($_GET['projet'] ?? 0);
-    redirect($projectId > 0 ? 'dashboard.php?projet=' . $projectId . '#messages' : 'dashboard.php?conversation=general');
+    redirect($projectId > 0 ? 'dashboard.php?projet=' . $projectId . '#projet-' . $projectId : 'dashboard.php?conversation=general');
 }
 ensure_messages_table();
 ensure_reviews_table();
 ensure_crm_columns();
 $pdo = db();
-$error = '';
-$reviewPayment = 'unpaid';
-if (!$isAdmin && $user['real_role'] === 'client') {
-    ensure_offers_schema();
-    $reviewPayment = review_payment_status((int) $user['id']);
-}
-
 $clientId = $isAdmin ? (int) ($_GET['client'] ?? 0) : (int) $user['id'];
 $projectId = (int) ($_GET['projet'] ?? 0);
 $client = $user;
@@ -53,63 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('DELETE FROM reviews WHERE id = ?')->execute([(int) ($_POST['id'] ?? 0)]);
         redirect('messages.php?avis=' . urlencode((string) ($_POST['filter'] ?? 'attente')) . '#avis');
     }
-    if (!$isAdmin && $action === 'review') {
-        $rv = (int) ($_POST['rating'] ?? 0);
-        $rb = trim((string) ($_POST['body'] ?? ''));
-        if ($reviewPayment !== 'paid') {
-            $error = $reviewPayment === 'unavailable'
-                ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.'
-                : 'Un paiement réel confirmé est nécessaire pour laisser un avis.';
-        } elseif ($rv < 1 || $rv > 5 || $rb === '' || mb_strlen($rb) > 1000) {
-            $error = 'Merci de choisir une note de 1 à 5 et d’écrire un commentaire (1000 caractères maximum).';
-        } elseif ((int) $pdo->query('SELECT COUNT(*) FROM reviews WHERE user_id = ' . (int) $user['id'] . " AND status = 'attente'")->fetchColumn() >= 3) {
-            $error = 'Vous avez déjà plusieurs avis en attente de validation.';
-        } else {
-            $pdo->prepare('INSERT INTO reviews (user_id, rating, body) VALUES (?, ?, ?)')->execute([$user['id'], $rv, $rb]);
-            log_activity((int) $user['id'], 'message', 'Avis');
-            notify_admin('Nouvel avis à valider', $user['name'] . ' a laissé un avis (' . $rv . "/5) :\n\n" . mb_substr($rb, 0, 500));
-            redirect('messages.php?avis_envoye=1#avis');
-        }
-    }
-    $body = trim((string) ($_POST['body'] ?? ''));
-    if ($action === 'review') {
-        // l'erreur de l'avis est déjà définie
-    } elseif ($clientId <= 0) {
-        $error = 'Client introuvable.';
-    } elseif ($body === '' || mb_strlen($body) > 3000) {
-        $error = 'Le message doit contenir entre 1 et 3000 caractères.';
-    } else {
-        if ($project) {
-            $pdo->beginTransaction();
-            $locked = $pdo->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? FOR UPDATE');
-            $locked->execute([$projectId, $clientId]);
-            if (!$locked->fetch()) {
-                $pdo->rollBack();
-                http_response_code(404);
-                exit('Projet introuvable.');
-            }
-        }
-        $pdo->prepare('INSERT INTO messages (user_id, project_id, sender, body, rating) VALUES (?, ?, ?, ?, ?)')
-            ->execute([$clientId, $project ? $projectId : null, $isAdmin ? 'admin' : 'client', $body, null]);
-        if ($project) {
-            $pdo->commit();
-        }
-        if (!$isAdmin) {
-            log_activity((int) $user['id'], 'message');
-            notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ') vous a écrit'
-                . ($project ? ' au sujet du projet « ' . $project['title'] . ' »' : '') . " :\n\n" . mb_substr($body, 0, 500));
-        } elseif (!notify_client($clientId, 'message', $project ? 'dashboard.php?projet=' . $projectId . '#messages' : 'dashboard.php?conversation=general#messages')) {
-            $_SESSION['message_mail_warning'] = true;
-        }
-        $params = [];
-        if ($isAdmin) {
-            $params['client'] = $clientId;
-        }
-        if ($project) {
-            $params['projet'] = $projectId;
-        }
-        redirect('messages.php' . ($params ? '?' . http_build_query($params) : '') . '#bas');
-    }
+    http_response_code(410);
+    exit('La messagerie client n’est plus disponible. Contactez le client par e-mail.');
 }
 
 page_header('Messages', $user);
@@ -146,7 +84,7 @@ if ($isAdmin && $clientId === 0) {
           <span class="small"><?= e($r['email']) ?> · <?= $r['last_at'] ? 'dernier message : ' . e($r['last_at']) : 'aucun message' ?></span>
         </a>
       <?php endforeach; ?>
-      <?php if (!$rows): ?><p class="empty-box">Aucune conversation pour le moment. Les messages de vos clients apparaîtront ici, avec la possibilité de leur répondre.</p><?php endif; ?>
+      <?php if (!$rows): ?><p class="empty-box">Aucune conversation pour le moment. Les précisions envoyées par vos clients apparaîtront ici.</p><?php endif; ?>
       </div>
     </section>
 
@@ -199,11 +137,6 @@ $generalUnread = (int) $stmt->fetchColumn();
 $baseConversation = 'messages.php' . ($isAdmin ? '?client=' . $clientId : '');
 $projectSeparator = $isAdmin ? '&' : '?';
 
-if (!$isAdmin && !$project) {
-    $myReviews = $pdo->prepare('SELECT rating, body, status, created_at FROM reviews WHERE user_id = ? ORDER BY created_at DESC');
-    $myReviews->execute([$clientId]);
-    $myReviews = $myReviews->fetchAll();
-}
 ?>
 <?php if ($isAdmin): ?>
   <div class="msg-head"><div><h1><?= e($client['name']) ?></h1><p class="small"><?= e($client['email']) ?></p></div>
@@ -239,45 +172,8 @@ if (!$isAdmin && !$project) {
 </div>
 
 <span id="bas"></span>
-<?php if ($error && ($_POST['action'] ?? '') !== 'review'): ?><div class="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
-<form method="post" class="stack wide reply">
-  <?= csrf_field() ?>
-  <label data-i18n><?= $isAdmin ? 'Votre réponse' : 'Votre message' ?>
-    <textarea name="body" rows="4" maxlength="3000" required><?= $error && ($_POST['action'] ?? '') !== 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
-  <button class="btn" type="submit" data-i18n><?= $isAdmin ? 'Répondre' : 'Envoyer' ?></button>
-</form>
+<p class="small">La messagerie n’est plus affichée aux clients. Contactez-les par e-mail.</p>
+<p><a class="btn" href="mailto:<?= e($client['email']) ?>">Contacter le client par e-mail</a></p>
 </section>
 
-<?php if (!$isAdmin && !$project): ?>
-<section class="panel" id="avis" aria-labelledby="h-avis">
-  <h2 id="h-avis" data-i18n>Laisser un avis</h2>
-  <p class="small" data-i18n>Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>
-  <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé. Il sera publié après validation.</div><?php endif; ?>
-  <?php if ($error && ($_POST['action'] ?? '') === 'review'): ?><div class="alert" role="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
-  <?php if ($reviewPayment === 'paid'): ?>
-  <form method="post" class="stack wide">
-    <?= csrf_field() ?><input type="hidden" name="action" value="review">
-    <fieldset class="rating-field">
-      <legend data-i18n>Votre note (obligatoire)</legend>
-      <div class="rating-stars">
-        <?php for ($rating = 5; $rating >= 1; $rating--): ?>
-          <input type="radio" id="rating-<?= $rating ?>" name="rating" value="<?= $rating ?>" required<?= (int) ($_POST['rating'] ?? 0) === $rating && ($_POST['action'] ?? '') === 'review' ? ' checked' : '' ?>>
-          <label for="rating-<?= $rating ?>" aria-label="<?= $rating ?> étoile<?= $rating > 1 ? 's' : '' ?> sur 5" data-i18n-rating="<?= $rating ?>">★</label>
-        <?php endfor; ?>
-      </div>
-    </fieldset>
-    <label data-i18n>Votre avis<textarea name="body" rows="4" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' ? e((string) ($_POST['body'] ?? '')) : '' ?></textarea></label>
-    <button class="btn" type="submit" data-i18n>Envoyer mon avis</button>
-  </form>
-  <?php elseif (!$error || ($_POST['action'] ?? '') !== 'review'): ?>
-    <p class="small" data-i18n><?= $reviewPayment === 'unavailable' ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.' : 'Vous pourrez laisser un avis après un paiement réel confirmé.' ?></p>
-  <?php endif; ?>
-  <?php foreach ($myReviews as $v): ?>
-    <div class="card review">
-      <span class="row"><span class="stars"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span><span class="pill rv-<?= e($v['status']) ?>" data-i18n><?= e(REVIEW_STATUSES[$v['status']]) ?></span></span>
-      <p><?= nl2br(e($v['body'])) ?></p><span class="small"><?= e($v['created_at']) ?></span>
-    </div>
-  <?php endforeach; ?>
-</section>
-<?php endif; ?>
 <?php page_footer();

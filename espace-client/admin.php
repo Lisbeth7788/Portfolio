@@ -629,7 +629,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <h2>Statut des projets</h2>
 <?php if (ONLINE_PAYMENTS_ENABLED): ?>
 <p class="small">Les demandes de devis, les commandes en attente de paiement et les projets payés ont des statuts distincts.</p>
-<?php else: ?><p class="small">Les paiements en ligne sont désactivés ; utilisez les messages pour échanger sur les projets.</p><?php endif; ?>
+<?php else: ?><p class="small">Les paiements en ligne sont désactivés ; contactez les clients par e-mail pour échanger sur les projets.</p><?php endif; ?>
 <?php if (!$projects): ?><p class="empty-box">Aucun projet pour le moment.</p><?php else: ?>
 <?php $pg = paginate($projects, 'page', 10);
 $statusAction = 'admin.php' . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '');
@@ -742,7 +742,7 @@ if ($invalidDueDate) {
   <?php if (ONLINE_PAYMENTS_ENABLED): ?>
   <p class="small">Préparez et transmettez le devis séparément, puis recueillez son acceptation écrite. Indiquez ensuite le prix et choisissez « Paiement en attente ». Préparez également la facture séparément. En mode test, aucun paiement réel n’est effectué.</p>
   <?php else: ?>
-  <p class="small">Les paiements en ligne sont désactivés. Échangez avec le client par message et préparez les documents nécessaires séparément.</p>
+  <p class="small">Les paiements en ligne sont désactivés. Échangez avec le client par e-mail et préparez les documents nécessaires séparément.</p>
   <?php endif; ?>
   <label>Prix proposé avant remise (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($formProject['price'] ?? '') ?>" placeholder="ex. 1200"></label>
   <p class="small">Pour un nouveau compte éligible, la remise de 20 % est appliquée automatiquement lors du passage à « Paiement en attente » (devis transmis). Préparez le devis externe avec le montant réduit.</p>

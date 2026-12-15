@@ -39,34 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
         $error = 'Pour toute demande concernant votre projet, utilisez le formulaire de contact.';
         $editId = (int) ($_POST['id'] ?? 0);
     } elseif ($action === 'send_message') {
-        $id = (int) ($_POST['id'] ?? 0);
-        $body = is_string($_POST['body'] ?? null) ? trim($_POST['body']) : '';
-        $editId = $id;
-        $generalConversation = $id === 0;
-        if ($id < 0 || $body === '' || mb_strlen($body) > 3000) {
-            $error = 'Le message doit contenir entre 1 et 3000 caractères.';
-        } else {
-            if ($id > 0) {
-                $pdo->beginTransaction();
-                $q = $pdo->prepare('SELECT id, title FROM projects WHERE id = ? AND user_id = ? FOR UPDATE');
-                $q->execute([$id, $user['id']]);
-                $messageProject = $q->fetch();
-                if (!$messageProject) {
-                    $pdo->rollBack();
-                    http_response_code(404);
-                    exit('Projet introuvable.');
-                }
-            }
-            $pdo->prepare("INSERT INTO messages (user_id, project_id, sender, body) VALUES (?, ?, 'client', ?)")
-                ->execute([$user['id'], $id > 0 ? $id : null, $body]);
-            if ($id > 0) {
-                $pdo->commit();
-            }
-            log_activity((int) $user['id'], 'message');
-            notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ') vous a écrit'
-                . ($id > 0 ? ' au sujet du projet « ' . $messageProject['title'] . ' »' : '') . " :\n\n" . mb_substr($body, 0, 500));
-            redirect('dashboard.php?' . ($id > 0 ? 'projet=' . $id : 'conversation=general') . '#messages');
-        }
+        http_response_code(410);
+        $error = 'La messagerie n’est plus disponible. Rechargez votre espace client.';
     } elseif ($action === 'review') {
         $generalConversation = true;
         $editId = 0;
@@ -167,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
                     $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND user_id = ?')->execute([$id, $user['id']]);
                     $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$id, $user['id']]);
                     $pdo->commit();
-                    $notice = 'Projet supprimé. Les messages restent dans la conversation générale.';
+                    $notice = 'Projet supprimé. Les anciens messages ont été conservés.';
                 }
             }
             $editId = 0;
@@ -204,15 +178,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
     }
 }
 
-$mine = $pdo->prepare('SELECT id, title, status, price, delay_label, created_at, stripe_session, confirmed_payment_session FROM projects WHERE user_id = ? ORDER BY created_at DESC, id DESC');
+$mine = $pdo->prepare('SELECT * FROM projects WHERE user_id = ? ORDER BY created_at DESC, id DESC');
 $mine->execute([$user['id']]);
 $mine = $mine->fetchAll();
-if ($editId === 0 && !isset($_GET['projet']) && !$generalConversation && $mine) {
+if ($editId === 0 && !isset($_GET['projet']) && $mine) {
     $editId = (int) $mine[0]['id'];
 }
 
 $edit = null;
-$editPromotion = null;
 if (ONLINE_PAYMENTS_ENABLED && ($_GET['paiement'] ?? '') === 'retour' && $editId > 0 && $isClient) {
     $q = $pdo->prepare("SELECT id, title, user_id, stripe_session, price FROM projects WHERE id = ? AND user_id = ? AND status = 'apayer'");
     $q->execute([$editId, $user['id']]);
@@ -245,6 +218,11 @@ if (ONLINE_PAYMENTS_ENABLED && ($_GET['paiement'] ?? '') === 'demo') {
 if (ONLINE_PAYMENTS_ENABLED && ($_GET['paiement'] ?? '') === 'indisponible') {
     $error = 'Le paiement ne peut pas être lancé ou vérifié pour le moment. Réessayez plus tard ou contactez-nous.';
 }
+if (ONLINE_PAYMENTS_ENABLED) {
+    $mine = $pdo->prepare('SELECT * FROM projects WHERE user_id = ? ORDER BY created_at DESC, id DESC');
+    $mine->execute([$user['id']]);
+    $mine = $mine->fetchAll();
+}
 if ($editId > 0 && $isClient) {
     $q = $pdo->prepare('SELECT * FROM projects WHERE id = ? AND user_id = ?');
     $q->execute([$editId, $user['id']]);
@@ -254,9 +232,6 @@ if ($editId > 0 && $isClient) {
         exit('Projet introuvable.');
     }
     if ($edit) {
-        $q = $pdo->prepare('SELECT original_amount, confirmed_at FROM first_order_promotions WHERE project_id = ? AND user_id = ?');
-        $q->execute([$editId, $user['id']]);
-        $editPromotion = $q->fetch() ?: null;
         if (($_SESSION['estimate_saved'] ?? null) === $editId) {
             $notice = 'Votre estimation a été enregistrée.';
             unset($_SESSION['estimate_saved']);
@@ -268,21 +243,14 @@ if ($editId > 0 && $isClient) {
     }
 }
 
-$scope = $edit ? 'project_id = ?' : 'project_id IS NULL';
-$scopeParams = $edit ? [$user['id'], $editId] : [$user['id']];
-$mark = $pdo->prepare("UPDATE messages SET read_at = NOW() WHERE user_id = ? AND $scope AND sender = 'admin' AND read_at IS NULL");
-$mark->execute($scopeParams);
-$threadQuery = $pdo->prepare("SELECT sender, body, rating, created_at FROM messages WHERE user_id = ? AND $scope ORDER BY created_at, id");
-$threadQuery->execute($scopeParams);
-$thread = $threadQuery->fetchAll();
-$unreadQuery = $pdo->prepare("SELECT project_id, COUNT(*) AS unread FROM messages WHERE user_id = ? AND sender = 'admin' AND read_at IS NULL GROUP BY project_id");
-$unreadQuery->execute([$user['id']]);
-$unreadByProject = [];
-foreach ($unreadQuery->fetchAll() as $unreadRow) {
-    $unreadByProject[$unreadRow['project_id'] ?? 0] = (int) $unreadRow['unread'];
+$promotionsQuery = $pdo->prepare('SELECT project_id, original_amount, confirmed_at FROM first_order_promotions WHERE user_id = ? AND project_id IS NOT NULL');
+$promotionsQuery->execute([$user['id']]);
+$promotions = [];
+foreach ($promotionsQuery->fetchAll() as $promotion) {
+    $promotions[(int) $promotion['project_id']] = $promotion;
 }
 $myReviews = [];
-if (!$edit) {
+if ($generalConversation || !$mine) {
     if ($reviewPayment === null) {
         $reviewPayment = $user['real_role'] === 'client' ? review_payment_status((int) $user['id']) : 'unpaid';
     }
@@ -301,7 +269,8 @@ page_header('Mon espace', $user);
 <h1 data-i18n>Mon espace</h1>
 <?php if ($notice): ?><div class="alert ok" role="status" data-i18n><?= e($notice) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert" role="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
-<?php if ($edit): $chosen = array_filter(explode(',', (string) $edit['options'])); $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer'; $canEditOrder = in_array($edit['status'], ['brouillon', 'demande', 'apayer'], true);
+<?php if (!$mine): ?><p class="empty-box" data-i18n>Aucun projet pour le moment.</p><?php endif; ?>
+<?php foreach ($mine as $edit): $projectId = (int) $edit['id']; $editPromotion = $promotions[$projectId] ?? null; $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer'; $canEditOrder = in_array($edit['status'], ['brouillon', 'demande', 'apayer'], true);
     $snapshotError = false;
     if ($edit['estimate_snapshot'] !== null) {
         try {
@@ -314,8 +283,9 @@ page_header('Mon espace', $user);
     } else {
         $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']);
     } ?>
-<section class="panel" aria-labelledby="h-edit">
-  <h2 id="h-edit"><span data-i18n><?= $canEditOrder ? ($toPay ? 'Proposition tarifaire' : ($isDraft ? 'Récapitulatif de mon devis estimatif' : 'Ma demande')) : 'Mon projet' ?></span> : <?= e($edit['title']) ?></h2>
+<section class="panel" id="projet-<?= $projectId ?>" aria-labelledby="h-edit-<?= $projectId ?>">
+  <h2 id="h-edit-<?= $projectId ?>"><span data-i18n><?= $canEditOrder ? ($toPay ? 'Proposition tarifaire' : ($isDraft ? 'Récapitulatif de mon devis estimatif' : 'Ma demande')) : 'Mon projet' ?></span> : <?= e($edit['title']) ?></h2>
+  <p><span data-i18n>Date de création :</span> <time datetime="<?= e(substr((string) $edit['created_at'], 0, 10)) ?>"><?= e((new DateTimeImmutable((string) $edit['created_at']))->format('d/m/Y')) ?></time></p>
   <p><span data-i18n>Statut :</span> <span class="pill st-<?= e($edit['status']) ?>" data-i18n><?= e(project_status_label($edit)) ?></span></p>
   <?php if ($snapshotError): ?><p class="alert" role="alert" data-i18n>Cette estimation est momentanément indisponible. Contactez-nous pour la vérifier.</p><?php endif; ?>
   <?php if ($edit['estimate_snapshot'] !== null && !$snapshotError): ?><p class="small" data-i18n>Estimation enregistrée à titre indicatif ; elle ne constitue ni une commande ni un devis définitif.</p><?php endif; ?>
@@ -331,66 +301,35 @@ page_header('Mon espace', $user);
   <?php endif; ?>
   <?php if ($toPay): ?>
   <?php if ($editPromotion): ?><p><span data-i18n>Première commande : prix avant remise</span> <?= e(money((string) $editPromotion['original_amount'])) ?><span data-i18n>, remise de 20 % incluse dans le montant proposé.</span> <span data-i18n><?= $editPromotion['confirmed_at'] !== null ? 'Commande confirmée ; paiement non confirmé.' : 'Remise réservée à ce devis.' ?></span></p><?php endif; ?>
-  <p class="small"><span data-i18n>Montant proposé :</span> <strong><?= e(money((string) $edit['price'])) ?></strong>. <span data-i18n>Aucun paiement n’est proposé sur le site. Vous pouvez discuter de cette proposition dans vos messages.</span></p>
+  <p class="small"><span data-i18n>Montant proposé :</span> <strong><?= e(money((string) $edit['price'])) ?></strong>. <span data-i18n>Aucun paiement n’est proposé sur le site. Nous vous contacterons pour discuter de cette proposition.</span></p>
   <div class="row">
-    <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen" data-i18n>Modifier mon estimation</button></form>
+    <form method="post" action="dashboard.php?projet=<?= $projectId ?>#projet-<?= $projectId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $projectId ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen" data-i18n>Modifier mon estimation</button></form>
   </div>
   <?php elseif ($canEditOrder): ?>
   <?php if ($isDraft): ?>
   <p class="small" data-i18n>Ajoutez vos précisions ci-dessous, puis envoyez votre demande à DUC DEV.</p>
   <?php else: ?>
-  <p class="small" data-i18n>Votre demande est en attente d’une réponse. Vous pouvez échanger dans la conversation de ce projet.</p>
+  <p class="small" data-i18n>Votre demande est en attente d’une réponse. Nous vous contacterons par e-mail.</p>
   <?php endif; ?>
   <?php endif; ?>
-  <?php if ($canEditOrder): ?><details class="confirm" id="supprimer" data-i18n><summary>Supprimer ce projet</summary>
-    <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn danger" type="submit" name="action" value="delete">Confirmer la suppression</button></form>
+  <?php if ($canEditOrder): ?><details class="confirm" data-i18n><summary class="btn danger">Supprimer ce projet</summary>
+    <form method="post" action="dashboard.php"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $projectId ?>"><button class="btn danger" type="submit" name="action" value="delete">Confirmer la suppression</button></form>
   </details><?php endif; ?>
 </section>
-<section class="panel" aria-labelledby="h-details">
-  <h2 id="h-details" data-i18n>Précisions sur mon projet</h2>
+<section class="panel" aria-labelledby="h-details-<?= $projectId ?>">
+  <h2 id="h-details-<?= $projectId ?>" data-i18n>Précisions sur mon projet</h2>
   <p class="small" data-i18n>Décrivez votre activité, le thème, les couleurs souhaitées et tout autre besoin particulier. Enregistrez vos précisions avant de quitter cette page : elles seront visibles par DUC DEV.</p>
-  <?php if ($isDraft): ?><p class="small" data-i18n>Votre message est facultatif. Il sera ajouté à la conversation lorsque vous enverrez votre demande.</p><?php endif; ?>
-  <form method="post" class="stack wide">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
-    <label data-i18n>Vos besoins<textarea name="description" rows="6" maxlength="3000"><?= e($error && in_array($_POST['action'] ?? '', ['details', 'send_estimate'], true) && is_string($_POST['description'] ?? null) ? $_POST['description'] : (string) $edit['description']) ?></textarea></label>
+  <?php if ($isDraft): ?><p class="small" data-i18n>Vos précisions sont facultatives et seront transmises avec votre demande.</p><?php endif; ?>
+  <form method="post" action="dashboard.php?projet=<?= $projectId ?>#projet-<?= $projectId ?>" class="stack wide">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $projectId ?>">
+    <label data-i18n>Vos besoins<textarea name="description" rows="6" maxlength="3000"><?= e($error && $editId === $projectId && in_array($_POST['action'] ?? '', ['details', 'send_estimate'], true) && is_string($_POST['description'] ?? null) ? $_POST['description'] : (string) $edit['description']) ?></textarea></label>
     <button class="btn" type="submit" name="action" value="details" data-i18n>Enregistrer mes précisions</button>
     <?php if ($isDraft && !$snapshotError): ?><button class="btn" type="submit" name="action" value="send_estimate" data-i18n>Envoyer ma demande</button><?php endif; ?>
   </form>
 </section>
-<?php endif; ?>
+<?php endforeach; ?>
 
-<h2 data-i18n>Mes projets</h2>
-<p><a class="btn ghost-dark" href="dashboard.php?conversation=general#messages"><span data-i18n>Conversation générale</span><?php if (!empty($unreadByProject[0])): ?> · <?= $unreadByProject[0] ?> <span data-i18n>non lu(s)</span><?php endif; ?></a></p>
-<?php if (!$mine): ?><p class="empty-box" data-i18n>Aucun projet pour le moment. <?php if ($isClient): ?><a href="tarifs.php">Voir les tarifs</a><?php endif; ?></p><?php else: ?>
-<div class="card"><table class="projects">
-  <tr data-i18n><th>Projet</th><th>Statut</th><th>Prix</th><th>Délai</th><th></th></tr>
-  <?php foreach ($mine as $p): ?>
-  <tr><td><?= e($p['title']) ?></td><td><span class="pill st-<?= e($p['status']) ?>" data-i18n><?= e(project_status_label($p)) ?></span></td><td><?= e(money($p['price'])) ?></td><td><?= e($p['delay_label'] ?: '—') ?></td>
-  <td><a href="dashboard.php?projet=<?= (int) $p['id'] ?>" data-i18n>Précisions</a> · <a href="dashboard.php?projet=<?= (int) $p['id'] ?>#messages"><span data-i18n>Messages</span><?php if (!empty($unreadByProject[$p['id']])): ?> (<?= $unreadByProject[$p['id']] ?>)<?php endif; ?></a><?php if ($isClient && in_array($p['status'], ['brouillon', 'demande', 'apayer'], true)): ?> · <a href="dashboard.php?projet=<?= (int) $p['id'] ?>#supprimer" data-i18n>Supprimer</a><?php endif; ?></td></tr>
-  <?php endforeach; ?>
-</table></div>
-<?php endif; ?>
-<?php if ($isClient): ?>
-<p><a class="btn" href="tarifs.php" data-i18n>Voir les tarifs</a></p>
-<?php endif; ?>
-<section class="panel" id="messages" aria-labelledby="h-messages">
-  <h2 id="h-messages"><?php if ($edit): ?><span data-i18n>Messages du projet :</span> <?= e($edit['title']) ?><?php else: ?><span data-i18n>Conversation générale</span><?php endif; ?></h2>
-  <div class="thread">
-    <?php foreach ($thread as $message): ?>
-    <div class="bubble <?= $message['sender'] === 'client' ? 'mine' : 'theirs' ?>">
-      <?php if ($message['rating'] !== null): ?><div class="stars" aria-label="Note <?= (int) $message['rating'] ?> sur 5" data-i18n-rating="<?= (int) $message['rating'] ?>" data-i18n-rating-kind="score"><?= str_repeat('★', (int) $message['rating']) . str_repeat('☆', 5 - (int) $message['rating']) ?></div><?php endif; ?>
-      <p><?= nl2br(e($message['body'])) ?></p><span class="small"><?= $message['sender'] === 'admin' ? 'DUC DEV' : e($user['name']) ?> · <?= e($message['created_at']) ?></span>
-    </div>
-    <?php endforeach; ?>
-    <?php if (!$thread): ?><p class="empty" data-i18n>Aucun message pour l’instant.</p><?php endif; ?>
-  </div>
-  <form method="post" class="stack wide reply">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $edit ? (int) $edit['id'] : 0 ?>">
-    <label data-i18n>Votre message<textarea name="body" rows="4" maxlength="3000" required><?= $error && ($_POST['action'] ?? '') === 'send_message' && is_string($_POST['body'] ?? null) ? e($_POST['body']) : '' ?></textarea></label>
-    <button class="btn" type="submit" name="action" value="send_message" data-i18n>Envoyer</button>
-  </form>
-</section>
-<?php if (!$edit): ?>
+<?php if ($generalConversation || !$mine): ?>
 <section class="panel" id="avis" aria-labelledby="h-avis">
   <h2 id="h-avis" data-i18n>Laisser un avis</h2>
   <p class="small" data-i18n>Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>

@@ -304,7 +304,7 @@ function ensure_offers_schema(): void
         ['Refonte d’un site existant', 'Moderniser un site : design, performance, sécurité et référencement.', $priceOnRequest, '3 à 6 semaines',
             "Audit de l’existant\nNouveau design et version mobile\nConservation du référencement\nMise en ligne accompagnée"],
         ['Maintenance et suivi', 'Un accompagnement régulier pour garder votre site ou votre application à jour et sécurisé.', 'Forfait mensuel sur devis', 'Selon le forfait',
-            "Mises à jour et sauvegardes\nSurveillance de la sécurité\nCorrections et petites évolutions\nSupport par messagerie"],
+            "Mises à jour et sauvegardes\nSurveillance de la sécurité\nCorrections et petites évolutions\nSupport par e-mail"],
     ];
     foreach ($defaults as $i => $d) {
         $seed->execute([$d[0], $d[1], $d[2], $d[3], $d[4], ($i + 1) * 10, ['page-unique', 'vitrine', 'boutique', 'application', 'refonte', 'suivi'][$i]]);
@@ -645,7 +645,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<link rel="stylesheet" href="espace.css?v=20261215-5"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
-        . ($isAdmin ? '' : '<script src="../public-language.js?v=3" defer></script>')
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=4" defer></script>')
         . '</head><body'
         . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
     if ($user && !empty($_SESSION['just_connected'])) {
@@ -694,10 +694,8 @@ function render_main_navigation(?array $user, bool $isAdmin, string $script): vo
 function render_user_navigation(array $user, bool $isAdmin, string $script): void
 {
     $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
-    $unread = $isAdmin ? 0 : unread_count($user);
     echo '<a href="' . ($isAdmin ? 'admin.php' : 'dashboard.php') . '"' . $on($script === 'dashboard.php' || $script === 'admin.php') . '>'
-        . ($isAdmin ? 'Administration' : 'Mon espace')
-        . ($unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '') . '</a>';
+        . ($isAdmin ? 'Administration' : 'Mon espace') . '</a>';
     echo '<form method="post" action="logout.php">' . csrf_field() . '<button type="submit">Déconnexion</button></form>';
 }
 
