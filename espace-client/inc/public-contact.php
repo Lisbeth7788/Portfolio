@@ -1,17 +1,6 @@
 <?php
 declare(strict_types=1);
 
-const CONTACT_PROJECTS = [
-    'Création de site',
-    'Refonte web',
-    'Boutique en ligne',
-    'Outil métier sur mesure',
-    'Visibilité et performance',
-    'Maintenance et suivi',
-    "Demande d'accès à l'espace client",
-    'Je ne sais pas encore',
-];
-
 function ensure_public_contacts_table(PDO $pdo): void
 {
     $pdo->exec('CREATE TABLE IF NOT EXISTS public_contacts (
@@ -46,8 +35,8 @@ function validate_public_contact(array $input): array
     if (strlen($email) > 190 || preg_match('/[\r\n]/', $email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return [null, 'Indiquez une adresse e-mail valide.'];
     }
-    if (!in_array($project, CONTACT_PROJECTS, true)) {
-        return [null, 'Choisissez un objet de demande valide.'];
+    if ($project === '' || mb_strlen($project) > 120 || preg_match('/[\r\n]/', $project)) {
+        return [null, 'Indiquez un objet de demande valide (120 caractères maximum).'];
     }
     if (mb_strlen($message) < 20 || mb_strlen($message) > 3000) {
         return [null, 'Décrivez votre projet en 20 à 3000 caractères.'];

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215-8">
+  <link rel="stylesheet" href="styles.css?v=20261215-9">
   <link rel="stylesheet" href="header.css?v=20261204-2">
   <script src="header.js?v=20261204-2" defer></script>
   <script src="script.js?v=20261215-1" defer></script>
@@ -72,17 +72,7 @@
           </div>
           <div class="form-row">
             <label for="projet">Quel est l’objet de votre demande ?</label>
-            <select id="projet" name="projet" required>
-              <option value="" selected disabled>Sélectionnez un besoin</option>
-              <option>Création de site</option>
-              <option>Refonte web</option>
-              <option>Boutique en ligne</option>
-              <option>Outil métier sur mesure</option>
-              <option>Visibilité et performance</option>
-              <option>Maintenance et suivi</option>
-              <option>Demande d'accès à l'espace client</option>
-              <option>Je ne sais pas encore</option>
-            </select>
+            <input id="projet" name="projet" type="text" maxlength="120" placeholder="Ex. : création de site web" required>
           </div>
           <div class="form-row">
             <label for="message">Parlez-moi de votre projet</label>

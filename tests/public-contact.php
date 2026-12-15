@@ -13,11 +13,18 @@ $valid = ['nom' => 'Élodie', 'email' => 'client@example.test', 'projet' => 'Cr�
 if ($contact === null || $contact['name'] !== 'Élodie' || $error !== '') {
     throw new RuntimeException('Une demande valide doit être acceptée.');
 }
+[$contact, $error] = validate_public_contact(array_merge($valid, ['projet' => '  Application de réservation  ']));
+if ($contact === null || $contact['project'] !== 'Application de réservation' || $error !== '') {
+    throw new RuntimeException('Un objet libre valide doit être accepté et nettoyé.');
+}
 foreach ([
     ['email' => "client@example.test\r\nBcc: spam@example.test"],
     ['nom' => "Nom\nAutre"],
     ['nom' => str_repeat('a', 121)],
-    ['projet' => 'Autre'],
+    ['projet' => '   '],
+    ['projet' => str_repeat('a', 121)],
+    ['projet' => "Projet\nAutre"],
+    ['projet' => ['Projet']],
     ['message' => 'Trop court'],
     ['message' => str_repeat('a', 3001)],
     ['site_web' => 'spam'],
