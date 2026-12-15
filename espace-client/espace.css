@@ -216,6 +216,19 @@ body.is-admin { background:#eef0f6; }
 .is-admin .auth-admin label, .is-admin .auth-admin .small { color:#1d2145; }
 .is-admin .auth-admin .btn { color:#fff; }
 
+.wrap .auth-login { --auth-border:#c5d5ca; --auth-field:#f4f8f4; --auth-focus:#216653; margin:1.5rem auto 0; padding:1.25rem; border:1px solid #d5e0d7; border-radius:1.5rem; background:linear-gradient(145deg,#fff,#f3f8f3); box-shadow:0 12px 36px rgba(17,25,23,.12); }
+.wrap .auth-login h1 { margin-bottom:1.25rem; }
+.wrap .auth-login form.stack { gap:.7rem; }
+.wrap .auth-login label { text-align:left; font-size:.8rem; font-weight:700; }
+.wrap .auth-login input { min-height:2.75rem; padding:.6rem .9rem; border:1px solid var(--auth-border); border-radius:1rem; background:var(--auth-field); color:#111917; font-size:1rem; text-align:left; transition:border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.wrap .auth-login .password-control input { padding-right:3.25rem; }
+.wrap .auth-login input:focus { border-color:var(--auth-focus); outline:2px solid var(--auth-focus); outline-offset:1px; background:#fff; box-shadow:0 0 0 4px rgba(33,102,83,.08); }
+.wrap .auth-login .btn { min-height:44px; border-radius:999px; background:linear-gradient(120deg,#111917,#216653); color:#fff; }
+.wrap .auth-login .password-toggle { border-radius:999px; color:var(--auth-focus); }
+.wrap .auth-login .password-toggle:focus-visible { outline-color:var(--auth-focus); }
+.is-admin .auth-login.auth-admin { --auth-border:#c8cdf0; --auth-field:#f4f5fb; --auth-focus:#2b3170; border:1px solid #c8cdf0; border-top:4px solid #ffb020; border-radius:1.5rem; background:linear-gradient(145deg,#fff,#f3f4fb); }
+.is-admin .auth-login .btn:not(.ghost):not(.ghost-dark) { background:linear-gradient(120deg,#1d2145,#3d467d); }
+
 .pill.st-brouillon { background:#e6e8f2; color:#2b3170; }
 .wrap .offer-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:1rem; margin:0 0 1.5rem; text-align:left; }
 .wrap .pick { display:grid; gap:.4rem; align-content:start; margin:0; padding:1.1rem; background:#fff; border:2px solid var(--line); border-radius:16px; cursor:pointer; text-align:left; }

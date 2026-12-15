@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header($isAdminLogin ? 'Connexion administrateur' : 'Connexion', null, $isAdminLogin);
 ?>
-<div class="auth<?= $isAdminLogin ? ' auth-admin' : '' ?>">
+<div class="auth auth-login<?= $isAdminLogin ? ' auth-admin' : '' ?>">
 <p class="auth-tag"><?= $isAdminLogin ? 'Espace administrateur' : 'Espace client' ?></p>
 <h1><?= $isAdminLogin ? 'Connexion administrateur' : 'Connexion client' ?></h1>
 <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
