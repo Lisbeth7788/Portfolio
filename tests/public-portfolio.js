@@ -23,4 +23,7 @@ assert.ok(!home.includes('Témoignages clients reformulés'));
 assert.ok(!home.includes('Avis client reformulé'));
 assert.ok(!home.includes('id="avis"'));
 assert.ok(!/prix (?:sont )?fictifs/i.test(home + pricing));
+for (const path of pages) {
+  assert.doesNotMatch(fs.readFileSync(path, 'utf8'), /(?:portfolio|site)(?: de| est (?:un|une)) démonstration/i, `${path} describes the portfolio as a demonstration`);
+}
 console.log('Public portfolio links and demonstration tests passed.');
