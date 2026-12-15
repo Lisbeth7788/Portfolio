@@ -25,8 +25,8 @@ const MAX_FAILED_PER_EMAIL = 5;
 const MAX_FAILED_PER_IP = 20;
 const LOCK_MINUTES = 15;
 const ONLINE_PAYMENTS_ENABLED = false;
-const BASE_URL = 'https://flexible-olive-ostrich-40.hostingersite.com/espace-client';
-const MAIL_FROM = 'DUC DEV <no-reply@flexible-olive-ostrich-40.hostingersite.com>';
+const BASE_URL = 'https://ducdev.fr/espace-client';
+const MAIL_FROM = 'DUC DEV <no-reply@ducdev.fr>';
 
 session_set_cookie_params([
     'lifetime' => 0,
@@ -649,7 +649,7 @@ function render_main_navigation(?array $user, bool $isAdmin, string $script): vo
         . '<nav id="navigation-principale" class="navigation" aria-label="Navigation principale">'
         . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
         . '<a href="' . ($user && !$isAdmin ? 'tarifs.php' : '../index.html#tarifs') . '"' . $on($script === 'tarifs.php') . '>Tarifs</a>'
-        . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#avis">Avis</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
+        . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
     if ($user) {
         render_user_navigation($user, $isAdmin, $script);
     } else {

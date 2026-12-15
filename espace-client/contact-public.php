@@ -10,7 +10,6 @@ header("Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ance
 
 $allowedOrigins = [
     'https://ducdev.fr',
-    'https://flexible-olive-ostrich-40.hostingersite.com',
     'https://lisbeth7788.github.io',
 ];
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
@@ -87,7 +86,7 @@ $subject = '=?UTF-8?B?' . base64_encode('Nouvelle demande de contact — DUC DEV
 $body = "Nouvelle demande depuis le site DUC DEV\n\n"
     . "Nom : " . $contact['name'] . "\nE-mail : " . $contact['email'] . "\nBesoin : " . $contact['project']
     . "\n\nMessage :\n" . $contact['message'];
-$headers = "From: DUC DEV <no-reply@flexible-olive-ostrich-40.hostingersite.com>\r\n"
+$headers = "From: DUC DEV <no-reply@ducdev.fr>\r\n"
     . 'Reply-To: ' . $contact['email'] . "\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Mailer: DUC DEV";
 if (!function_exists('mail') || !mail('ducteillisbeth36@gmail.com', $subject, $body, $headers)) {
     error_log('Formulaire de contact : notification e-mail impossible ; demande enregistrée dans l’administration.');

@@ -91,7 +91,7 @@ const reviewsList = document.querySelector('#liste-avis');
 if (reviewsList) {
   const reviewsStatus = document.querySelector('#avis-statut');
   const reviewsTitle = document.querySelector('#avis-publies-titre');
-  fetch('https://flexible-olive-ostrich-40.hostingersite.com/espace-client/avis-publics.php', { credentials: 'omit' })
+  fetch('https://ducdev.fr/espace-client/avis-publics.php', { credentials: 'omit' })
     .then((response) => {
       if (!response.ok) throw new Error('Avis indisponibles');
       return response.json();
@@ -128,7 +128,7 @@ if (reviewsList) {
 
 const accountLink = document.querySelector('.navigation a[href$="espace-client/login.php"]');
 
-if (accountLink && window.location.hostname.endsWith('hostingersite.com')) {
+if (accountLink && window.location.hostname === 'ducdev.fr') {
   fetch('/espace-client/statut.php', { credentials: 'same-origin', cache: 'no-store' })
     .then((response) => (response.ok ? response.json() : { connected: false }))
     .then((status) => {
@@ -177,5 +177,5 @@ if (accountLink && window.location.hostname.endsWith('hostingersite.com')) {
         showAuthNotice('connected', status.name);
       }
     })
-    .catch(() => {});
+    .catch((error) => console.error('Impossible de vérifier la connexion.', error));
 }

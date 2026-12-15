@@ -23,7 +23,7 @@ $optPrices = option_prices();
 page_header('Tarifs détaillés', $user);
 ?>
 <div class="msg-head centered"><div><h1>Tarifs détaillés</h1>
-<p class="small">Ces tarifs sont réservés aux personnes connectées. Consultez les offres et calculez une estimation indicative ; pour toute question ou demande, utilisez le formulaire de contact. Aucun paiement ni commande ne peut être effectué en ligne.</p></div></div>
+<p class="small">Ces tarifs indicatifs sont réservés aux personnes connectées. Les montants et estimations permettent de discuter de votre projet et ne constituent pas un devis. Pour toute question, utilisez le formulaire de contact. Aucun paiement ni commande ne peut être effectué en ligne.</p></div></div>
 
 <div id="composer">
 <h2 class="steps-title">1. Choisissez une offre (facultatif)</h2>

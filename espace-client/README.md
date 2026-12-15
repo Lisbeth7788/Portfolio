@@ -16,6 +16,8 @@ Ce dossier n'est **pas** publié sur GitHub Pages (qui ne peut pas exécuter de 
 ## Formulaire de contact public
 Le formulaire public enregistre les demandes dans la base, y compris depuis le miroir GitHub Pages. Consulter régulièrement « Contacts publics » dans l'administration, répondre par e-mail puis marquer la demande comme traitée. Une notification est également envoyée via `mail()` ; son échec est journalisé mais ne supprime pas la demande. L'acceptation d'un e-mail par le serveur ne garantit pas sa livraison. Vérifier la réception et les indésirables après déploiement ; consulter aussi les journaux de l'hébergeur.
 
+Les notifications et les liens de compte utilisent `ducdev.fr`. Vérifier auprès de l'hébergeur que l'expéditeur `no-reply@ducdev.fr` est autorisé et que les notifications et liens de réinitialisation sont bien reçus ; consulter également les demandes enregistrées dans l'administration.
+
 L'utilisateur MySQL doit pouvoir créer les tables `contact_rate_limits` et `public_contacts`. La première limite les demandes par empreinte IP ; les entrées de plus de 24 heures sont supprimées lors d'une demande ultérieure. Si la base est indisponible, le formulaire signale l'échec au visiteur.
 
 ## Projets et messages

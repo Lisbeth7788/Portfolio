@@ -19,7 +19,7 @@ class Element {
   cloneNode() { return new Element(); }
 }
 
-function setup({ url = 'https://example.hostingersite.com/', pendingName, status, logout } = {}) {
+function setup({ url = 'https://ducdev.fr/', pendingName, status, logout } = {}) {
   const menu = new Element();
   const navigation = new Element();
   const account = status ? new Element() : null;
@@ -88,23 +88,23 @@ async function main() {
   state.timers[0].callback();
   assert.strictEqual(notice.removed, true);
 
-  state = setup({ url: 'https://example.hostingersite.com/contact.html?deconnexion=1&x=2#contact' });
+  state = setup({ url: 'https://ducdev.fr/contact.html?deconnexion=1&x=2#contact' });
   notice = state.body.children[0];
   assert.deepStrictEqual(noticeText(notice), ['Déconnexion réussie', 'À bientôt !']);
-  assert.strictEqual(state.replacedUrl, 'https://example.hostingersite.com/contact.html?x=2#contact');
+  assert.strictEqual(state.replacedUrl, 'https://ducdev.fr/contact.html?x=2#contact');
   assert.strictEqual(notice.className, 'auth-notice');
   notice.children[2].click();
   assert.strictEqual(notice.removed, true);
 
   for (const [logout, succeeded] of [
-    [{ ok: true, redirected: true, url: 'https://example.hostingersite.com/espace-client/login.php?deconnexion=1' }, true],
-    [{ ok: true, redirected: false, url: 'https://example.hostingersite.com/espace-client/logout.php' }, false],
-    [{ ok: true, redirected: true, url: 'https://example.hostingersite.com/erreur.php' }, false],
-    [{ ok: false, redirected: false, url: 'https://example.hostingersite.com/espace-client/logout.php' }, false],
+    [{ ok: true, redirected: true, url: 'https://ducdev.fr/espace-client/login.php?deconnexion=1' }, true],
+    [{ ok: true, redirected: false, url: 'https://ducdev.fr/espace-client/logout.php' }, false],
+    [{ ok: true, redirected: true, url: 'https://ducdev.fr/erreur.php' }, false],
+    [{ ok: false, redirected: false, url: 'https://ducdev.fr/espace-client/logout.php' }, false],
     [new Error('Réseau indisponible'), false]
   ]) {
     state = setup({
-      url: 'https://example.hostingersite.com/index.html?x=2#tarifs',
+      url: 'https://ducdev.fr/index.html?x=2#tarifs',
       status: { connected: true, name: 'Client', mode: 'client', csrf: 'token', justConnected: true },
       logout
     });
@@ -113,7 +113,7 @@ async function main() {
     assert.deepStrictEqual(noticeText(state.body.children[0]), ['Connexion réussie', 'Bienvenue, Client !']);
     await state.account.click({ preventDefault() {} });
     if (succeeded) {
-      assert.strictEqual(state.destination, 'https://example.hostingersite.com/index.html?x=2&deconnexion=1#tarifs');
+      assert.strictEqual(state.destination, 'https://ducdev.fr/index.html?x=2&deconnexion=1#tarifs');
     } else {
       assert.strictEqual(state.destination, undefined);
       assert.strictEqual(state.body.children[0].attributes.role, 'alert');
