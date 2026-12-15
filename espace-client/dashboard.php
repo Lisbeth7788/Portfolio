@@ -9,6 +9,7 @@ if ($user['role'] === 'admin') {
 $pdo = db();
 ensure_crm_columns();
 ensure_offers_schema();
+ensure_first_order_promotions_table($pdo);
 
 $isClient = $user['role'] === 'client';
 $error = '';
@@ -75,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
                 if ($error !== '') {
                     $pdo->rollBack();
                 } else {
+                    release_unconfirmed_promotion($pdo, $id);
                     $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND user_id = ?')->execute([$id, $user['id']]);
                     $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$id, $user['id']]);
                     $pdo->commit();
@@ -116,6 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
 }
 
 $edit = null;
+$editPromotion = null;
 if (ONLINE_PAYMENTS_ENABLED && ($_GET['paiement'] ?? '') === 'retour' && $editId > 0 && $isClient) {
     $q = $pdo->prepare("SELECT id, title, user_id, stripe_session, price FROM projects WHERE id = ? AND user_id = ? AND status = 'apayer'");
     $q->execute([$editId, $user['id']]);
@@ -152,6 +155,11 @@ if ($editId > 0 && $isClient) {
     $q = $pdo->prepare('SELECT * FROM projects WHERE id = ? AND user_id = ?');
     $q->execute([$editId, $user['id']]);
     $edit = $q->fetch() ?: null;
+    if ($edit) {
+        $q = $pdo->prepare('SELECT original_amount, confirmed_at FROM first_order_promotions WHERE project_id = ? AND user_id = ?');
+        $q->execute([$editId, $user['id']]);
+        $editPromotion = $q->fetch() ?: null;
+    }
 }
 
 $mine = $pdo->prepare('SELECT id, title, status, price, delay_label, created_at, stripe_session, confirmed_payment_session FROM projects WHERE user_id = ? ORDER BY created_at DESC');
@@ -193,6 +201,7 @@ page_header('Mon espace', $user);
   </table>
   <?php endif; ?>
   <?php if ($toPay): ?>
+  <?php if ($editPromotion): ?><p>Première commande : prix avant remise <?= e(money((string) $editPromotion['original_amount'])) ?>, remise de 20 % incluse dans le montant proposé. <?= $editPromotion['confirmed_at'] !== null ? 'Commande confirmée ; paiement non confirmé.' : 'Remise réservée à ce devis.' ?></p><?php endif; ?>
   <p class="small">Montant proposé : <strong><?= e(money((string) $edit['price'])) ?></strong>. Aucun paiement n’est proposé sur le site. Pour discuter de cette proposition, utilisez le formulaire de contact.</p>
   <div class="row">
     <a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a>

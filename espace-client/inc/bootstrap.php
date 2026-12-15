@@ -11,6 +11,7 @@ require_once __DIR__ . '/stripe-receipts.php';
 require_once __DIR__ . '/project-payment.php';
 require_once __DIR__ . '/client-preferences.php';
 require_once __DIR__ . '/turnstile.php';
+require_once __DIR__ . '/first-order-promotion.php';
 
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');

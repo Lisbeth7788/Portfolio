@@ -8,12 +8,19 @@ if (!ONLINE_PAYMENTS_ENABLED) {
 }
 ensure_crm_columns();
 ensure_offers_schema();
+ensure_first_order_promotions_table(db());
 $id = (int) ($_GET['projet'] ?? 0);
 $stmt = db()->prepare("SELECT id, title, price, stripe_session FROM projects WHERE id = ? AND user_id = ? AND status = 'apayer' AND price > 0");
 $stmt->execute([$id, $user['id']]);
 $project = $stmt->fetch();
 if (!$project) {
     redirect('dashboard.php');
+}
+$promotion = db()->prepare('SELECT confirmed_at FROM first_order_promotions WHERE project_id = ?');
+$promotion->execute([$id]);
+$promotionState = $promotion->fetch();
+if ($promotionState && $promotionState['confirmed_at'] === null) {
+    redirect('dashboard.php?projet=' . $id . '&paiement=indisponible');
 }
 
 if (empty($GLOBALS['config']['stripe_secret'])) {

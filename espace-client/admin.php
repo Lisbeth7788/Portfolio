@@ -11,6 +11,7 @@ ensure_crm_columns();
 ensure_offers_schema();
 ensure_messages_table();
 ensure_public_contacts_table($pdo);
+ensure_first_order_promotions_table($pdo);
 
 $message = '';
 $error = '';
@@ -92,16 +93,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif ($current['user_id'] !== null && (int) $current['user_id'] !== (int) $uid && trim((string) $current['description']) !== '') {
                     $pdo->rollBack();
                     $error = 'Pour protéger les informations du client, effacez d’abord ses précisions avant de réattribuer le projet.';
-                } elseif (in_array($current['status'], ['accepte', 'paye', 'encours', 'termine'], true)
-                    && ((int) $current['user_id'] !== (int) $uid || payment_cents($current['price']) !== payment_cents($price))) {
-                    $pdo->rollBack();
-                    $error = 'Le client ou le prix ne peut pas être modifié après le début du projet.';
                 } else {
+                    [$price, $error] = prepare_first_order_promotion($pdo, $id, $uid, $price, $status,
+                        $current['user_id'] === null ? null : (int) $current['user_id']);
                     $candidate = $current;
                     $candidate['user_id'] = $uid;
                     $candidate['price'] = $price;
                     $candidate['status'] = $status;
-                    $error = active_checkout_change_error($current, $candidate);
+                    if ($error === '' && in_array($current['status'], ['accepte', 'paye', 'encours', 'termine'], true)
+                        && ((int) $current['user_id'] !== (int) $uid || payment_cents($current['price']) !== payment_cents($price))) {
+                        $error = 'Le client ou le prix ne peut pas être modifié après le début du projet.';
+                    }
+                    if ($error === '') {
+                        $error = active_checkout_change_error($current, $candidate);
+                    }
                     if ($error === '') {
                         $candidate['status'] = $current['status'];
                         $error = project_status_error($candidate, $status);
@@ -132,12 +137,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
             } else {
-                $error = project_status_error(['user_id' => $uid, 'price' => $price], $status);
+                $pdo->beginTransaction();
+                $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, due_date, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                    ->execute([$uid, $title, $description, $price, $delay, $dueDate, $status, $service, $options, $budget, $wanted, $note]);
+                $newProjectId = (int) $pdo->lastInsertId();
+                [$price, $error] = prepare_first_order_promotion($pdo, $newProjectId, $uid, $price, $status);
                 if ($error === '') {
-                    $pdo->prepare('INSERT INTO projects (user_id, title, description, price, delay_label, due_date, status, service, options, budget, wanted_delay, admin_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                        ->execute([$uid, $title, $description, $price, $delay, $dueDate, $status, $service, $options, $budget, $wanted, $note]);
+                    $error = project_status_error(['user_id' => $uid, 'price' => $price], $status);
+                }
+                if ($error !== '') {
+                    $pdo->rollBack();
+                } else {
+                    $pdo->prepare('UPDATE projects SET price = ? WHERE id = ?')->execute([$price, $newProjectId]);
+                    $pdo->commit();
                     $message = 'Projet ajouté.';
-                    $newProjectId = (int) $pdo->lastInsertId();
                     if ($uid && !notify_client($uid, 'project_new', 'dashboard.php?projet=' . $newProjectId)) {
                         $error = 'Le projet est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
                     }
@@ -157,16 +170,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->rollBack();
                 $error = 'Projet introuvable.';
             } else {
+                $promoQuery = $pdo->prepare('SELECT original_amount FROM first_order_promotions WHERE project_id = ?');
+                $promoQuery->execute([$id]);
+                $basePrice = $promoQuery->fetchColumn();
+                $basePrice = $basePrice === false ? $current['price'] : $basePrice;
+                [$newPrice, $error] = prepare_first_order_promotion($pdo, $id, $current['user_id'] === null ? null : (int) $current['user_id'], $basePrice, $status,
+                    $current['user_id'] === null ? null : (int) $current['user_id']);
                 $candidate = $current;
                 $candidate['status'] = $status;
-                $error = active_checkout_change_error($current, $candidate);
+                $candidate['price'] = $newPrice;
                 if ($error === '') {
-                    $error = project_status_error($current, $status);
+                    $error = active_checkout_change_error($current, $candidate);
+                }
+                if ($error === '') {
+                    $candidate['status'] = $current['status'];
+                    $error = project_status_error($candidate, $status);
                 }
                 if ($error !== '') {
                     $pdo->rollBack();
                 } else {
-                    $pdo->prepare('UPDATE projects SET status = ? WHERE id = ?')->execute([$status, $id]);
+                    $pdo->prepare('UPDATE projects SET status = ?, price = ? WHERE id = ?')->execute([$status, $newPrice, $id]);
                     $pdo->commit();
                     $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
                     if ($current['user_id'] && $current['status'] !== $status
@@ -174,6 +197,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $error = 'Le statut est enregistré, mais la notification e-mail a échoué. Prévenez le client autrement.';
                     }
                 }
+            }
+        }
+    } elseif ($action === 'confirm_first_order') {
+        $pdo->beginTransaction();
+        $stmt = $pdo->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
+        $stmt->execute([$id]);
+        $current = $stmt->fetch();
+        $stmt = $pdo->prepare('SELECT * FROM first_order_promotions WHERE project_id = ? FOR UPDATE');
+        $stmt->execute([$id]);
+        $promotion = $stmt->fetch();
+        if (!$current || !$promotion || $promotion['confirmed_at'] !== null
+            || $current['status'] !== 'apayer' || (int) $current['user_id'] !== (int) $promotion['user_id']
+            || payment_cents($current['price']) !== payment_cents(promotion_amount((string) $promotion['original_amount']))
+            || !is_string($_POST['promotion_version'] ?? null)
+            || !hash_equals(first_order_version($current, $promotion), $_POST['promotion_version'])) {
+            $pdo->rollBack();
+            $error = 'Ce devis ne peut pas être confirmé. Vérifiez son statut et son montant.';
+        } else {
+            $pdo->prepare('UPDATE first_order_promotions SET confirmed_at = NOW() WHERE user_id = ?')->execute([$promotion['user_id']]);
+            $pdo->commit();
+            $message = 'Première commande confirmée. La remise est définitivement utilisée ; cela ne confirme aucun paiement.';
+            if (!notify_client((int) $promotion['user_id'], 'project_update', 'dashboard.php?projet=' . $id)) {
+                $error = 'La commande est confirmée, mais la notification e-mail a échoué. Prévenez le client autrement.';
             }
         }
     } elseif ($action === 'delete_project') {
@@ -189,6 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($error !== '') {
                 $pdo->rollBack();
             } else {
+                release_unconfirmed_promotion($pdo, $id);
                 $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
                 $pdo->commit();
@@ -228,6 +275,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('DELETE FROM reviews WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM user_activity WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM client_preferences WHERE user_id = ?')->execute([$id]);
+                $pdo->prepare('DELETE FROM first_order_promotions WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare('DELETE FROM projects WHERE user_id = ?')->execute([$id]);
                 $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'client'")->execute([$id]);
                 $pdo->commit();
@@ -362,6 +410,7 @@ foreach ($projects as $p) {
 }
 
 $project = null;
+$projectPromotion = null;
 $client = null;
 if ($tab === 'projet' && $itemId > 0) {
     foreach ($projects as $p) {
@@ -370,6 +419,11 @@ if ($tab === 'projet' && $itemId > 0) {
             if (!$p['admin_seen']) {
                 $pdo->prepare('UPDATE projects SET admin_seen = 1 WHERE id = ?')->execute([$itemId]);
             }
+        }
+        if ($project) {
+            $stmt = $pdo->prepare('SELECT user_id, original_amount, confirmed_at FROM first_order_promotions WHERE project_id = ?');
+            $stmt->execute([$itemId]);
+            $projectPromotion = $stmt->fetch() ?: null;
         }
     }
 }
@@ -623,6 +677,9 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
 <?php endif; ?>
 <?php
 $formProject = $project ?? [];
+if ($projectPromotion) {
+    $formProject['price'] = $projectPromotion['original_amount'];
+}
 if ($invalidDueDate) {
     foreach (['title', 'user_id', 'service', 'budget', 'wanted_delay', 'description', 'price', 'delay_label', 'due_date', 'status', 'admin_note'] as $field) {
         $formProject[$field] = (string) ($_POST[$field] ?? '');
@@ -666,7 +723,11 @@ if ($invalidDueDate) {
   <?php else: ?>
   <p class="small">Les paiements en ligne sont désactivés. Échangez avec le client par message et préparez les documents nécessaires séparément.</p>
   <?php endif; ?>
-  <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($formProject['price'] ?? '') ?>" placeholder="ex. 1200"></label>
+  <label>Prix proposé avant remise (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($formProject['price'] ?? '') ?>" placeholder="ex. 1200"></label>
+  <p class="small">Pour un nouveau compte éligible, la remise de 20 % est appliquée automatiquement lors du passage à « Paiement en attente » (devis transmis). Préparez le devis externe avec le montant réduit.</p>
+  <?php if ($projectPromotion): ?>
+  <p class="alert">Remise première commande : prix avant remise <?= e(money((string) $projectPromotion['original_amount'])) ?> ; montant proposé <?= e(money((string) $project['price'])) ?>. <?= $projectPromotion['confirmed_at'] === null ? 'Réservée à ce devis.' : 'Première commande confirmée.' ?></p>
+  <?php endif; ?>
   <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($formProject['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
   <label>Date d’échéance interne (facultative)<input type="date" name="due_date" min="1000-01-01" max="9999-12-31" value="<?= e($formProject['due_date'] ?? '') ?>"></label>
   <p class="small">Visible uniquement par l’administration. Une alerte apparaît trois jours avant la date et reste affichée en cas de retard, sauf si le projet est terminé ou refusé.</p>
@@ -678,6 +739,14 @@ if ($invalidDueDate) {
   <label>Note interne (invisible pour le client)<textarea name="admin_note" rows="3" maxlength="3000"><?= e($formProject['admin_note'] ?? '') ?></textarea></label>
   <button class="btn" name="action" value="save_project">Enregistrer</button>
 </form>
+<?php if ($projectPromotion && $projectPromotion['confirmed_at'] === null && $project['status'] === 'apayer'): ?>
+<form method="post" action="<?= e($self) ?>" class="card stack">
+  <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $project['id'] ?>">
+  <input type="hidden" name="promotion_version" value="<?= e(first_order_version($project, $projectPromotion)) ?>">
+  <p>Après réception de l’acceptation écrite du devis externe, confirmez la première commande. Cette action utilise définitivement la remise et ne confirme pas de paiement.</p>
+  <button class="btn" type="submit" name="action" value="confirm_first_order">Confirmer la première commande</button>
+</form>
+<?php endif; ?>
 <?php if ($project): ?><div class="actions"><?= confirm_delete('delete_project', (int) $project['id'], 'admin.php?tab=clients', 'Supprimer ce projet', $deleteProjectExplanation) ?></div><?php endif; ?>
 
 <?php elseif ($tab === 'clients'): ?>

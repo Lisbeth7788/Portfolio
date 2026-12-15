@@ -50,12 +50,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Impossible de créer un compte avec ces informations. Si vous en avez déjà un, connectez-vous.';
         } else {
             ensure_client_preferences_table($pdo);
+            ensure_first_order_promotions_table($pdo);
             $pdo->beginTransaction();
             $pdo->prepare("INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, 'client')")
                 ->execute([$email, $name, password_hash($password, PASSWORD_DEFAULT)]);
             $id = (int) $pdo->lastInsertId();
             $pdo->prepare('INSERT INTO client_preferences (user_id, language, marketing_consent_at) VALUES (?, ?, IF(? = 1, NOW(), NULL))')
                 ->execute([$id, $language, (int) $marketing]);
+            $pdo->prepare('INSERT INTO first_order_promotions (user_id) VALUES (?)')->execute([$id]);
             $pdo->prepare("INSERT INTO login_attempts (email, ip) VALUES ('@inscription', ?)")->execute([$ip]);
             $pdo->commit();
             notify_admin('Nouveau compte client', "Nouveau compte créé : $name ($email).");
