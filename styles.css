@@ -85,9 +85,6 @@ ul { margin: 0; }
 .project-card:hover img { transform: scale(1.025); }
 .project-number { position: absolute; top: 1rem; right: 1rem; display: grid; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: .66rem; place-items: center; }
 .project-placeholder { display: flex; padding: 2rem; align-items: center; justify-content: center; flex-direction: column; background: #cfd8c5; color: #183e35; font-family: var(--serif); text-align: center; }
-.bouclier-preview { gap: .75rem; background: #dce8df; color: var(--green-dark); font-family: var(--mono); }
-.bouclier-preview svg { width: clamp(3rem, 7vw, 4.5rem); height: auto; }
-.bouclier-preview span { max-width: 22rem; color: var(--green-dark); font-size: .65rem; letter-spacing: .12em; text-transform: uppercase; }
 .restaurant-line { width: 2rem; height: 1px; margin-bottom: 1rem; background: var(--coral); }
 .restaurant-name { font-size: clamp(3rem, 7vw, 5.5rem); font-weight: 800; letter-spacing: -.075em; line-height: .78; }
 .restaurant-caption { margin-top: 1.2rem; color: var(--muted); font-family: var(--mono); font-size: .62rem; letter-spacing: .15em; text-transform: uppercase; }
