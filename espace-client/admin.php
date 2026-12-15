@@ -29,6 +29,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $message = 'Demande supprimée.';
     } elseif ($action === 'completed_receipts') {
         header('Content-Type: application/json; charset=utf-8');
+        if (!ONLINE_PAYMENTS_ENABLED) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Les paiements en ligne sont désactivés.']);
+            exit;
+        }
         $ids = $pdo->query("SELECT id FROM projects WHERE status = 'termine'")->fetchAll(PDO::FETCH_COLUMN);
         session_write_close();
         echo json_encode(completed_stripe_receipts($ids));
@@ -297,6 +302,9 @@ $publicContactCount = (int) $pdo->query('SELECT COUNT(*) FROM public_contacts WH
 $publicContacts = $tab === 'contacts'
     ? $pdo->query('SELECT id, name, email, project, message, created_at, handled_at FROM public_contacts ORDER BY handled_at IS NOT NULL, created_at DESC, id DESC')->fetchAll()
     : [];
+$recentContacts = $tab === 'accueil'
+    ? $pdo->query('SELECT name, project, created_at FROM public_contacts WHERE handled_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 3')->fetchAll()
+    : [];
 $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Paris'));
 if ($tab === 'accueil') {
     foreach (array_reverse($projects) as $p) {
@@ -458,14 +466,45 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 
 <?php if ($tab === 'accueil'): ?>
 <h1>Tableau de bord</h1>
+<?php if (!ONLINE_PAYMENTS_ENABLED): ?><p class="small">Les paiements en ligne sont désactivés. Les demandes arrivent par le formulaire de contact ou la messagerie.</p><?php endif; ?>
+<section class="inbox-priority" aria-labelledby="h-inbox">
+  <h2 id="h-inbox">Demandes et messages à consulter</h2>
+  <p class="small">Les compteurs de la barre d’administration sont actualisés pendant votre connexion ; les aperçus ci-dessous sont mis à jour en rechargeant la page. Les demandes restent enregistrées même si l’e-mail de notification échoue.</p>
+  <div class="todo-grid">
+    <div class="card todo-card">
+      <h3>Demandes de contact à traiter <span class="badge"><?= $publicContactCount ?></span></h3>
+      <?php if (!$recentContacts): ?><p class="small">Aucune demande à traiter.</p><?php else: ?>
+      <ul>
+        <?php foreach ($recentContacts as $contact): ?>
+        <li><?= e($contact['name']) ?> · <?= e($contact['project']) ?><br><span class="small">Reçue le <?= e($contact['created_at']) ?></span></li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
+      <a href="admin.php?tab=contacts">Voir les demandes</a>
+    </div>
+    <div class="card todo-card">
+      <h3>Messages clients non lus <span class="badge"><?= (int) $unread ?></span></h3>
+      <?php if (!$unread): ?><p class="small">Aucun message non lu.</p><?php else: ?>
+      <ul>
+        <?php foreach ($unreadConversations as $conversation): ?>
+        <li>
+          <?php if ($conversation['client_id'] && in_array($conversation['client_role'], ['client', 'admin'], true) && ($conversation['project_id'] === null || $conversation['valid_project_id'])): ?>
+          <a href="messages.php?client=<?= (int) $conversation['user_id'] ?><?= $conversation['project_id'] === null ? '' : '&amp;projet=' . (int) $conversation['valid_project_id'] ?>"><?= e($conversation['client_name']) ?> · <?= e($conversation['project_id'] === null ? 'Conversation générale' : $conversation['project_title']) ?></a>
+          <?php else: ?>
+          Conversation indisponible : client ou projet introuvable.
+          <?php endif; ?>
+          <br><span class="small"><?= (int) $conversation['unread_count'] ?> message(s) non lu(s) · Depuis le <?= e($conversation['first_unread']) ?></span>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
+      <a href="messages.php">Voir les messages</a>
+    </div>
+  </div>
+</section>
 <section class="panel" aria-labelledby="h-todo">
   <h2 id="h-todo">À faire</h2>
   <div class="todo-grid">
-    <div class="card todo-card">
-      <h3>Contacts publics à traiter <span class="badge"><?= $publicContactCount ?></span></h3>
-      <p class="small">Les demandes sont enregistrées même si la notification e-mail échoue.</p>
-      <a href="admin.php?tab=contacts">Voir les demandes</a>
-    </div>
     <div class="card todo-card">
       <h3>Échéances proches ou dépassées <span class="badge"><?= count($deadlineTasks) ?></span></h3>
       <?php if (!$deadlineTasks): ?><p class="small">Aucune échéance dans les trois prochains jours ni en retard.</p><?php else: ?>
@@ -497,7 +536,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
       <a href="admin.php?tab=clients&amp;status=demande">Voir tous les devis</a>
       <?php endif; ?>
     </div>
-    <div class="card todo-card">
+    <?php if (ONLINE_PAYMENTS_ENABLED): ?><div class="card todo-card">
       <h3>Projets à examiner <span class="badge"><?= count($paidTasks) ?></span></h3>
       <?php if (!$paidTasks): ?><p class="small">Aucun projet payé à examiner.</p><?php else: ?>
       <ul>
@@ -508,29 +547,12 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
       <a href="admin.php?tab=clients&amp;status=paye">Voir les projets au statut Payé</a>
       <?php endif; ?>
       <?php if ($unverifiedPaid): ?><p class="small"><a href="admin.php?tab=clients&amp;status=paye"><?= $unverifiedPaid ?> projet(s) au statut Payé nécessitent une vérification.</a></p><?php endif; ?>
-    </div>
-    <div class="card todo-card">
-      <h3>Messages non lus <span class="badge"><?= (int) $unread ?></span></h3>
-      <?php if (!$unread): ?><p class="small">Aucun message non lu.</p><?php else: ?>
-      <ul>
-        <?php foreach ($unreadConversations as $conversation): ?>
-        <li>
-          <?php if ($conversation['client_id'] && in_array($conversation['client_role'], ['client', 'admin'], true) && ($conversation['project_id'] === null || $conversation['valid_project_id'])): ?>
-          <a href="messages.php?client=<?= (int) $conversation['user_id'] ?><?= $conversation['project_id'] === null ? '' : '&amp;projet=' . (int) $conversation['valid_project_id'] ?>"><?= e($conversation['client_name']) ?> · <?= e($conversation['project_id'] === null ? 'Conversation générale' : $conversation['project_title']) ?></a>
-          <?php else: ?>
-          Conversation indisponible : client ou projet introuvable.
-          <?php endif; ?>
-          <br><span class="small"><?= (int) $conversation['unread_count'] ?> message(s) non lu(s)</span>
-        </li>
-        <?php endforeach; ?>
-      </ul>
-      <a href="messages.php">Voir tous les messages</a>
-      <?php endif; ?>
-    </div>
+    </div><?php endif; ?>
   </div>
 </section>
 <div class="stats">
   <a class="stat" href="admin.php?tab=clients&amp;status=demande"><b><?= (int) $count['demande'] ?></b><span>Devis à préparer</span></a>
+  <?php if (ONLINE_PAYMENTS_ENABLED): ?>
   <a class="stat" href="admin.php?tab=clients&amp;status=actifs"><b><?= (int) $count['accepte'] + (int) $count['paye'] + (int) $count['encours'] ?></b><span>Acceptés / payés / en cours</span></a>
   <div class="stat"><b><?= $unpricedProjects > 0 && $pricedProjects === 0 ? 'À chiffrer' : e(money((string) $revenue)) ?></b><span>Chiffre d’affaires potentiel</span></div>
   <div class="stat" id="completed-receipts" data-csrf="<?= e(csrf_token()) ?>">
@@ -538,13 +560,18 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
     <span data-receipts-retry-container hidden><button class="btn ghost-dark" type="button" data-receipts-retry>Réessayer</button></span>
     <noscript><span>Activez JavaScript pour vérifier les paiements.</span></noscript>
   </div>
+  <?php endif; ?>
 </div>
+<?php if (ONLINE_PAYMENTS_ENABLED): ?>
 <p class="small">Le potentiel additionne les prix des projets acceptés, payés, en cours ou terminés, y compris les projets de test. Il ne correspond pas nécessairement aux paiements reçus.</p>
 <p class="small">Les encaissements comprennent uniquement les paiements Stripe réels confirmés pour les projets actuellement terminés, après remboursements et avant frais Stripe. Les autres paiements ne sont pas suivis ici ; supprimer un projet ou changer son statut modifie ce total.</p>
 <p class="alert" data-receipts-error role="alert" hidden></p>
 <?php if ($unpricedProjects > 0): ?><p class="small"><?= $unpricedProjects ?> projet(s) sans prix ne sont pas inclus dans le potentiel.</p><?php endif; ?>
+<?php endif; ?>
 <h2>Statut des projets</h2>
+<?php if (ONLINE_PAYMENTS_ENABLED): ?>
 <p class="small">Les demandes de devis, les commandes en attente de paiement et les projets payés ont des statuts distincts.</p>
+<?php else: ?><p class="small">Les paiements en ligne sont désactivés ; utilisez les messages pour échanger sur les projets.</p><?php endif; ?>
 <?php if (!$projects): ?><p class="empty-box">Aucun projet pour le moment.</p><?php else: ?>
 <?php $pg = paginate($projects, 'page', 10);
 $statusAction = 'admin.php' . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '');
@@ -632,7 +659,11 @@ if ($invalidDueDate) {
   <label>Précisions du client<textarea name="description" rows="5" maxlength="3000"><?= e($formProject['description'] ?? '') ?></textarea></label>
   <?php if ($project && $project['user_id']): ?><p><a class="btn ghost-dark" href="messages.php?client=<?= (int) $project['user_id'] ?>&amp;projet=<?= (int) $project['id'] ?>">Conversation de ce projet</a></p><?php endif; ?>
   <h2>Votre proposition</h2>
+  <?php if (ONLINE_PAYMENTS_ENABLED): ?>
   <p class="small">Préparez et transmettez le devis séparément, puis recueillez son acceptation écrite. Indiquez ensuite le prix et choisissez « Paiement en attente ». Préparez également la facture séparément. En mode test, aucun paiement réel n’est effectué.</p>
+  <?php else: ?>
+  <p class="small">Les paiements en ligne sont désactivés. Échangez avec le client par message et préparez les documents nécessaires séparément.</p>
+  <?php endif; ?>
   <label>Prix proposé (€)<input name="price" inputmode="decimal" maxlength="12" value="<?= e($formProject['price'] ?? '') ?>" placeholder="ex. 1200"></label>
   <label>Délai de réalisation<input name="delay_label" maxlength="80" value="<?= e($formProject['delay_label'] ?? '') ?>" placeholder="ex. 3 semaines"></label>
   <label>Date d’échéance interne (facultative)<input type="date" name="due_date" min="1000-01-01" max="9999-12-31" value="<?= e($formProject['due_date'] ?? '') ?>"></label>
@@ -650,7 +681,11 @@ if ($invalidDueDate) {
 <?php elseif ($tab === 'clients'): ?>
 <h1>Clients et projets</h1>
 <p class="small"><?= count($projects) ?> projet(s) au total, tous statuts confondus. <span id="project-unread-total" aria-live="polite"><?= $newCount ?> nouveauté(s) à consulter.</span></p>
+<?php if (ONLINE_PAYMENTS_ENABLED): ?>
 <p class="small">Un paiement intégral confirmé est nécessaire avant de marquer un projet accepté, payé, en cours ou terminé. En mode test, seul un paiement explicitement simulé permet ces statuts.</p>
+<?php else: ?>
+<p class="small">Les paiements en ligne sont désactivés. Certains changements de statut restent soumis à une confirmation de paiement.</p>
+<?php endif; ?>
 <form class="filters" method="get">
   <input type="hidden" name="tab" value="clients">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher un client" maxlength="100" aria-label="Rechercher">

@@ -265,6 +265,10 @@ body.is-admin { background:#eef0f6; }
 .admin-login-wrap .back a:hover, .admin-login-wrap .back a:focus-visible { color:#1d2145; text-decoration:underline; }
 .admin-login-wrap .back a:focus-visible { border-radius:4px; outline:2px solid #1d2145; outline-offset:2px; }
 .is-admin .admin-login-wrap .auth-admin { margin-top:1rem; }
+.admin-inbox-badge[hidden], .admin-inbox-status[hidden] { display:none; }
+.admin-inbox-status { margin:1rem auto; max-width:860px; color:#1d2145; background:#fff6dd; border-color:#e4b85e; text-align:center; }
+.inbox-priority { margin:1rem 0 1.5rem; }
+.inbox-priority .todo-card { border-top:4px solid #ffb020; }
 
 .wrap .space-links { display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem; margin:0 0 1.25rem; }
 .wrap .space-links a { padding:.45rem 1rem; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); font-weight:700; font-size:.9rem; text-decoration:none; }

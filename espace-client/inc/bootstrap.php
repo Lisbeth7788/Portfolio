@@ -42,7 +42,9 @@ if (isset($_SESSION['last_activity']) && time() - $_SESSION['last_activity'] > S
     $_SESSION = [];
     session_regenerate_id(true);
 }
-$_SESSION['last_activity'] = time();
+if (!defined('ADMIN_BACKGROUND_REQUEST') || !ADMIN_BACKGROUND_REQUEST) {
+    $_SESSION['last_activity'] = time();
+}
 
 function db(): PDO
 {
@@ -617,7 +619,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261215-1"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<link rel="stylesheet" href="espace.css?v=20261215-2"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261204-2" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script></head><body'
         . ($isAdmin ? ' class="is-admin"' : '') . '>';
@@ -673,9 +675,13 @@ function render_user_navigation(array $user, bool $isAdmin, string $script): voi
 
 function render_admin_navigation(array $user, string $script): void
 {
+    require_once __DIR__ . '/admin-inbox.php';
+    require_once __DIR__ . '/public-contact.php';
+    ensure_public_contacts_table(db());
+    ensure_messages_table();
+    $inbox = admin_inbox_counts(db());
     $tabNow = (string) ($_GET['tab'] ?? 'accueil');
     $on = static fn (bool $c): string => $c ? ' class="on" aria-current="page"' : '';
-    $unread = unread_count($user);
     try {
         $new = (int) db()->query('SELECT COUNT(*) FROM projects WHERE admin_seen = 0')->fetchColumn();
     } catch (Throwable $e) {
@@ -686,10 +692,12 @@ function render_admin_navigation(array $user, string $script): void
     echo '<header class="admin-bar"><nav class="admin-nav" aria-label="Administration">'
         . '<a href="admin.php"' . $on($script === 'admin.php' && in_array($tabNow, ['accueil', ''], true)) . '>Tableau de bord</a>'
         . '<a id="admin-clients-link" href="admin.php?tab=clients" aria-label="Clients et projets : ' . $new . ' nouveauté(s)"' . $on($script === 'admin.php' && in_array($tabNow, ['clients', 'client', 'projet', 'projets'], true)) . '>Clients et projets' . $nb($new) . '</a>'
-        . '<a href="admin.php?tab=contacts"' . $on($script === 'admin.php' && $tabNow === 'contacts') . '>Contacts publics</a>'
-        . '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages' . $nb($unread) . '</a>'
+        . '<a id="admin-contacts-link" href="admin.php?tab=contacts"' . $on($script === 'admin.php' && $tabNow === 'contacts') . '>Demandes <span class="badge admin-inbox-badge" data-inbox-contacts' . ($inbox['contacts']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['contacts']['count'] . '</span></a>'
+        . '<a id="admin-messages-link" href="messages.php"' . $on($script === 'messages.php') . '>Messages <span class="badge admin-inbox-badge" data-inbox-messages' . ($inbox['messages']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['messages']['count'] . '</span></a>'
         . '<a href="admin.php?tab=tarifs"' . $on($script === 'admin.php' && $tabNow === 'tarifs') . '>Offres et tarifs</a>'
-        . '</nav></header><main class="wrap">' . back_link($user);
+        . '</nav></header><main class="wrap">' . back_link($user)
+        . '<div id="admin-inbox-status" class="alert admin-inbox-status" role="status" aria-live="polite" hidden data-contacts-latest="' . $inbox['contacts']['latest'] . '" data-messages-latest="' . $inbox['messages']['latest'] . '"></div>'
+        . '<script src="admin-inbox.js?v=20261215-1" defer></script>';
 }
 
 function page_footer(): void
