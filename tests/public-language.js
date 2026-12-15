@@ -4,7 +4,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('public-language.js', 'utf8');
 
-function setup({ saved = null, storageBlocked = false, client = false, register = false, url = 'https://ducdev.fr/espace-client/login.php', links = [] } = {}) {
+function setup({ saved = null, storageBlocked = false, client = false, register = false, sync = false, syncError = false, url = 'https://ducdev.fr/espace-client/login.php', links = [] } = {}) {
   const node = (text, excluded = false, eligible = true) => ({
     nodeValue: text,
     parentElement: { closest: (query) => query === '[data-i18n]' ? eligible : excluded }
@@ -44,7 +44,7 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
   };
   const observerCallbacks = [];
   const document = {
-    body: { hasAttribute: () => client },
+    body: { hasAttribute: (name) => name === 'data-client-language' ? client : name === 'data-sync-language' && sync },
     documentElement: root,
     querySelector(query) {
       if (query === '[data-language-default]') return emailLanguage;
@@ -69,11 +69,20 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
     observe() {}
   }
   const history = { state: null, replaceState(state, title, target) { this.target = target; } };
+  const savedLanguages = [];
+  const fetch = async (target, options) => {
+    if (syncError) throw new Error('Unavailable');
+    if (options.method === 'POST') {
+      savedLanguages.push(options.body.get('language'));
+      return { ok: true, json: async () => ({ saved: true }) };
+    }
+    return { ok: true, json: async () => sync ? { connected: true, csrf: 'token' } : { connected: false } };
+  };
   vm.runInNewContext(source, {
     document, localStorage, MutationObserver, NodeFilter: { SHOW_TEXT: 4 },
-    console: { error() {} }, URL, Event, window: { location: { hostname: new URL(url).hostname, href: url } }, history
+    console: { error() {} }, URL, URLSearchParams, Event, fetch, window: { location: { hostname: new URL(url).hostname, href: url } }, history
   });
-  return { heading, privateContent, unmarkedContent, navigation, feedback, attribute, selector, emailLanguage, status, data, root, node, history, notify: () => observerCallbacks.forEach((callback) => callback()) };
+  return { heading, privateContent, unmarkedContent, navigation, feedback, attribute, selector, emailLanguage, status, data, root, node, history, savedLanguages, notify: () => observerCallbacks.forEach((callback) => callback()) };
 }
 
 const page = setup({ saved: 'en' });
@@ -135,11 +144,6 @@ assert.equal(registration.emailLanguage.value, 'es');
 registration.selector.value = 'en';
 registration.selector.change();
 assert.equal(registration.emailLanguage.value, 'en');
-registration.emailLanguage.value = 'fr';
-registration.emailLanguage.change();
-registration.selector.value = 'es';
-registration.selector.change();
-assert.equal(registration.emailLanguage.value, 'fr');
 const links = [
   { href: 'https://ducdev.fr/espace-client/tarifs.php?next=tarifs#details' },
   { href: 'https://example.test/espace-client/login.php' }
@@ -147,4 +151,18 @@ const links = [
 setup({ saved: 'es', url: 'https://lisbeth7788.github.io/Portfolio/index.html', links });
 assert.equal(links[0].href, 'https://ducdev.fr/espace-client/tarifs.php?next=tarifs&site_lang=es#details');
 assert.equal(links[1].href, 'https://example.test/espace-client/login.php');
-console.log('Home language selection tests passed.');
+
+(async () => {
+  const synced = setup({ client: true, sync: true, saved: 'es' });
+  synced.selector.value = 'en';
+  synced.selector.change();
+  synced.selector.value = 'fr';
+  synced.selector.change();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(synced.savedLanguages, ['es', 'en', 'fr']);
+  const failed = setup({ client: true, sync: true, syncError: true, saved: 'en' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(failed.status.hidden, false);
+  assert.match(failed.status.textContent, /email language could not be saved/);
+  console.log('Home language selection tests passed.');
+})().catch((error) => { console.error(error); process.exitCode = 1; });

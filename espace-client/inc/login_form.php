@@ -15,7 +15,7 @@ if ($returnToTarifs) {
     $returnDestination = 'tarifs.php';
     $registerDestination = 'register.php?next=tarifs';
 } elseif ($returnToAvis) {
-    $returnDestination = 'messages.php#avis';
+    $returnDestination = 'dashboard.php?conversation=general#avis';
     $registerDestination = 'register.php?next=avis';
 }
 $connectedUser = current_user();

@@ -4,7 +4,7 @@ require __DIR__ . '/inc/bootstrap.php';
 
 $returnToTarifs = ($_GET['next'] ?? '') === 'tarifs';
 $returnToAvis = ($_GET['next'] ?? '') === 'avis';
-$returnDestination = $returnToTarifs ? 'tarifs.php' : ($returnToAvis ? 'messages.php#avis' : null);
+$returnDestination = $returnToTarifs ? 'tarifs.php' : ($returnToAvis ? 'dashboard.php?conversation=general#avis' : null);
 if (current_user()) {
     redirect($returnDestination ?? 'index.php');
 }
@@ -81,11 +81,7 @@ page_header('Créer un compte');
   <?= csrf_field() ?>
   <label>Nom<input type="text" name="name" required maxlength="120" autocomplete="name" value="<?= e($name) ?>"></label>
   <label>Adresse e-mail<input type="email" name="email" required maxlength="190" autocomplete="username" value="<?= e($email) ?>"></label>
-  <label>Langue des e-mails <select name="language" required<?= $_SERVER['REQUEST_METHOD'] === 'GET' ? ' data-language-default' : '' ?>>
-    <?php foreach (['fr' => 'Français', 'en' => 'English', 'es' => 'Español'] as $code => $label): ?>
-    <option value="<?= e($code) ?>"<?= $language === $code ? ' selected' : '' ?>><?= e($label) ?></option>
-    <?php endforeach; ?>
-  </select></label>
+  <input type="hidden" name="language" value="<?= e($language) ?>" data-language-default>
   <label><input type="checkbox" name="marketing" value="yes"<?= $marketing ? ' checked' : '' ?>> Je souhaite recevoir des communications commerciales par e-mail. Je peux retirer mon consentement dans mon espace client.</label>
   <label>Mot de passe (12 caractères minimum)<input type="password" name="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
   <label>Confirmer le mot de passe<input type="password" name="confirm" required minlength="12" maxlength="200" autocomplete="new-password"></label>

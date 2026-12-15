@@ -4,6 +4,10 @@ require __DIR__ . '/inc/bootstrap.php';
 
 $user = require_login();
 $isAdmin = $user['role'] === 'admin';
+if (!$isAdmin && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $projectId = (int) ($_GET['projet'] ?? 0);
+    redirect($projectId > 0 ? 'dashboard.php?projet=' . $projectId . '#messages' : 'dashboard.php?conversation=general');
+}
 ensure_messages_table();
 ensure_reviews_table();
 ensure_crm_columns();
@@ -94,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             log_activity((int) $user['id'], 'message');
             notify_admin('Nouveau message de ' . $user['name'], $user['name'] . ' (' . $user['email'] . ') vous a écrit'
                 . ($project ? ' au sujet du projet « ' . $project['title'] . ' »' : '') . " :\n\n" . mb_substr($body, 0, 500));
-        } elseif (!notify_client($clientId, 'message', 'messages.php' . ($project ? '?projet=' . $projectId : ''))) {
+        } elseif (!notify_client($clientId, 'message', $project ? 'dashboard.php?projet=' . $projectId . '#messages' : 'dashboard.php?conversation=general#messages')) {
             $_SESSION['message_mail_warning'] = true;
         }
         $params = [];

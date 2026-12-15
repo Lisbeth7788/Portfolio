@@ -466,7 +466,31 @@
     "Le message doit contenir entre 1 et 3000 caractères.": ["The message must contain between 1 and 3,000 characters.", "El mensaje debe contener entre 1 y 3000 caracteres."],
     "À valider": ["Awaiting approval", "Pendiente de validación"],
     "Publié": ["Published", "Publicado"],
-    "Non publié": ["Not published", "No publicado"]
+    "Non publié": ["Not published", "No publicado"],
+    "Enregistrer mon estimation": ["Save my estimate", "Guardar mi estimación"],
+    "Enregistrer cette estimation ne constitue ni une commande ni une demande de devis.": ["Saving this estimate is not an order or a quote request.", "Guardar esta estimación no constituye un pedido ni una solicitud de presupuesto."],
+    "Votre estimation a été enregistrée.": ["Your estimate has been saved.", "Su estimación se ha guardado."],
+    "Inclus dans l’offre": ["Included in the offer", "Incluido en la oferta"],
+    "Vous pourrez ensuite ajouter vos précisions et envoyer votre demande depuis votre espace client.": ["You can then add details and send your request from your client area.", "Después podrá añadir detalles y enviar su solicitud desde su área de cliente."],
+    "Ajoutez vos précisions ci-dessous, puis envoyez votre demande à DUC DEV.": ["Add your details below, then send your request to DUC DEV.", "Añada sus detalles a continuación y envíe su solicitud a DUC DEV."],
+    "Votre demande est en attente d’une réponse. Vous pouvez échanger dans la conversation de ce projet.": ["Your request is awaiting a response. You can continue the discussion in this project's conversation.", "Su solicitud está pendiente de respuesta. Puede continuar la conversación de este proyecto."],
+    "Votre message est facultatif. Il sera ajouté à la conversation lorsque vous enverrez votre demande.": ["Your message is optional. It will be added to the conversation when you send your request.", "Su mensaje es opcional. Se añadirá a la conversación cuando envíe su solicitud."],
+    "Envoyer ma demande": ["Send my request", "Enviar mi solicitud"],
+    "Continuer vers mon espace": ["Continue to my account", "Continuar a mi área de cliente"],
+    "Récapitulatif de mon devis estimatif": ["My estimate summary", "Resumen de mi presupuesto estimado"],
+    "Estimation enregistrée à titre indicatif ; elle ne constitue ni une commande ni un devis définitif.": ["Saved indicative estimate; this is neither an order nor a final quotation.", "Estimación orientativa guardada; no constituye un pedido ni un presupuesto definitivo."],
+    "Messages du projet :": ["Project messages:", "Mensajes del proyecto:"],
+    "Montant proposé :": ["Proposed amount:", "Importe propuesto:"],
+    "Aucun paiement n’est proposé sur le site. Vous pouvez discuter de cette proposition dans vos messages.": ["No payments are offered on this site. You can discuss this proposal in your messages.", "No se ofrecen pagos en este sitio. Puede hablar de esta propuesta en sus mensajes."],
+    "Ces tarifs indicatifs sont réservés aux personnes connectées. Les montants et estimations permettent de discuter de votre projet et ne constituent pas un devis définitif. Aucun paiement ni commande ne peut être effectué en ligne.": ["These indicative prices are available to signed-in users. The amounts and estimates help you discuss your project and do not constitute a final quotation. No online payment or order is available.", "Estos precios orientativos están reservados a usuarios conectados. Los importes y estimaciones permiten hablar de su proyecto y no constituyen un presupuesto definitivo. No se pueden realizar pagos ni pedidos en línea."],
+    "Votre demande a été envoyée à DUC DEV.": ["Your request has been sent to DUC DEV.", "Su solicitud se ha enviado a DUC DEV."],
+    "Cette estimation ne peut pas être envoyée. Vérifiez son statut.": ["This estimate cannot be sent. Check its status.", "Esta estimación no se puede enviar. Compruebe su estado."],
+    "Sélectionnez une offre ou au moins une option.": ["Select an offer or at least one option.", "Seleccione una oferta o al menos una opción."],
+    "Vérifiez votre sélection et réessayez.": ["Check your selection and try again.", "Compruebe su selección y vuelva a intentarlo."],
+    "Cette offre n’est plus disponible. Choisissez une autre offre.": ["This offer is no longer available. Choose another offer.", "Esta oferta ya no está disponible. Elija otra oferta."],
+    "Estimation enregistrée à titre indicatif ; elle ne constitue ni une commande ni un devis.": ["Saved indicative estimate; this is neither an order nor a quote.", "Estimación orientativa guardada; no constituye un pedido ni un presupuesto."],
+    "Cette estimation est momentanément indisponible. Contactez-nous pour la vérifier.": ["This estimate is temporarily unavailable. Contact us to check it.", "Esta estimación no está disponible temporalmente. Contáctenos para comprobarla."],
+    "Mes messages": ["My messages", "Mis mensajes"]
   };
 
   for (const status of ['Accepté', 'Payé', 'En cours', 'Terminé']) {
@@ -482,13 +506,18 @@
   const status = document.querySelector('#home-language-status');
   const clientPage = document.body.hasAttribute('data-client-language');
   const emailLanguage = clientPage ? document.querySelector('[data-language-default]') : null;
-  let emailLanguageEdited = false;
-  if (emailLanguage) emailLanguage.addEventListener('change', () => { emailLanguageEdited = true; });
   const storageMessages = {
     fr: 'La langue ne peut pas être mémorisée dans ce navigateur.',
     en: 'The language cannot be saved in this browser.',
     es: 'No se puede guardar el idioma en este navegador.'
   };
+  const syncMessages = {
+    fr: 'La langue des e-mails n’a pas pu être enregistrée. Réessayez.',
+    en: 'The email language could not be saved. Please try again.',
+    es: 'No se pudo guardar el idioma de los correos. Vuelva a intentarlo.'
+  };
+  let syncFailed = false;
+  let syncQueue = Promise.resolve();
   const textNodes = [];
   const attributes = [];
   const ratings = clientPage ? [...document.querySelectorAll('[data-i18n-rating]')].map((element) => [element, element.getAttribute('aria-label')]) : [];
@@ -537,9 +566,8 @@
     }
     document.documentElement.lang = language;
     selector.value = language;
-    if (emailLanguage && !emailLanguageEdited) emailLanguage.value = language;
-    status.textContent = storageFailed ? storageMessages[language] : '';
-    status.hidden = !storageFailed;
+    if (emailLanguage) emailLanguage.value = language;
+    updateStatus(language, storageFailed);
     document.dispatchEvent(new Event('ducdev-language-change'));
     if (!clientPage && window.location.hostname !== 'ducdev.fr') {
       document.querySelectorAll('a[href]').forEach((link) => {
@@ -552,11 +580,39 @@
     }
   }
 
+  function updateStatus(language, storageFailed) {
+    status.textContent = [storageFailed ? storageMessages[language] : '', syncFailed ? syncMessages[language] : ''].filter(Boolean).join(' ');
+    status.hidden = !storageFailed && !syncFailed;
+  }
+
+  function syncEmailLanguage(language) {
+    const url = clientPage ? 'language-preference.php' : '/espace-client/language-preference.php';
+    syncQueue = syncQueue.then(async () => {
+      const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error('Unable to check the client session.');
+      const session = await response.json();
+      if (session.connected) {
+        if (typeof session.csrf !== 'string') throw new Error('Missing language preference token.');
+        const body = new URLSearchParams({ csrf: session.csrf, language });
+        const saved = await fetch(url, { method: 'POST', credentials: 'same-origin', body });
+        if (!saved.ok || (await saved.json()).saved !== true) throw new Error('Unable to save the email language.');
+      }
+      syncFailed = false;
+    }).catch((error) => {
+      console.error('Unable to synchronise the email language.', error);
+      syncFailed = true;
+    }).then(() => updateStatus(selector.value, storageFailed));
+  }
+
   let storedLanguage = 'fr';
   let storageFailed = false;
+  let hasSavedLanguage = false;
   try {
     const saved = localStorage.getItem('ducdev-public-language');
-    if (['fr', 'en', 'es'].includes(saved)) storedLanguage = saved;
+    if (['fr', 'en', 'es'].includes(saved)) {
+      storedLanguage = saved;
+      hasSavedLanguage = true;
+    }
   } catch (error) {
     console.error('Unable to read the public language preference.', error);
     storageFailed = true;
@@ -566,6 +622,7 @@
     const incoming = url.searchParams.get('site_lang');
     if (['fr', 'en', 'es'].includes(incoming)) {
       storedLanguage = incoming;
+      hasSavedLanguage = true;
       try {
         localStorage.setItem('ducdev-public-language', incoming);
       } catch (error) {
@@ -577,6 +634,7 @@
     }
   }
   applyLanguage(storedLanguage, storageFailed);
+  if (clientPage && document.body.hasAttribute('data-sync-language') && hasSavedLanguage) syncEmailLanguage(storedLanguage);
   selector.disabled = false;
   selector.addEventListener('change', () => {
     storageFailed = false;
@@ -587,6 +645,9 @@
       storageFailed = true;
     }
     applyLanguage(selector.value, storageFailed);
+    if ((clientPage && document.body.hasAttribute('data-sync-language')) || (!clientPage && window.location.hostname === 'ducdev.fr')) {
+      syncEmailLanguage(selector.value);
+    }
   });
   for (const root of document.querySelectorAll('.navigation, .form-feedback, [data-turnstile-status], [data-i18n-status]')) {
     new MutationObserver(() => {

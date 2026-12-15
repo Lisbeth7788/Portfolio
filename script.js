@@ -141,7 +141,7 @@ if (accountLink && window.location.hostname === 'ducdev.fr') {
       if (reviewActions) {
         const reviewLink = document.createElement('a');
         reviewLink.className = 'button button-primary';
-        reviewLink.href = '/espace-client/messages.php#avis';
+        reviewLink.href = '/espace-client/dashboard.php?conversation=general#avis';
         reviewLink.textContent = 'Donner mon avis';
         reviewActions.replaceChildren(reviewLink);
       }

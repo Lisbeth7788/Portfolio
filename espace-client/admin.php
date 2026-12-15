@@ -121,12 +121,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             || payment_cents($current['price']) !== payment_cents($price);
                         $pdo->prepare('UPDATE messages SET project_id = NULL WHERE project_id = ? AND (user_id <> ? OR ? IS NULL)')
                             ->execute([$id, $uid, $uid]);
-                        $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, due_date = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ?, stripe_session = ?, confirmed_payment_session = ?, confirmed_payment_amount = ?, confirmed_payment_user_id = ? WHERE id = ?')
+                        $ownerChanged = (int) $current['user_id'] !== (int) $uid;
+                        $pdo->prepare('UPDATE projects SET user_id = ?, title = ?, description = ?, price = ?, delay_label = ?, due_date = ?, status = ?, service = ?, options = ?, budget = ?, wanted_delay = ?, admin_note = ?, stripe_session = ?, confirmed_payment_session = ?, confirmed_payment_amount = ?, confirmed_payment_user_id = ?, offer_id = ?, estimate_snapshot = ? WHERE id = ?')
                             ->execute([$uid, $title, $description, $price, $delay, $dueDate, $status, $service, $options, $budget, $wanted, $note,
                                 $changedPayment ? null : $current['stripe_session'],
                                 $changedPayment ? null : $current['confirmed_payment_session'],
                                 $changedPayment ? null : $current['confirmed_payment_amount'],
-                                $changedPayment ? null : $current['confirmed_payment_user_id'], $id]);
+                                $changedPayment ? null : $current['confirmed_payment_user_id'],
+                                $ownerChanged ? null : $current['offer_id'], $ownerChanged ? null : $current['estimate_snapshot'], $id]);
                         $pdo->commit();
                         $message = 'Projet enregistré.';
                         if ($uid && ((int) $current['user_id'] !== $uid
@@ -672,6 +674,25 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
 <?php elseif ($tab === 'projet'): ?>
 <p class="small"><a href="admin.php?tab=clients">← Retour aux clients et projets</a></p>
 <h1><?= $project ? 'Modifier le projet' : 'Nouveau projet' ?></h1>
+<?php if ($project && $project['estimate_snapshot'] !== null):
+    try {
+        $clientEstimate = decode_estimate_snapshot((string) $project['estimate_snapshot']);
+    } catch (JsonException | UnexpectedValueException $exception) {
+        error_log('Lecture de l’estimation impossible : ' . $exception->getMessage());
+        $clientEstimate = null;
+    }
+?>
+<section class="card">
+  <h2>Estimation enregistrée par le client</h2>
+  <?php if ($clientEstimate === null): ?>
+    <p class="alert" role="alert">Cette estimation est momentanément indisponible. Vérifiez le projet avec le client.</p>
+  <?php else: ?>
+    <?php if (!empty($clientEstimate['offer_features'])): ?><ul><?php foreach ($clientEstimate['offer_features'] as $feature): ?><li><?= e($feature) ?></li><?php endforeach; ?></ul><?php endif; ?>
+    <table class="quote"><?php foreach ($clientEstimate['lines'] as [$label, $amount]): ?><tr><td><?= e($label) ?></td><td><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></td></tr><?php endforeach; ?>
+    <?php if ($clientEstimate['complete']): ?><tr class="total"><td>Total estimé</td><td><?= e(money((string) $clientEstimate['total'])) ?></td></tr><?php endif; ?></table>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 <?php if ($project && in_array($project['status'], ['accepte', 'paye', 'encours', 'termine'], true) && empty($project['confirmed_payment_session'])): ?>
 <p class="alert" role="alert">Statut existant conservé : aucun paiement confirmé n’a été enregistré avec ce nouveau parcours. Vérifiez ce projet avant de poursuivre.</p>
 <?php endif; ?>

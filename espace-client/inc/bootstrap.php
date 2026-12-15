@@ -262,7 +262,7 @@ function ensure_offers_schema(): void
     ensure_schema_columns($pdo, 'offers', ['features' => 'TEXT NULL', 'delay_label' => "VARCHAR(80) NOT NULL DEFAULT ''", 'service' => "VARCHAR(30) NOT NULL DEFAULT ''"]);
     $pdo->exec('CREATE TABLE IF NOT EXISTS option_prices (opt_key VARCHAR(40) PRIMARY KEY, amount DECIMAL(10,2) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
     foreach (['offers' => ['price_amount' => 'DECIMAL(10,2) NULL'], 'projects' => [
-        'offer_id' => 'INT NULL', 'stripe_session' => 'VARCHAR(120) NULL',
+        'offer_id' => 'INT NULL', 'estimate_snapshot' => 'TEXT NULL', 'stripe_session' => 'VARCHAR(120) NULL',
         'confirmed_payment_session' => 'VARCHAR(120) NULL', 'confirmed_payment_amount' => 'DECIMAL(10,2) NULL',
         'confirmed_payment_user_id' => 'INT UNSIGNED NULL',
     ]] as $table => $cols) {
@@ -388,6 +388,26 @@ function quote(?int $offerId, string $optionsCsv): array
         $amount === null ? $complete = false : $total += $amount;
     }
     return ['lines' => $lines, 'total' => $total, 'complete' => $complete && $lines !== [] && $total > 0];
+}
+
+function decode_estimate_snapshot(string $snapshot): array
+{
+    $estimate = json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($estimate) || !isset($estimate['lines'], $estimate['total'], $estimate['complete'])
+        || !is_array($estimate['lines']) || !is_numeric($estimate['total']) || !is_bool($estimate['complete'])) {
+        throw new UnexpectedValueException('Estimation enregistrée invalide.');
+    }
+    foreach ($estimate['lines'] as $line) {
+        if (!is_array($line) || !isset($line[0]) || !is_string($line[0]) || !array_key_exists(1, $line)
+            || ($line[1] !== null && !is_numeric($line[1]))) {
+            throw new UnexpectedValueException('Ligne d’estimation invalide.');
+        }
+    }
+    if (isset($estimate['offer_features']) && (!is_array($estimate['offer_features'])
+        || count(array_filter($estimate['offer_features'], static fn ($value) => !is_string($value))) > 0)) {
+        throw new UnexpectedValueException('Contenu de l’offre invalide.');
+    }
+    return $estimate;
 }
 
 function stripe_request(string $method, string $path, array $params = [], int $timeout = 15): ?array
@@ -625,9 +645,9 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<link rel="stylesheet" href="espace.css?v=20261215-5"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
-        . ($isAdmin ? '' : '<script src="../public-language.js?v=2" defer></script>')
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=3" defer></script>')
         . '</head><body'
-        . ($isAdmin ? ' class="is-admin"' : ' data-client-language') . '>';
+        . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
     if ($user && !empty($_SESSION['just_connected'])) {
         unset($_SESSION['just_connected']);
         echo '<div data-auth-notice="connected" data-auth-name="' . e($user['name']) . '"></div>';
@@ -674,13 +694,10 @@ function render_main_navigation(?array $user, bool $isAdmin, string $script): vo
 function render_user_navigation(array $user, bool $isAdmin, string $script): void
 {
     $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
+    $unread = $isAdmin ? 0 : unread_count($user);
     echo '<a href="' . ($isAdmin ? 'admin.php' : 'dashboard.php') . '"' . $on($script === 'dashboard.php' || $script === 'admin.php') . '>'
-        . ($isAdmin ? 'Administration' : 'Mon espace') . '</a>';
-    if (!$isAdmin) {
-        $unread = unread_count($user);
-        echo '<a href="messages.php"' . $on($script === 'messages.php') . '>Messages'
-            . ($unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '') . '</a>';
-    }
+        . ($isAdmin ? 'Administration' : 'Mon espace')
+        . ($unread > 0 ? ' <span class="badge">' . $unread . '</span>' : '') . '</a>';
     echo '<form method="post" action="logout.php">' . csrf_field() . '<button type="submit">Déconnexion</button></form>';
 }
 
