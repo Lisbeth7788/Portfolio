@@ -283,10 +283,18 @@ page_header('Mon espace', $user);
     } else {
         $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']);
     } ?>
-<section class="panel" id="projet-<?= $projectId ?>" aria-labelledby="h-edit-<?= $projectId ?>">
-  <h2 id="h-edit-<?= $projectId ?>"><span data-i18n><?= $canEditOrder ? ($toPay ? 'Proposition tarifaire' : ($isDraft ? 'Récapitulatif de mon devis estimatif' : 'Ma demande')) : 'Mon projet' ?></span> : <?= e($edit['title']) ?></h2>
-  <p><span data-i18n>Date de création :</span> <time datetime="<?= e(substr((string) $edit['created_at'], 0, 10)) ?>"><?= e((new DateTimeImmutable((string) $edit['created_at']))->format('d/m/Y')) ?></time></p>
-  <p><span data-i18n>Statut :</span> <span class="pill st-<?= e($edit['status']) ?>" data-i18n><?= e(project_status_label($edit)) ?></span></p>
+<details class="project-card" id="projet-<?= $projectId ?>"<?= $editId === $projectId && (isset($_GET['projet']) || $_SERVER['REQUEST_METHOD'] === 'POST') ? ' open' : '' ?>>
+  <summary class="project-card-summary">
+    <span class="project-card-heading">
+      <span class="project-card-title"><?= e($edit['title']) ?></span>
+      <span class="project-card-date"><span data-i18n>Date de création :</span> <time datetime="<?= e(substr((string) $edit['created_at'], 0, 10)) ?>"><?= e((new DateTimeImmutable((string) $edit['created_at']))->format('d/m/Y')) ?></time></span>
+    </span>
+    <span class="pill st-<?= e($edit['status']) ?>" data-i18n><?= e(project_status_label($edit)) ?></span>
+    <span class="project-card-toggle"><span data-i18n>Détails du projet</span></span>
+  </summary>
+  <div class="project-card-content">
+  <section aria-labelledby="h-edit-<?= $projectId ?>">
+  <h2 id="h-edit-<?= $projectId ?>" data-i18n><?= $canEditOrder ? ($toPay ? 'Proposition tarifaire' : ($isDraft ? 'Récapitulatif de mon devis estimatif' : 'Ma demande')) : 'Mon projet' ?></h2>
   <?php if ($snapshotError): ?><p class="alert" role="alert" data-i18n>Cette estimation est momentanément indisponible. Contactez-nous pour la vérifier.</p><?php endif; ?>
   <?php if ($edit['estimate_snapshot'] !== null && !$snapshotError): ?><p class="small" data-i18n>Estimation enregistrée à titre indicatif ; elle ne constitue ni une commande ni un devis définitif.</p><?php endif; ?>
   <?php if (!empty($est['offer_features'])): ?>
@@ -316,7 +324,7 @@ page_header('Mon espace', $user);
     <form method="post" action="dashboard.php"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $projectId ?>"><button class="btn danger" type="submit" name="action" value="delete">Confirmer la suppression</button></form>
   </details><?php endif; ?>
 </section>
-<section class="panel" aria-labelledby="h-details-<?= $projectId ?>">
+<section class="project-card-details" aria-labelledby="h-details-<?= $projectId ?>">
   <h2 id="h-details-<?= $projectId ?>" data-i18n>Précisions sur mon projet</h2>
   <p class="small" data-i18n>Décrivez votre activité, le thème, les couleurs souhaitées et tout autre besoin particulier. Enregistrez vos précisions avant de quitter cette page : elles seront visibles par DUC DEV.</p>
   <?php if ($isDraft): ?><p class="small" data-i18n>Vos précisions sont facultatives et seront transmises avec votre demande.</p><?php endif; ?>
@@ -327,6 +335,8 @@ page_header('Mon espace', $user);
     <?php if ($isDraft && !$snapshotError): ?><button class="btn" type="submit" name="action" value="send_estimate" data-i18n>Envoyer ma demande</button><?php endif; ?>
   </form>
 </section>
+  </div>
+</details>
 <?php endforeach; ?>
 
 <?php if ($generalConversation || !$mine): ?>

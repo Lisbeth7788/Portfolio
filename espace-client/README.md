@@ -27,7 +27,7 @@ Les notifications et les liens de compte utilisent `ducdev.fr`. Vérifier auprè
 L'utilisateur MySQL doit pouvoir créer les tables `contact_rate_limits` et `public_contacts`. La première limite les demandes par empreinte IP ; les entrées de plus de 24 heures sont supprimées lors d'une demande ultérieure. Si la base est indisponible, le formulaire signale l'échec au visiteur.
 
 ## Projets et messages
-Chaque projet apparaît dans l'espace client avec sa date de création, son récapitulatif et son champ de précisions. La messagerie n'est plus affichée aux clients ; l'administration consulte les messages conservés et contacte les clients par e-mail. Les messages d'un projet supprimé ou réattribué sont conservés dans la conversation générale de leur ancien propriétaire.
+Chaque projet apparaît dans une carte compacte indiquant son nom, sa date de création et son statut. Le client peut l'ouvrir pour consulter son récapitulatif et modifier ses précisions. La messagerie n'est plus affichée aux clients ; l'administration consulte les messages conservés et contacte les clients par e-mail. Les messages d'un projet supprimé ou réattribué sont conservés dans la conversation générale de leur ancien propriétaire.
 
 Depuis les tarifs, le client peut enregistrer une estimation indicative avec son offre et ses options, puis est redirigé vers son espace. Les choix et montants affichés au moment de l'enregistrement sont conservés dans le projet, même si les tarifs changent ensuite ; ils ne constituent ni un devis définitif ni une commande. Le client peut ajouter des précisions facultatives puis envoyer sa demande : l'administration retrouve l'estimation et les précisions, qui restent également conservées dans la conversation administrative du projet.
 

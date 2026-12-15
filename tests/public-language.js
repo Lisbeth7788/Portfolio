@@ -87,6 +87,9 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
 
 const page = setup({ saved: 'en' });
 assert.equal(page.heading.nodeValue, ' Your digital presence should ');
+page.feedback.nodes.push(page.node('Détails du projet'));
+page.notify();
+assert.equal(page.feedback.nodes[0].nodeValue, 'Project details');
 assert.equal(page.privateContent.nodeValue, 'Accueil');
 assert.equal(page.attribute.value, 'Main navigation');
 assert.equal(page.root.lang, 'en');
@@ -95,6 +98,7 @@ assert.equal(page.status.hidden, true);
 assert.equal(page.status.textContent, '');
 page.selector.value = 'es';
 page.selector.change();
+assert.equal(page.feedback.nodes[0].nodeValue, 'Detalles del proyecto');
 assert.equal(page.heading.nodeValue, ' Su presencia digital debe ');
 assert.equal(page.data.get('ducdev-public-language'), 'es');
 assert.equal(page.attribute.value, 'Navegación principal');
@@ -103,6 +107,7 @@ assert.equal(page.status.textContent, '');
 page.navigation.nodes.push(page.node('Déconnexion'));
 page.notify();
 assert.equal(page.navigation.nodes.at(-1).nodeValue, 'Cerrar sesión');
+page.feedback.nodes.shift();
 page.feedback.nodes.push(page.node('Votre demande a bien été enregistrée. Nous vous répondrons par e-mail.'));
 page.notify();
 assert.equal(page.feedback.nodes[0].nodeValue, 'Su solicitud se ha registrado correctamente. Le responderemos por correo electrónico.');

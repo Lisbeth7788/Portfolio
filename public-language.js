@@ -380,6 +380,7 @@
     "Mon estimation": ["My estimate", "Mi estimación"],
     "Ma demande": ["My request", "Mi solicitud"],
     "Mon projet": ["My project", "Mi proyecto"],
+    "Détails du projet": ["Project details", "Detalles del proyecto"],
     "Statut :": ["Status:", "Estado:"],
     "À finaliser": ["To be finalised", "Por finalizar"],
     "Devis à préparer": ["Quote to prepare", "Presupuesto por preparar"],

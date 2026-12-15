@@ -62,6 +62,7 @@ async function login(email, isAdmin = false) {
   assert.ok(dashboard.text.includes('(SEO)'));
   assert.ok(dashboard.text.includes('name="description"'));
   assert.ok(dashboard.text.includes('id="projet-' + id + '"'));
+  assert.ok(dashboard.text.includes('id="projet-' + id + '" open>'), 'A newly saved estimate should be expanded');
   assert.match(dashboard.text, /<time datetime="\d{4}-\d{2}-\d{2}">\d{2}\/\d{2}\/\d{4}<\/time>/);
   assert.ok(!dashboard.text.includes('id="messages"'));
   assert.ok(!dashboard.text.includes('value="send_message"'));
@@ -84,15 +85,30 @@ async function login(email, isAdmin = false) {
   const secondId = Number(secondSaved.location.split('=')[1]);
   const multiple = await request('dashboard.php', first);
   assert.ok(multiple.text.indexOf('id="projet-' + secondId + '"') < multiple.text.indexOf('id="projet-' + id + '"'));
+  for (const projectId of [secondId, id]) {
+    const card = multiple.text.match(new RegExp('<details class="project-card" id="projet-' + projectId + '"[^>]*>'));
+    assert.ok(card, 'Each project should have its own card');
+    assert.ok(!card[0].includes(' open'), 'Project cards should be collapsed by default');
+  }
+  const selected = await request(saved.location, first);
+  assert.ok(selected.text.includes('id="projet-' + id + '" open>'));
+  assert.ok(selected.text.includes('id="projet-' + secondId + '">'));
   assert.equal((multiple.text.match(/<time datetime="/g) || []).length >= 2, true);
   const savedDetails = await request(secondSaved.location, first, {
     csrf: token, action: 'details', id: secondId, description: 'Boutique verte.'
   });
   assert.equal(savedDetails.status, 200);
+  assert.ok(savedDetails.text.includes('id="projet-' + secondId + '" open>'));
+  assert.ok(savedDetails.text.includes('id="projet-' + id + '">'));
   const secondStart = savedDetails.text.indexOf('id="projet-' + secondId + '"');
   const firstStart = savedDetails.text.indexOf('id="projet-' + id + '"');
   assert.ok(savedDetails.text.slice(secondStart, firstStart).includes('Boutique verte.'));
   assert.ok(!savedDetails.text.slice(firstStart).includes('Boutique verte.'));
+  const invalidDetails = await request(secondSaved.location, first, {
+    csrf: token, action: 'details', id: secondId, description: 'x'.repeat(3001)
+  });
+  assert.ok(invalidDetails.text.includes('id="projet-' + secondId + '" open>'));
+  assert.ok(invalidDetails.text.includes('x'.repeat(3001)));
 
   const sent = await request(saved.location, first, {
     csrf: token, action: 'send_estimate', id, description: 'Site de photographie, couleurs bleues.'
