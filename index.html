@@ -16,10 +16,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215-10">
+  <link rel="stylesheet" href="styles.css?v=20261215-11">
   <link rel="stylesheet" href="header.css?v=20261204-2">
   <script src="header.js?v=20261204-2" defer></script>
   <script src="script.js?v=20261215-1" defer></script>
+  <script src="public-language.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -36,7 +37,7 @@
         <span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
       </button>
 
-      <nav id="navigation-principale" class="navigation" aria-label="Navigation principale">
+      <nav id="navigation-principale" class="navigation navigation-with-language" aria-label="Navigation principale">
         <a href="#accueil">Accueil</a>
         <a href="#services">Services</a>
         <a href="#tarifs">Tarifs</a>
@@ -44,6 +45,14 @@
         <a href="#projets">Projets</a>
         <a href="contact.html">Contact</a>
         <a href="https://ducdev.fr/espace-client/login.php">Connexion</a>
+        <div class="home-language">
+          <label class="sr-only" for="home-language">Langue / Language / Idioma</label>
+          <select id="home-language" aria-describedby="home-language-status" disabled>
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+        </div>
       </nav>
     </div>
   </header>
@@ -52,6 +61,7 @@
     <section id="accueil" class="hero" aria-labelledby="titre-hero">
       <div class="hero-grid">
         <div class="hero-copy">
+          <p class="language-status" id="home-language-status" role="status" hidden>La traduction de l'accueil et du contact est en cours ; certains messages et les autres pages restent en français.</p>
           <p class="eyebrow"><span class="availability-dot" aria-hidden="true"></span> Portfolio · Contact ouvert</p>
           <h1 id="titre-hero">Votre présence digitale doit <em>faire avancer votre activité.</em></h1>
           <p class="hero-intro">Je présente mes projets et mes compétences en développement web et mobile. Les tarifs sont indicatifs et aucune commande ni paiement n'est possible en ligne pour le moment.</p>
