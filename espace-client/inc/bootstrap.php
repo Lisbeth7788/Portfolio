@@ -622,7 +622,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title' . ($isAdmin ? '' : ' data-i18n') . '>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261215-4"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<link rel="stylesheet" href="espace.css?v=20261215-5"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
         . ($isAdmin ? '' : '<script src="../public-language.js?v=2" defer></script>')
@@ -653,7 +653,7 @@ function render_main_navigation(?array $user, bool $isAdmin, string $script): vo
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
         . '<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation-principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button>'
-        . '<nav id="navigation-principale" class="navigation' . ($isAdmin ? '' : ' navigation-with-language') . '" aria-label="Navigation principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
+        . '<nav id="navigation-principale" class="navigation' . ($isAdmin ? '' : ' navigation-with-language' . ($user ? '' : ' navigation-guest')) . '" aria-label="Navigation principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
         . '<a href="' . ($user && !$isAdmin ? 'tarifs.php' : '../index.html#tarifs') . '"' . $on($script === 'tarifs.php') . '>Tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
