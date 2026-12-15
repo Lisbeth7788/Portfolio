@@ -3,6 +3,9 @@ declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 
 $user = require_login('client');
+if (!ONLINE_PAYMENTS_ENABLED) {
+    redirect('dashboard.php');
+}
 ensure_crm_columns();
 ensure_offers_schema();
 $id = (int) ($_GET['projet'] ?? 0);

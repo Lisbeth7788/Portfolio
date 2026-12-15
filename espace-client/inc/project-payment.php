@@ -117,6 +117,9 @@ function active_checkout_change_error(array $project, array $changed): string
 
 function project_status_label(array $project): string
 {
+    if (($project['status'] ?? '') === 'apayer' && defined('ONLINE_PAYMENTS_ENABLED') && !ONLINE_PAYMENTS_ENABLED) {
+        return 'Devis transmis';
+    }
     $label = PROJECT_STATUSES[$project['status']] ?? (string) $project['status'];
     $session = (string) ($project['confirmed_payment_session'] ?? $project['stripe_session'] ?? '');
     if (in_array($project['status'], ['paye', 'accepte', 'encours', 'termine'], true)

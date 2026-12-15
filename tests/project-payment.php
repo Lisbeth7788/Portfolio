@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 const PROJECT_STATUSES = ['paye' => 'Payé', 'encours' => 'En cours'];
+const ONLINE_PAYMENTS_ENABLED = false;
 require __DIR__ . '/../espace-client/inc/project-payment.php';
 
 $config = ['stripe_secret' => ''];
@@ -28,6 +29,7 @@ $project = [
     'confirmed_payment_session' => null, 'confirmed_payment_amount' => null, 'confirmed_payment_user_id' => null,
 ];
 check('unpaid project is blocked', project_status_error($project, 'encours') !== '', true);
+check('pending payment is presented as a quote while payments are disabled', project_status_label($project), 'Devis transmis');
 check('unpaid cannot be marked paid', project_status_error($project, 'paye') !== '', true);
 check('unpaid cannot be completed', project_status_error($project, 'termine') !== '', true);
 check('payment requires price', project_status_error(['user_id' => 3, 'price' => null], 'apayer') !== '', true);

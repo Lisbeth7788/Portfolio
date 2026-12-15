@@ -9,6 +9,7 @@ header('Cache-Control: no-store');
 header("Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
 
 $allowedOrigins = [
+    'https://ducdev.fr',
     'https://flexible-olive-ostrich-40.hostingersite.com',
     'https://lisbeth7788.github.io',
 ];

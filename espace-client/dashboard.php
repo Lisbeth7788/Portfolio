@@ -18,33 +18,10 @@ $editId = (int) ($_GET['projet'] ?? 0);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
     require_post();
     $action = (string) ($_POST['action'] ?? 'devis');
-    $pending = (int) $pdo->query("SELECT COUNT(*) FROM projects WHERE status = 'demande'")->fetchColumn();
 
-    if ($action === 'devis') {
-        $title = trim((string) ($_POST['title'] ?? ''));
-        $description = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
-        $service = (string) ($_POST['service'] ?? '');
-        $budget = (string) ($_POST['budget'] ?? '');
-        $wantedDelay = (string) ($_POST['wanted_delay'] ?? '');
-        $options = posted_options();
-        $open = $pdo->prepare("SELECT COUNT(*) FROM projects WHERE user_id = ? AND status = 'demande'");
-        $open->execute([$user['id']]);
-        if (!isset(SERVICES[$service]) || !isset(BUDGETS[$budget]) || !isset(WANTED_DELAYS[$wantedDelay])) {
-            $error = 'Choisissez le type de projet.';
-        } elseif ((int) $open->fetchColumn() >= 5) {
-            $error = 'Vous avez déjà plusieurs demandes en attente de traitement.';
-        } elseif ($pending >= MAX_PENDING_REQUESTS) {
-            $error = 'Les demandes sont momentanément suspendues. Merci de réessayer plus tard.';
-        } else {
-            $title = $title !== '' ? mb_substr($title, 0, 150) : SERVICES[$service];
-            $pdo->prepare("INSERT INTO projects (user_id, title, description, service, options, budget, wanted_delay, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'demande')")
-                ->execute([$user['id'], $title, $description, $service, $options, $budget, $wantedDelay]);
-            log_activity((int) $user['id'], 'demande', $title);
-            notify_admin('Nouvelle demande de projet', $user['name'] . ' (' . $user['email'] . ") :\n" . SERVICES[$service] . ' — ' . $title
-                . "\nOptions : " . option_labels($options) . "\nBudget : " . BUDGETS[$budget] . "\nDélai souhaité : " . WANTED_DELAYS[$wantedDelay]
-                . "\n\n" . mb_substr($description, 0, 500));
-            $notice = 'Votre demande a bien été envoyée. Vous recevrez une réponse dans votre espace.';
-        }
+    if ($action === 'devis' || $action === 'submit') {
+        $error = 'Pour toute demande concernant votre projet, utilisez le formulaire de contact.';
+        $editId = (int) ($_POST['id'] ?? 0);
     } elseif ($action === 'details') {
         $id = (int) ($_POST['id'] ?? 0);
         $description = trim((string) ($_POST['description'] ?? ''));
@@ -108,37 +85,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
         } elseif ($action === 'accept' && in_array($project['status'], ['brouillon', 'demande'], true)) {
             $error = 'Une estimation ne remplace pas un devis. Envoyez votre demande pour recevoir un devis séparément.';
             $editId = $id;
-        } elseif ($action === 'save' || $action === 'submit') {
+        } elseif ($action === 'save') {
             $budget = (string) ($_POST['budget'] ?? $project['budget']);
             $wantedDelay = (string) ($_POST['wanted_delay'] ?? $project['wanted_delay']);
-            $description = $action === 'submit' ? (string) $project['description'] : mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
+            $description = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 3000);
             $options = (string) $project['options'];
             $editId = $id;
             if (!isset(BUDGETS[$budget]) || !isset(WANTED_DELAYS[$wantedDelay])) {
                 $error = 'Vérifiez le budget et le délai.';
-            } elseif ($action === 'submit' && $project['status'] === 'brouillon' && $pending >= MAX_PENDING_REQUESTS) {
-                $error = 'Les demandes sont momentanément suspendues. Merci de réessayer plus tard.';
             } else {
-                $send = $action === 'submit' && $project['status'] === 'brouillon';
                 $pdo->prepare('UPDATE projects SET options = ?, budget = ?, wanted_delay = ?, description = ?, status = ?, admin_seen = ? WHERE id = ? AND user_id = ?')
-                    ->execute([$options, $budget, $wantedDelay, $description, $send ? 'demande' : $project['status'], $send ? 0 : (int) $project['admin_seen'], $id, $user['id']]);
-                if ($send) {
-                    log_activity((int) $user['id'], 'demande', (string) $project['title']);
-                    notify_admin('Nouvelle commande', $user['name'] . ' (' . $user['email'] . ") :\n" . $project['title']
-                        . "\nOptions : " . option_labels($options) . "\nBudget : " . BUDGETS[$budget] . "\nDélai souhaité : " . WANTED_DELAYS[$wantedDelay]
-                        . "\n\n" . mb_substr($description, 0, 500));
-                    $notice = 'Votre demande de devis a bien été envoyée. Vous recevrez un prix dans votre espace avant le paiement.';
-                    $editId = 0;
-                } else {
-                    $notice = 'Modifications enregistrées.';
-                }
+                    ->execute([$options, $budget, $wantedDelay, $description, $project['status'], (int) $project['admin_seen'], $id, $user['id']]);
+                $notice = 'Modifications enregistrées.';
             }
         }
     }
 }
 
 $edit = null;
-if (($_GET['paiement'] ?? '') === 'retour' && $editId > 0 && $isClient) {
+if (ONLINE_PAYMENTS_ENABLED && ($_GET['paiement'] ?? '') === 'retour' && $editId > 0 && $isClient) {
     $q = $pdo->prepare("SELECT id, title, user_id, stripe_session, price FROM projects WHERE id = ? AND user_id = ? AND status = 'apayer'");
     $q->execute([$editId, $user['id']]);
     if (($pp = $q->fetch()) && $pp['stripe_session']) {
@@ -164,10 +129,10 @@ if (($_GET['paiement'] ?? '') === 'retour' && $editId > 0 && $isClient) {
         }
     }
 }
-if (($_GET['paiement'] ?? '') === 'demo') {
+if (ONLINE_PAYMENTS_ENABLED && ($_GET['paiement'] ?? '') === 'demo') {
     $notice = 'Paiement simulé confirmé pour le test : aucun argent réel n’a été débité.';
 }
-if (($_GET['paiement'] ?? '') === 'indisponible') {
+if (ONLINE_PAYMENTS_ENABLED && ($_GET['paiement'] ?? '') === 'indisponible') {
     $error = 'Le paiement ne peut pas être lancé ou vérifié pour le moment. Réessayez plus tard ou contactez-nous.';
 }
 if ($editId > 0 && $isClient) {
@@ -189,7 +154,7 @@ page_header('Mon espace', $user);
 <?php if ($edit): $chosen = array_filter(explode(',', (string) $edit['options'])); $isDraft = $edit['status'] === 'brouillon'; $toPay = $edit['status'] === 'apayer'; $canEditOrder = in_array($edit['status'], ['brouillon', 'demande', 'apayer'], true);
     $est = quote($edit['offer_id'] ? (int) $edit['offer_id'] : null, (string) $edit['options']); ?>
 <section class="panel" aria-labelledby="h-edit">
-  <h2 id="h-edit"><?= $canEditOrder ? ($toPay ? 'Paiement' : ($isDraft ? 'Finaliser ma commande' : 'Modifier ma demande')) : 'Mon projet' ?> : <?= e($edit['title']) ?></h2>
+  <h2 id="h-edit"><?= $canEditOrder ? ($toPay ? 'Proposition tarifaire' : ($isDraft ? 'Mon estimation' : 'Ma demande')) : 'Mon projet' ?> : <?= e($edit['title']) ?></h2>
   <p>Statut : <span class="pill st-<?= e($edit['status']) ?>"><?= e(project_status_label($edit)) ?></span></p>
   <?php if ($est['lines']): ?>
   <table class="quote" aria-label="Estimation">
@@ -198,19 +163,18 @@ page_header('Mon espace', $user);
   </table>
   <?php endif; ?>
   <?php if ($toPay): ?>
-  <p class="small">Montant proposé : <strong><?= e(money((string) $edit['price'])) ?></strong>. L’étude du projet commence après le paiement intégral confirmé.</p>
+  <p class="small">Montant proposé : <strong><?= e(money((string) $edit['price'])) ?></strong>. Aucun paiement n’est proposé sur le site. Pour discuter de cette proposition, utilisez le formulaire de contact.</p>
   <div class="row">
-    <a class="btn" href="pay.php?projet=<?= (int) $edit['id'] ?>">Payer <?= e(money((string) $edit['price'])) ?></a>
-    <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen">Modifier ma commande</button></form>
+    <a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a>
+    <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>"><button class="btn ghost-dark" type="submit" name="action" value="reopen">Modifier mon estimation</button></form>
   </div>
   <?php elseif ($canEditOrder): ?>
   <?php if ($isDraft): ?>
-  <p class="small">L’estimation est indicative. Envoyez votre demande pour recevoir un devis séparément avant le paiement.</p>
-  <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
-    <button class="btn" type="submit" name="action" value="submit">Demander un devis</button>
-  </form>
+  <p class="small">Cette estimation est indicative. Pour discuter de votre besoin ou demander un devis, utilisez le formulaire de contact.</p>
+  <p><a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a></p>
   <?php else: ?>
-  <p class="small">Votre demande est en attente d’un devis transmis séparément. Après son acceptation écrite, le prix sera indiqué ici.</p>
+  <p class="small">Votre demande est en attente d’une réponse. Pour ajouter une question, utilisez le formulaire de contact.</p>
+  <p><a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a></p>
   <?php endif; ?>
   <?php endif; ?>
   <?php if ($canEditOrder): ?><details class="confirm" id="supprimer"><summary>Supprimer ce projet</summary>

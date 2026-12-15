@@ -24,6 +24,7 @@ const SESSION_IDLE_SECONDS = 1800;
 const MAX_FAILED_PER_EMAIL = 5;
 const MAX_FAILED_PER_IP = 20;
 const LOCK_MINUTES = 15;
+const ONLINE_PAYMENTS_ENABLED = false;
 const BASE_URL = 'https://flexible-olive-ostrich-40.hostingersite.com/espace-client';
 const MAIL_FROM = 'DUC DEV <no-reply@flexible-olive-ostrich-40.hostingersite.com>';
 

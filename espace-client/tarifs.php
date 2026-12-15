@@ -9,50 +9,26 @@ if (!$user) {
 if ($user['role'] === 'admin') {
     redirect('admin.php');
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    http_response_code(405);
+    exit('Pour toute demande, utilisez le formulaire de contact.');
+}
+
 $pdo = db();
 ensure_crm_columns();
 ensure_offers_schema();
-
-$error = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_post();
-    $offerId = (int) ($_POST['offer_id'] ?? 0);
-    $stmt = $pdo->prepare('SELECT id, title, service FROM offers WHERE id = ?');
-    $stmt->execute([$offerId]);
-    $offer = $stmt->fetch();
-    $picked = posted_options();
-    if (!$offer && $picked !== '') {
-        $offer = ['id' => null, 'title' => 'Devis à la carte', 'service' => ''];
-    }
-    $drafts = $pdo->prepare("SELECT COUNT(*) FROM projects WHERE user_id = ? AND status = 'brouillon'");
-    $drafts->execute([$user['id']]);
-    if (!$offer) {
-        $error = 'Choisissez une offre ou au moins une option.';
-    } elseif ((int) $drafts->fetchColumn() >= 5) {
-        $error = 'Vous avez déjà 5 commandes à finaliser. Terminez-en une ou supprimez-en une dans votre espace.';
-    } else {
-        $service = isset(SERVICES[$offer['service']]) ? $offer['service'] : '';
-        $est = quote($offer['id'] ? (int) $offer['id'] : null, $picked);
-        $pdo->prepare("INSERT INTO projects (user_id, title, service, options, offer_id, price, status, admin_seen) VALUES (?, ?, ?, ?, ?, ?, 'brouillon', 1)")
-            ->execute([$user['id'], $offer['title'], $service, $picked, $offer['id'], $est['complete'] ? $est['total'] : null]);
-        header('Location: dashboard.php?projet=' . (int) $pdo->lastInsertId());
-        exit;
-    }
-}
-
 $offers = $pdo->query('SELECT id, title, description, price_label, price_amount, delay_label, features FROM offers ORDER BY sort_order, id')->fetchAll();
 $optPrices = option_prices();
 
 page_header('Tarifs détaillés', $user);
 ?>
 <div class="msg-head centered"><div><h1>Tarifs détaillés</h1>
-<p class="small">Composez votre projet : choisissez une offre et vos options, puis finalisez votre commande dans votre espace.</p></div></div>
-<?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?></div><?php endif; ?>
+<p class="small">Ces tarifs sont réservés aux personnes connectées. Consultez les offres et calculez une estimation indicative ; pour toute question ou demande, utilisez le formulaire de contact. Aucun paiement ni commande ne peut être effectué en ligne.</p></div></div>
 
-<form method="post" id="composer"><?= csrf_field() ?>
+<div id="composer">
 <h2 class="steps-title">1. Choisissez une offre (facultatif)</h2>
 <div class="offer-grid">
-  <label class="pick"><input type="radio" name="offer_id" value="0" data-price="0" checked><h3>À la carte</h3><p>Sans offre de base : composez votre devis uniquement avec les options ci-dessous.</p></label>
+  <label class="pick"><input type="radio" name="offer_id" value="0" data-price="0" checked><h3>À la carte</h3><p>Sans offre de base : calculez une estimation avec les options ci-dessous.</p></label>
 <?php foreach ($offers as $o): ?>
   <?php $lines = array_filter(array_map('trim', preg_split('/\R/u', (string) $o['features']))); ?>
   <label class="pick"><input type="radio" name="offer_id" value="<?= (int) $o['id'] ?>" data-price="<?= e((string) ($o['price_amount'] ?? '')) ?>">
@@ -65,13 +41,15 @@ page_header('Tarifs détaillés', $user);
 <?php endforeach; ?>
 </div>
 
-<h2 class="steps-title">2. Composez votre menu à la carte</h2>
+<h2 class="steps-title">2. Choisissez des options complémentaires</h2>
 <div class="palette">
 <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
   <label class="check"><input type="checkbox" name="options[]" value="<?= e($key) ?>" data-price="<?= e(isset($optPrices[$key]) ? (string) $optPrices[$key] : '') ?>"> <?= e($label) ?><?php if (isset($optPrices[$key])): ?> <strong>+ <?= e(money((string) $optPrices[$key])) ?></strong><?php else: ?> <strong>Sur devis</strong><?php endif; ?></label>
 <?php endforeach; ?>
 </div>
-<p><button class="btn live-total" type="submit" aria-live="polite">Votre estimation : <strong id="total">à calculer</strong></button></p>
-</form>
+<p class="small">L’option « Paiement en ligne » concerne une fonctionnalité à intégrer au site du client ; elle ne permet pas de régler une prestation DUC DEV.</p>
+<p><span class="live-total" aria-live="polite">Votre estimation : <strong id="total">à calculer</strong></span></p>
+</div>
+<p><a class="btn" href="https://ducdev.fr/contact.html#formulaire-contact">Me contacter via le formulaire</a></p>
 <script src="tarifs.js" defer></script>
 <?php page_footer();
