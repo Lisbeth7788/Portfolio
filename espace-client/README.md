@@ -60,7 +60,7 @@ Chaque carte de contact propose « Traduire en français ». La détection et la
 
 Un devis transmis ou refusé peut être remis au statut « Devis à préparer » depuis sa carte ou sa fiche, sauf si un paiement ou une première commande est confirmé. Les contrôles de session de paiement restent applicables. Une remise non confirmée est alors libérée et le prix avant remise restauré ; elle pourra être réservée à nouveau lors de la transmission d'un devis. Le client reçoit une notification de changement de statut.
 
-La page administrative « Messages et avis » présente les conversations et les avis en cartes compactes. Les avis s'ouvrent pour afficher leur contenu et leurs actions de modération ; les filtres et la confirmation de suppression restent disponibles.
+La page administrative « Messages et avis » présente les conversations et les avis en cartes compactes. Les avis s'ouvrent pour afficher leur contenu et leurs actions de modération ; les filtres avec compteurs et la confirmation de suppression restent disponibles.
 
 Le tableau de bord administratif distingue les devis à préparer des projets acceptés, payés ou en cours. Le chiffre d'affaires potentiel additionne les prix renseignés des projets acceptés, payés, en cours ou terminés, y compris les projets de test ; il ne représente pas les paiements effectivement encaissés. Les projets sans prix sont signalés et exclus de la somme.
 
@@ -70,7 +70,7 @@ L'administration peut définir une date d'échéance interne facultative pour ch
 
 Les encaissements confirmés concernent uniquement les projets actuellement au statut « Terminé » et les paiements Stripe live effectués depuis cet espace. Ils additionnent les sommes capturées, moins les remboursements et avant les frais Stripe ; les paiements de démonstration, les paiements de test et les paiements hors Stripe ne sont pas inclus. Ce n'est pas une comptabilité exhaustive : supprimer un projet ou changer son statut le retire du calcul. La vérification nécessite une clé Stripe live dans `inc/config.php`, autorisée à lire les sessions Checkout, leurs PaymentIntents et leurs charges. Si elle échoue, si une charge est contestée ou si plus de 2 500 sessions doivent être vérifiées, le montant est indiqué comme indisponible plutôt que partiel.
 
-Dans « Clients et projets », le total comprend tous les projets, tandis que le badge indique les nouveautés non consultées. Ouvrir un client marque ses projets comme consultés. L'administration peut supprimer un projet quel que soit son statut après confirmation ; ses messages restent dans la conversation générale.
+Dans « Clients et projets », les cartes clients s'ouvrent sur les cartes de leurs projets ; les projets sans compte ont également leurs propres cartes. Le total comprend tous les projets, tandis que le badge indique les nouveautés non consultées. Ouvrir un client marque tous ses projets comme consultés, même avec un filtre actif. L'administration peut changer leur statut ou les supprimer après confirmation ; leurs messages restent dans la conversation générale.
 
 Les colonnes `messages.project_id`, `projects.due_date`, `projects.estimate_snapshot` et les colonnes de confirmation de paiement de `projects` sont ajoutées automatiquement à la première utilisation sur les installations existantes. L'utilisateur MySQL doit disposer du droit `ALTER` sur ces tables.
 

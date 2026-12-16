@@ -248,6 +248,15 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .project-card-content { padding:1rem 1.25rem 1.25rem; border-top:1px solid var(--line); overflow-wrap:anywhere; }
 .project-card-content h2 { margin:0 0 .8rem; font-size:1.1rem; }
 .project-card-details { margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--line); }
+.admin-client-grid, .admin-client-projects { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.8rem; align-items:start; text-align:left; }
+.admin-client-grid { margin:1rem 0 1.5rem; }
+.admin-client-projects { margin-top:.8rem; }
+.admin-client-card[open], .admin-client-project[open] { grid-column:1 / -1; }
+.admin-client-card > .project-card-summary, .admin-client-project > .project-card-summary { min-height:0; aspect-ratio:auto; gap:.55rem; }
+.admin-client-card .project-card-date, .admin-client-project .project-card-date { overflow-wrap:anywhere; }
+.admin-client-project .project-card-content { display:grid; gap:.75rem; }
+.admin-client-project .project-card-content p { margin:0; }
+.admin-orphan-projects { margin-bottom:1.5rem; }
 .contact-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.75rem; margin-top:1rem; }
 .contact-actions form { margin:0; }
 .wrap .contact-actions form.row { justify-content:flex-start; }
@@ -267,9 +276,15 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .admin-conversation-card:focus-visible { outline:3px solid #216653; outline-offset:2px; }
 .admin-conversation-card .badge { justify-self:start; }
 .admin-conversation-card .project-card-toggle::after { transform:rotate(-45deg); margin:0; }
+.admin-review-filters { justify-content:flex-start; margin:.8rem 0 1rem; }
+.admin-review-filters a { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding:.45rem .8rem; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); font-size:.9rem; font-weight:700; text-decoration:none; }
+.admin-review-filters a:hover, .admin-review-filters a:focus-visible { border-color:#216653; }
+.admin-review-filters a.on { border-color:#1d2145; background:#1d2145; color:#fff; }
+.admin-review-filter-count { display:inline-grid; min-width:1.5rem; height:1.5rem; padding:0 .25rem; border-radius:999px; background:#edf1e9; color:#1d2145; place-items:center; font-size:.78rem; }
 .admin-review-card[open] { grid-column:auto; }
 .admin-review-card > .project-card-summary { min-height:0; aspect-ratio:auto; gap:.55rem; }
 .wrap .admin-review-card .review { margin:0; }
+.admin-review-card .review > p:first-child { padding:.8rem; border-radius:10px; background:#f7f8f5; }
 .admin-thread-links { grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr)); }
 .admin-thread-links a.convo { padding:.75rem 1rem; overflow-wrap:anywhere; }
 @media (max-width:640px) { .project-card-summary { padding:.9rem 1rem; } .project-card-content { padding:1rem; } }

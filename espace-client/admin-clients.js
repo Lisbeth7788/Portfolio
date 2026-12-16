@@ -42,7 +42,7 @@ if (clientList) {
       if (!Number.isInteger(result.remaining) || result.remaining < 0) {
         throw new Error('Réponse invalide.');
       }
-      client.querySelectorAll('table .badge').forEach((badge) => badge.remove());
+      client.querySelectorAll('.admin-client-project .badge, .client-unseen-badge').forEach((badge) => badge.remove());
       updateCount(result.remaining);
     } catch (exception) {
       console.error('Marquage des projets impossible :', exception);

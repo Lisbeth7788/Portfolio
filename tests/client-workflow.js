@@ -121,6 +121,18 @@ async function login(email, isAdmin = false) {
   assert.ok(!savedDetails.text.slice(firstStart).includes('Boutique verte.'));
   const adminClients = await request('admin.php?tab=clients', administrator);
   assert.match(adminClients.text, /1 nouveauté\(s\) à consulter/);
+  assert.ok(adminClients.text.includes('class="admin-client-grid"'));
+  assert.ok(adminClients.text.includes('class="project-card admin-client-card" data-client-id="' + clientId + '"'));
+  assert.ok(adminClients.text.includes('id="admin-project-' + secondId + '"'));
+  assert.ok(adminClients.text.includes('Voir le projet et ses précisions'));
+  assert.ok(adminClients.text.includes('Enregistrer le statut'));
+  assert.ok(adminClients.text.includes('Confirmer la suppression'));
+  const seen = await request('admin.php?tab=clients&status=brouillon', administrator, {
+    csrf: csrf(adminClients.text), action: 'mark_client_seen', id: clientId
+  });
+  assert.equal(seen.status, 200);
+  assert.equal(JSON.parse(seen.text).remaining, 0);
+  assert.ok(!(await request('admin.php?tab=clients', administrator)).text.includes('client-unseen-badge'));
   const updatedAdminProject = await request(secondAdminPath, administrator);
   assert.ok(updatedAdminProject.text.includes('Boutique verte.'));
   assert.ok(!updatedAdminProject.text.includes('Site de photographie, couleurs bleues.'));
@@ -252,10 +264,13 @@ async function login(email, isAdmin = false) {
   const after = await request(optionsSaved.location, first);
   assert.ok(!projectHtml(after.text, optionsId).includes('Site multilingue'));
   assert.ok(!projectHtml(after.text, optionsId).includes('Référencement (SEO)'));
-  const statusChange = await request('admin.php', administrator, {
+  const statusChange = await request('admin.php?tab=clients', administrator, {
     csrf: csrf(adminHome.text), action: 'set_status', id: optionsId, status: 'refuse'
   });
   assert.ok(statusChange.text.includes('Refusé'));
+  assert.ok(statusChange.text.includes('data-client-id="' + clientId + '" open>'));
+  assert.ok(statusChange.text.includes('id="admin-project-' + optionsId + '" open>'));
+  assert.ok(statusChange.text.includes('Remettre le devis à préparer'));
   const changedProject = await request('admin.php?tab=projet&id=' + optionsId, administrator);
   assert.ok(changedProject.text.includes('value="refuse" selected'));
   assert.ok(changedProject.text.includes('value="reopen_quote"'));
@@ -331,6 +346,9 @@ async function login(email, isAdmin = false) {
     assert.ok(messages.text.includes('class="admin-message-grid"'));
     assert.ok(messages.text.includes('class="project-card admin-conversation-card"'));
     assert.ok(messages.text.includes('class="project-card admin-review-card"'));
+    assert.ok(messages.text.includes('class="filters admin-review-filters"'));
+    assert.ok(messages.text.includes('class="on" aria-current="page"'));
+    assert.ok(messages.text.includes('class="admin-review-filter-count"'));
     assert.ok(messages.text.includes('Lire l’avis'));
     assert.ok(messages.text.includes('name="id" value="' + reviewId + '"'));
     const published = await request('messages.php', administrator, {

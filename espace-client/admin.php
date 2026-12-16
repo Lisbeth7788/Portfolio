@@ -598,6 +598,29 @@ function confirm_delete(string $action, int $id, string $self, string $label = '
 }
 
 $deleteProjectExplanation = 'Suppression définitive du projet, de son prix et de son statut. Les messages restent dans la conversation générale.';
+
+function render_admin_client_project(array $project, string $action, int $updatedId, string $deleteExplanation): void
+{
+    ?>
+    <details class="project-card admin-client-project" id="admin-project-<?= (int) $project['id'] ?>"<?= $updatedId === (int) $project['id'] ? ' open' : '' ?>>
+      <summary class="project-card-summary">
+        <span class="project-card-title"><?= e($project['title']) ?></span>
+        <?php if (!$project['admin_seen']): ?><span class="badge">Nouveau</span><?php endif; ?>
+        <?= pill($project['status'], $project) ?>
+        <span class="project-card-date">Créé le <time datetime="<?= e(substr((string) $project['created_at'], 0, 10)) ?>"><?= e((new DateTimeImmutable((string) $project['created_at']))->format('d/m/Y')) ?></time></span>
+        <span class="project-card-date">Montant : <?= e(money($project['price'])) ?><?= $project['due_date'] ? ' · Échéance : ' . e(deadline_label($project['due_date'])) : '' ?></span>
+        <span class="project-card-toggle">Voir les actions</span>
+      </summary>
+      <div class="project-card-content">
+        <p><a href="admin.php?tab=projet&amp;id=<?= (int) $project['id'] ?>">Voir le projet et ses précisions</a></p>
+        <p class="small"><?= e(SERVICES[$project['service']] ?? 'Type non précisé') ?><br>Options : <?= e(option_labels((string) $project['options'])) ?><br>Délai : <?= e($project['delay_label'] ?: '—') ?></p>
+        <?= status_form($project, $action) ?>
+        <?= confirm_delete('delete_project', (int) $project['id'], $action, 'Supprimer ce projet', $deleteExplanation) ?>
+      </div>
+    </details>
+    <?php
+}
+
 page_header('Administration', $admin);
 $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="on" aria-current="page"' : '';
 ?>
@@ -920,49 +943,46 @@ $rows = array_values(array_filter($clients, static fn ($c) => ($q === '' || mb_s
     && ($filter === '' || isset($byClient[(int) $c['id']]))));
 $orphans = $q === '' ? ($byClient[0] ?? []) : [];
 $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 'status' => $filter, 'page' => $_GET['page'] ?? 1]);
+$updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['set_status', 'reopen_quote'], true)) ? (int) ($_POST['id'] ?? 0) : 0;
 ?>
 <?php if (!$rows && !$orphans): ?><p class="small">Aucun résultat.</p><?php else: ?>
 <?php $pg = paginate($rows, 'page', 10); ?>
-<div class="cards client-list" id="admin-client-list" data-csrf="<?= e(csrf_token()) ?>">
+<div class="admin-client-grid" id="admin-client-list" data-csrf="<?= e(csrf_token()) ?>">
 <?php foreach ($pg['items'] as $c): $mine = $byClient[(int) $c['id']] ?? []; ?>
-  <?php $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['set_status', 'reopen_quote'], true)) ? (int) ($_POST['id'] ?? 0) : 0;
-  $showUpdated = $updatedProjectId > 0 && array_filter($mine, static fn ($p) => (int) $p['id'] === $updatedProjectId); ?>
-  <details class="card client" data-client-id="<?= (int) $c['id'] ?>"<?= $showUpdated ? ' open' : '' ?>>
-    <summary class="client-summary">
-      <span><strong><?= e($c['name']) ?></strong><?= $c['is_active'] ? '' : ' <span class="pill off">Désactivé</span>' ?><br><span class="small"><?= e($c['email']) ?><?= $c['role'] === 'admin' ? ' · Compte administrateur (tests)' : '' ?></span></span>
-      <span class="small"><?= count($mine) ?> projet(s)<?= $filter !== '' ? ' correspondant au filtre' : '' ?></span>
+  <?php $showUpdated = $updatedProjectId > 0 && array_filter($mine, static fn ($p) => (int) $p['id'] === $updatedProjectId);
+  $clientNew = count(array_filter($mine, static fn ($p) => !$p['admin_seen'])); ?>
+  <details class="project-card admin-client-card" data-client-id="<?= (int) $c['id'] ?>"<?= $showUpdated ? ' open' : '' ?>>
+    <summary class="project-card-summary">
+      <strong class="project-card-title"><?= e($c['name']) ?></strong>
+      <?php if (!$c['is_active']): ?><span class="pill off">Désactivé</span><?php endif; ?>
+      <?php if ($clientNew): ?><span class="badge client-unseen-badge"><?= $clientNew ?> nouveau(x)</span><?php endif; ?>
+      <span class="project-card-date"><?= e($c['email']) ?><?= $c['role'] === 'admin' ? ' · Compte administrateur (tests)' : '' ?></span>
+      <span class="project-card-date"><?= count($mine) ?> projet(s)<?= $filter !== '' ? ' correspondant au filtre' : '' ?></span>
+      <span class="project-card-toggle">Voir les projets</span>
     </summary>
+    <div class="project-card-content">
     <p><a href="admin.php?tab=client&amp;id=<?= (int) $c['id'] ?>">Voir la fiche du compte</a></p>
     <p class="alert" data-seen-error role="alert" hidden></p>
     <noscript><p class="small">Ouvrez la fiche du compte pour marquer ses projets comme consultés.</p></noscript>
     <?php if (!$mine): ?><p class="small">Aucun projet.</p><?php else: ?>
-    <table class="projects">
-      <?php foreach ($mine as $p): ?>
-      <tr>
-        <td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?><br><span class="small"><?= e(SERVICES[$p['service']] ?? '') ?><br>Options : <?= e(option_labels((string) $p['options'])) ?></span></td>
-        <td><?= pill($p['status'], $p) ?></td>
-        <td class="small"><?= e(money($p['price'])) ?><br><?= e($p['delay_label'] ?: '—') ?><?= $p['due_date'] ? '<br>Échéance : ' . e(deadline_label($p['due_date'])) : '' ?></td>
-      </tr>
-      <tr><td colspan="3"><?= status_form($p, $statusAction) ?><?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?></td></tr>
-      <?php endforeach; ?>
-    </table>
+    <div class="admin-client-projects">
+      <?php foreach ($mine as $p): render_admin_client_project($p, $statusAction, $updatedProjectId, $deleteProjectExplanation); endforeach; ?>
+    </div>
     <?php endif; ?>
+    </div>
   </details>
 <?php endforeach; ?>
 </div>
 <?= pager($pg, 'admin.php?tab=clients&q=' . urlencode($q) . '&status=' . urlencode($filter) . '&') ?>
 <?php if ($orphans): ?>
 <h2>Projets sans compte associé</h2>
-<p class="small">Ouvrez un projet pour marquer sa nouveauté comme consultée.</p>
-<div class="card"><table class="projects">
-  <?php foreach ($orphans as $p): ?>
-  <tr><td><a href="admin.php?tab=projet&amp;id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a><?= $p['admin_seen'] ? '' : ' <span class="badge">Nouveau</span>' ?></td><td><?= pill($p['status'], $p) ?></td><td class="small"><?= e(money($p['price'])) ?></td></tr>
-  <tr><td colspan="3"><?= status_form($p, $statusAction) ?><?= confirm_delete('delete_project', (int) $p['id'], $statusAction, 'Supprimer ce projet', $deleteProjectExplanation) ?></td></tr>
-  <?php endforeach; ?>
-</table></div>
+<p class="small">Ouvrez la fiche d'un projet pour marquer sa nouveauté comme consultée.</p>
+<div class="admin-client-projects admin-orphan-projects">
+  <?php foreach ($orphans as $p): render_admin_client_project($p, $statusAction, $updatedProjectId, $deleteProjectExplanation); endforeach; ?>
+</div>
 <?php endif; ?>
 <?php endif; ?>
-<script src="admin-clients.js?v=20261204-1" defer></script>
+<script src="admin-clients.js?v=20261216-2" defer></script>
 
 <?php elseif ($tab === 'client'): ?>
 <p class="back"><a href="admin.php?tab=clients">← Retour aux clients</a></p>

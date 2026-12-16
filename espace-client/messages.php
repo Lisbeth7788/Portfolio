@@ -92,9 +92,9 @@ if ($isAdmin && $clientId === 0) {
     <section class="panel" id="avis" aria-labelledby="h-avis">
       <h2 id="h-avis">Avis des clients <?php if (($counts['attente'] ?? 0) > 0): ?><span class="badge"><?= (int) $counts['attente'] ?> à valider</span><?php endif; ?></h2>
       <p class="small">Un avis publié apparaît dans la section « Avis » du site public, signé du prénom du client uniquement.</p>
-      <nav class="filters" aria-label="Filtrer les avis">
+      <nav class="filters admin-review-filters" aria-label="Filtrer les avis">
         <?php foreach (REVIEW_STATUSES + ['tous' => 'Tous'] as $k => $label): ?>
-          <a href="messages.php?avis=<?= e($k) ?>#avis"<?= $filter === $k ? ' class="on" aria-current="page"' : '' ?>><?= e($label) ?><?= $k !== 'tous' ? ' (' . (int) ($counts[$k] ?? 0) . ')' : '' ?></a>
+          <a href="messages.php?avis=<?= e($k) ?>#avis"<?= $filter === $k ? ' class="on" aria-current="page"' : '' ?>><span><?= e($label) ?></span><?php if ($k !== 'tous'): ?><span class="admin-review-filter-count"><?= (int) ($counts[$k] ?? 0) ?></span><?php endif; ?></a>
         <?php endforeach; ?>
       </nav>
       <div class="admin-message-grid">
@@ -104,7 +104,7 @@ if ($isAdmin && $clientId === 0) {
             <strong class="project-card-title"><?= e($v['name']) ?></strong>
             <span class="stars" aria-label="Note <?= (int) $v['rating'] ?> sur 5"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span>
             <span class="pill rv-<?= e($v['status']) ?>"><?= e(REVIEW_STATUSES[$v['status']]) ?></span>
-            <span class="small"><?= e($v['created_at']) ?></span>
+            <span class="project-card-date">Le <time datetime="<?= e(substr((string) $v['created_at'], 0, 10)) ?>"><?= e((new DateTimeImmutable((string) $v['created_at']))->format('d/m/Y')) ?></time></span>
             <span class="project-card-toggle">Lire l’avis</span>
           </summary>
           <div class="project-card-content review">
