@@ -276,11 +276,14 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .admin-conversation-card:focus-visible { outline:3px solid #216653; outline-offset:2px; }
 .admin-conversation-card .badge { justify-self:start; }
 .admin-conversation-card .project-card-toggle::after { transform:rotate(-45deg); margin:0; }
-.admin-review-filters { justify-content:flex-start; margin:.8rem 0 1rem; }
-.admin-review-filters a { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding:.45rem .8rem; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); font-size:.9rem; font-weight:700; text-decoration:none; }
-.admin-review-filters a:hover, .admin-review-filters a:focus-visible { border-color:#216653; }
-.admin-review-filters a.on { border-color:#1d2145; background:#1d2145; color:#fff; }
-.admin-review-filter-count { display:inline-grid; min-width:1.5rem; height:1.5rem; padding:0 .25rem; border-radius:999px; background:#edf1e9; color:#1d2145; place-items:center; font-size:.78rem; }
+.admin-review-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:1fr; max-width:38rem; margin:.8rem 0 1rem; }
+.admin-review-filters a { display:flex; align-items:center; justify-content:center; gap:.45rem; min-width:0; min-height:44px; padding:.45rem .5rem; border:2px solid transparent; border-radius:999px; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; color:var(--ink); font-size:.9rem; font-weight:700; text-align:center; text-decoration:none; }
+.admin-review-filters a:hover { box-shadow:0 4px 12px rgba(92,88,137,.18); }
+.admin-review-filters a:focus-visible { outline:3px solid #216653; outline-offset:2px; }
+.admin-review-filters a.on { background:linear-gradient(#1d2145,#1d2145) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; color:#fff; }
+.admin-review-filter-count { display:inline-grid; flex-shrink:0; min-width:1.5rem; height:1.5rem; padding:0 .25rem; border-radius:999px; background:#edf1e9; color:#1d2145; place-items:center; font-size:.78rem; }
+@media (max-width:640px) { .admin-review-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:360px) { .admin-review-filters a { gap:.25rem; padding:.4rem .3rem; font-size:.8rem; } }
 .admin-review-card[open] { grid-column:auto; }
 .admin-review-card > .project-card-summary { min-height:0; aspect-ratio:auto; gap:.55rem; }
 .wrap .admin-review-card .review { margin:0; }
@@ -290,6 +293,10 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 @media (max-width:640px) { .project-card-summary { padding:.9rem 1rem; } .project-card-content { padding:1rem; } }
 @media (max-width:360px) { .project-card[open] { grid-column:auto; } }
 .wrap .empty-box { margin:0; padding:1.5rem 1rem; border:2px dashed var(--line); border-radius:12px; text-align:center; color:var(--muted); }
+.wrap .admin-review-empty { position:relative; border-color:transparent; }
+.admin-review-empty-border { position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px); pointer-events:none; }
+.admin-review-empty-border rect { width:calc(100% - 2px); height:calc(100% - 2px); }
+@media (forced-colors:active) { .admin-review-filters a { border-color:ButtonText; } .admin-review-filters a.on { outline:2px solid Highlight; } .admin-review-filters a:focus-visible { outline:3px solid Highlight; outline-offset:3px; } .wrap .admin-review-empty { border-color:CanvasText; } .admin-review-empty-border { display:none; } }
 .wrap .panel .stars { color:#d98e00; }
 .rating-field { margin:0; padding:0; border:0; text-align:left; }
 .rating-field legend { font-size:.92rem; font-weight:600; }

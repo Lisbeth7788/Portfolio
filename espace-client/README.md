@@ -60,7 +60,7 @@ Chaque carte de contact propose « Traduire en français ». La détection et la
 
 Un devis transmis ou refusé peut être remis au statut « Devis à préparer » depuis sa carte ou sa fiche, sauf si un paiement ou une première commande est confirmé. Les contrôles de session de paiement restent applicables. Une remise non confirmée est alors libérée et le prix avant remise restauré ; elle pourra être réservée à nouveau lors de la transmission d'un devis. Le client reçoit une notification de changement de statut.
 
-La page administrative « Messages et avis » présente les conversations et les avis en cartes compactes. Les avis s'ouvrent pour afficher leur contenu et leurs actions de modération ; les filtres avec compteurs et la confirmation de suppression restent disponibles.
+La page administrative « Messages et avis » présente les conversations et les avis en cartes compactes. Les avis s'ouvrent pour afficher leur contenu et leurs actions de modération ; les filtres avec compteurs et la confirmation de suppression restent disponibles. Les filtres et le message affiché lorsqu'une catégorie est vide reprennent le contour arc-en-ciel.
 
 Le tableau de bord administratif distingue les devis à préparer des projets acceptés, payés ou en cours. Le chiffre d'affaires potentiel additionne les prix renseignés des projets acceptés, payés, en cours ou terminés, y compris les projets de test ; il ne représente pas les paiements effectivement encaissés. Les projets sans prix sont signalés et exclus de la somme.
 

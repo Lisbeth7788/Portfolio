@@ -118,7 +118,17 @@ if ($isAdmin && $clientId === 0) {
           </div>
         </details>
       <?php endforeach; ?>
-      <?php if (!$reviews): ?><p class="empty-box">Aucun avis dans cette catégorie. Les avis laissés par vos clients arriveront ici pour que vous les validiez avant publication.</p><?php endif; ?>
+      <?php if (!$reviews): ?>
+        <p class="empty-box admin-review-empty">
+          <svg class="admin-review-empty-border" aria-hidden="true" focusable="false">
+            <defs><linearGradient id="review-empty-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f49db4"/><stop offset="25%" stop-color="#f6cf83"/><stop offset="50%" stop-color="#b4deaa"/><stop offset="75%" stop-color="#96cdec"/><stop offset="100%" stop-color="#c0aff2"/>
+            </linearGradient></defs>
+            <rect x="1" y="1" rx="12" fill="none" stroke="url(#review-empty-gradient)" stroke-width="2" stroke-dasharray="6 4"/>
+          </svg>
+          Aucun avis dans cette catégorie. Les avis laissés par vos clients arriveront ici pour que vous les validiez avant publication.
+        </p>
+      <?php endif; ?>
       </div>
     </section>
     <?php
