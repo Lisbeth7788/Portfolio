@@ -696,7 +696,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title' . ($isAdmin ? '' : ' data-i18n') . '>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261216-5"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<link rel="stylesheet" href="espace.css?v=20261216-6"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
         . ($isAdmin ? '' : '<script src="../public-language.js?v=6" defer></script>')
@@ -761,6 +761,7 @@ function render_admin_navigation(array $user, string $script): void
     ensure_messages_table();
     $inbox = admin_inbox_counts(db());
     $tabNow = (string) ($_GET['tab'] ?? 'accueil');
+    $isDashboard = $script === 'admin.php' && in_array($tabNow, ['accueil', ''], true);
     $on = static fn (bool $c): string => $c ? ' class="on" aria-current="page"' : '';
     try {
         $new = (int) db()->query('SELECT COUNT(*) FROM projects WHERE admin_seen = 0')->fetchColumn();
@@ -777,7 +778,7 @@ function render_admin_navigation(array $user, string $script): void
         . '<a id="admin-contacts-link" href="admin.php?tab=contacts"' . $on($script === 'admin.php' && $tabNow === 'contacts') . '>Demandes <span class="badge admin-inbox-badge" data-inbox-contacts' . ($inbox['contacts']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['contacts']['count'] . '</span></a>'
         . '<a id="admin-messages-link" href="messages.php"' . $on($script === 'messages.php') . '>Messages et avis <span class="badge admin-inbox-badge" data-inbox-messages' . ($inbox['messages']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['messages']['count'] . '</span></a>'
         . '</div></details>'
-        . '</nav></header><main class="wrap">' . back_link($user)
+        . '</nav></header><main class="wrap' . ($isDashboard ? ' admin-dashboard' : '') . '">' . back_link($user, true)
         . '<div id="admin-inbox-status" class="alert admin-inbox-status" role="status" aria-live="polite" hidden data-contacts-latest="' . $inbox['contacts']['latest'] . '" data-messages-latest="' . $inbox['messages']['latest'] . '"></div>'
         . '<script src="admin-inbox.js?v=20261216-1" defer></script>';
 }

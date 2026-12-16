@@ -167,9 +167,27 @@ async function login(email, isAdmin = false) {
   assert.ok(adminHome.text.includes('href="admin.php?tab=clients&amp;status=demande"'));
   assert.ok(adminHome.text.includes('href="messages.php?avis=attente#avis"'));
   assert.ok(adminHome.text.includes('class="project-grid admin-project-grid"'));
+  assert.ok(adminHome.text.includes('class="admin-preview-grid"'));
+  assert.ok(adminHome.text.includes('class="wrap admin-dashboard"'));
+  assert.ok(adminHome.text.includes('aria-label="Retour à la page précédente"'));
   assert.ok(adminHome.text.includes('Créé le <time datetime='));
   assert.ok(adminHome.text.includes('Échéance :'));
   assert.ok(adminHome.text.includes('admin.php?tab=projet&amp;id=' + id));
+  const adminOffers = await request('admin.php?tab=tarifs', administrator);
+  assert.ok(adminOffers.text.includes('class="admin-offer-grid"'));
+  assert.ok(adminOffers.text.includes('class="project-card admin-offer-card"'));
+  assert.ok(adminOffers.text.includes('class="admin-offer-settings"'));
+  const invalidPrices = await request('admin.php?tab=tarifs', administrator, {
+    csrf: csrf(adminOffers.text), action: 'save_option_prices', 'opt[seo]': 'prix invalide'
+  });
+  assert.ok(invalidPrices.text.includes('<details class="panel" open>'));
+  assert.ok(invalidPrices.text.includes('value="prix invalide"'));
+  const invalidOffer = await request('admin.php?tab=tarifs', administrator, {
+    csrf: csrf(adminOffers.text), action: 'save_offer', id: 0, title: 'Offre fictive',
+    price_label: 'Sur devis', price_amount: 'invalide'
+  });
+  assert.ok(invalidOffer.text.includes('<details class="panel" open>'));
+  assert.ok(invalidOffer.text.includes('value="Offre fictive"'));
   const adminPath = 'messages.php?client=' + clientId + '&projet=' + id;
   const adminThread = await request(adminPath, administrator);
   assert.ok(adminThread.text.includes('Site de photographie, couleurs bleues.'));
@@ -340,6 +358,8 @@ async function login(email, isAdmin = false) {
     const card = contacts.text.slice(cardStart, nextCard === -1 ? undefined : nextCard);
     assert.match(card, /mailto:[^"]+@example\.invalid/);
     assert.ok(card.includes('Voir la demande'));
+    assert.ok(card.includes('data-contact-translation'));
+    assert.ok(card.includes('Traduire en français'));
     assert.ok(card.includes('Marquer comme traitée'));
     assert.ok(card.includes('Supprimer la demande'));
     assert.ok(card.includes('Confirmer la suppression'));
@@ -378,6 +398,16 @@ async function login(email, isAdmin = false) {
     });
     assert.ok(!deleted.text.includes('id="contact-' + contactId + '"'));
   }
+  const savedOffer = await request('admin.php?tab=tarifs', administrator, {
+    csrf: csrf(adminOffers.text), action: 'save_offer', id: offerId,
+    title: offerTitle, description: 'Description fictive', price_label: 'Sur devis',
+    price_amount: '1200.00', service: 'boutique', delay_label: '3 semaines',
+    features: 'Fonction fictive', sort_order: '10'
+  });
+  assert.ok(savedOffer.text.includes('Tarif mis à jour.'));
+  const savedOffersPage = await request('admin.php?tab=tarifs', administrator);
+  assert.ok(savedOffersPage.text.includes('Description fictive'));
+  assert.ok(savedOffersPage.text.includes('value="1200.00"'));
   console.log('Client workflow tests passed.');
 })().catch((error) => {
   console.error(error);

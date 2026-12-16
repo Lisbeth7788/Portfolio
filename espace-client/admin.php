@@ -616,6 +616,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
   </div>
   <p class="small">Les contacts et les anciens messages restent distincts des projets. Actualisez la page pour mettre à jour les projets et les avis.</p>
 </section>
+<div class="admin-preview-grid">
 <details class="panel admin-previews">
   <summary>Aperçu des contacts et messages à consulter</summary>
   <div class="todo-grid">
@@ -660,6 +661,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
       <?php endif; ?>
       <?php endif; ?>
 </details>
+</div>
 <?php if (ONLINE_PAYMENTS_ENABLED): ?><div class="card todo-card">
       <h3>Projets à examiner <span class="badge"><?= count($paidTasks) ?></span></h3>
       <?php if (!$paidTasks): ?><p class="small">Aucun projet payé à examiner.</p><?php else: ?>
@@ -741,7 +743,28 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['a
   </summary>
   <div class="project-card-content">
   <p><a href="mailto:<?= e($contact['email']) ?>"><?= e($contact['email']) ?></a><br><span class="small"><?= e($contact['created_at']) ?></span></p>
-  <p><?= nl2br(e($contact['message'])) ?></p>
+  <p class="contact-message" data-contact-message><?= e($contact['message']) ?></p>
+  <div class="contact-translation" data-contact-translation>
+    <details>
+      <summary>Choisir la langue si nécessaire</summary>
+      <label>Langue du message
+        <select data-translation-language>
+          <option value="auto">Détection automatique</option>
+          <?php foreach (['en' => 'Anglais', 'es' => 'Espagnol', 'de' => 'Allemand', 'it' => 'Italien', 'pt' => 'Portugais', 'ar' => 'Arabe', 'nl' => 'Néerlandais', 'ru' => 'Russe', 'uk' => 'Ukrainien', 'zh' => 'Chinois', 'ja' => 'Japonais'] as $code => $language): ?>
+          <option value="<?= e($code) ?>"><?= e($language) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+    </details>
+    <button class="btn ghost-dark" type="button" data-translate>Traduire en français</button>
+    <p class="small" role="status" aria-live="polite" data-translation-status></p>
+    <noscript><p class="small">Activez JavaScript dans Chrome pour traduire la demande.</p></noscript>
+    <div class="translation-result" data-translation-result hidden>
+      <strong>Traduction automatique en français</strong>
+      <p data-translated-title></p>
+      <p class="contact-message" data-translated-message></p>
+    </div>
+  </div>
   <div class="contact-actions">
   <?php if (!$contact['handled_at']): ?>
   <form method="post" action="admin.php?tab=contacts"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $contact['id'] ?>"><button class="btn" name="action" value="contact_handled">Marquer comme traitée</button></form>
@@ -755,10 +778,11 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['a
 <?php endforeach; ?>
 </div>
 <?= pager($pg, 'admin.php?tab=contacts&') ?>
+<script src="contact-translation.js?v=20261216-1" defer></script>
 <?php endif; ?>
 
 <?php elseif ($tab === 'projet'): ?>
-<p class="small"><a href="admin.php?tab=clients">← Retour aux clients et projets</a></p>
+<p class="back"><a href="admin.php?tab=clients">← Retour aux clients et projets</a></p>
 <h1><?= $project ? 'Modifier le projet' : 'Nouveau projet' ?></h1>
 <?php if ($project && $project['estimate_snapshot'] !== null):
     try {
@@ -941,7 +965,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 <script src="admin-clients.js?v=20261204-1" defer></script>
 
 <?php elseif ($tab === 'client'): ?>
-<p class="small"><a href="admin.php?tab=clients">← Retour aux clients</a></p>
+<p class="back"><a href="admin.php?tab=clients">← Retour aux clients</a></p>
 <h1><?= e($client['name']) ?></h1>
 <p class="lead"><?= e($client['email']) ?></p>
 <?php if ($client['role'] === 'admin'): ?><p class="small">Compte administrateur — projets de test</p><?php endif; ?>
@@ -988,12 +1012,12 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 
 <?php else: ?>
 <div class="msg-head"><div><h1>Offres et tarifs</h1>
-<p class="small">Ce que vos clients voient dans leur espace, avec un bouton « Cette offre m’intéresse ». Chaque clic crée un projet à traiter dans « Clients et projets ».</p></div></div>
+<p class="small">Gérez les offres et les prix utilisés dans les estimations de vos clients. Une estimation devient une demande lorsque le client l’envoie.</p></div></div>
 
 <section class="panel" aria-labelledby="h-offres">
   <h2 id="h-offres">Offres publiées (<?= count($offers) ?>)</h2>
   <?php $interest = $pdo->query("SELECT title, COUNT(*) AS n, SUM(status = 'demande') AS pending FROM projects GROUP BY title")->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC); ?>
-  <div class="convos">
+  <div class="admin-offer-grid">
   <?php foreach ($offers as $o):
       $i = $interest[$o['title']] ?? ['n' => 0, 'pending' => 0];
       $retryOffer = $error !== '' && ($_POST['action'] ?? '') === 'save_offer' && (int) ($_POST['id'] ?? 0) === (int) $o['id'];
@@ -1003,9 +1027,12 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
           }
       }
   ?>
-    <details class="card offer"<?= $retryOffer ? ' open' : '' ?>>
-      <summary><strong><?= e($o['title']) ?></strong> — <?= e($o['price_label']) ?>
-        <span class="small"> · <?= (int) $i['n'] ?> demande(s)<?= (int) $i['pending'] > 0 ? ', dont ' . (int) $i['pending'] . ' à traiter' : '' ?></span></summary>
+    <details class="project-card admin-offer-card"<?= $retryOffer ? ' open' : '' ?>>
+      <summary class="project-card-summary"><strong class="project-card-title"><?= e($o['title']) ?></strong>
+        <span><?= e($o['price_label']) ?></span>
+        <span class="small"><?= (int) $i['n'] ?> projet(s)<?= (int) $i['pending'] > 0 ? ', dont ' . (int) $i['pending'] . ' à traiter' : '' ?></span>
+        <span class="project-card-toggle">Modifier l’offre</span></summary>
+      <div class="project-card-content">
       <form class="stack" method="post" action="<?= e($self) ?>">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
         <label>Titre<input name="title" required maxlength="120" value="<?= e($o['title']) ?>"></label>
@@ -1019,27 +1046,29 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
         <button class="btn" name="action" value="save_offer">Enregistrer</button>
       </form>
       <?= confirm_delete('delete_offer', (int) $o['id'], $self) ?>
+      </div>
     </details>
   <?php endforeach; ?>
   <?php if (!$offers): ?><p class="empty-box">Aucune offre publiée. Ajoutez votre première offre ci-dessous : vos clients la verront dans leur espace.</p><?php endif; ?>
   </div>
 </section>
 
-<section class="panel" aria-labelledby="h-opt">
-  <h2 id="h-opt">Prix des options</h2>
+<div class="admin-offer-settings">
+<details class="panel"<?= $error !== '' && ($_POST['action'] ?? '') === 'save_option_prices' ? ' open' : '' ?>>
+  <summary>Prix des options</summary>
   <p class="small">Le client voit une estimation : prix de l’offre + options cochées. Une option sans prix rend l’estimation « sur devis ».</p>
   <?php $optPrices = option_prices(); ?>
-  <form class="stack" method="post" action="<?= e($self) ?>">
+  <form class="stack admin-option-form" method="post" action="<?= e($self) ?>">
     <?= csrf_field() ?>
     <?php foreach (PROJECT_OPTIONS as $key => $label): ?>
     <label><?= e($label) ?> (€)<input name="opt[<?= e($key) ?>]" inputmode="decimal" maxlength="10" value="<?= e($error !== '' && ($_POST['action'] ?? '') === 'save_option_prices' ? (string) ($_POST['opt'][$key] ?? '') : (isset($optPrices[$key]) ? (string) $optPrices[$key] : '')) ?>"></label>
     <?php endforeach; ?>
     <button class="btn" name="action" value="save_option_prices">Enregistrer les prix</button>
   </form>
-</section>
+</details>
 
-<section class="panel" aria-labelledby="h-add">
-  <h2 id="h-add">Ajouter une offre</h2>
+<details class="panel"<?= $error !== '' && ($_POST['action'] ?? '') === 'save_offer' && (int) ($_POST['id'] ?? 0) === 0 ? ' open' : '' ?>>
+  <summary>Ajouter une offre</summary>
   <?php $retryNewOffer = $error !== '' && ($_POST['action'] ?? '') === 'save_offer' && (int) ($_POST['id'] ?? 0) === 0;
   $newOffer = static fn (string $key): string => $retryNewOffer ? (string) ($_POST[$key] ?? '') : ''; ?>
   <form class="stack" method="post" action="<?= e($self) ?>">
@@ -1054,6 +1083,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
     <label>Ordre d’affichage<input type="number" name="sort_order" value="<?= e($retryNewOffer ? $newOffer('sort_order') : '0') ?>"></label>
     <button class="btn" type="submit">Ajouter l’offre</button>
   </form>
-</section><?php endif; ?>
+</details>
+</div><?php endif; ?>
 <script src="admin-dashboard.js?v=20261204-1" defer></script>
 <?php page_footer();
