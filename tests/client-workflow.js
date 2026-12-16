@@ -240,6 +240,144 @@ async function login(email, isAdmin = false) {
   assert.ok(statusChange.text.includes('Refusé'));
   const changedProject = await request('admin.php?tab=projet&id=' + optionsId, administrator);
   assert.ok(changedProject.text.includes('value="refuse" selected'));
+  assert.ok(changedProject.text.includes('value="reopen_quote"'));
+  assert.equal((await request('admin.php', administrator, {
+    csrf: 'invalid', action: 'reopen_quote', id: optionsId
+  })).status, 403);
+  const reopenedQuote = await request('admin.php?tab=projet&id=' + optionsId, administrator, {
+    csrf: csrf(changedProject.text), action: 'reopen_quote', id: optionsId
+  });
+  assert.ok(reopenedQuote.text.includes('value="demande" selected'));
+  const staleQuote = await request('admin.php', administrator, {
+    csrf: csrf(adminHome.text), action: 'reopen_quote', id: optionsId
+  });
+  assert.ok(staleQuote.text.includes('Ce devis ne peut pas être remis à préparer.'));
+  adminUpdate.options_version = reopenedQuote.text.match(/name="options_version" value="([^"]+)"/)[1];
+  adminUpdate.price = '500.00';
+  const pricedQuote = await request('admin.php?tab=projet&id=' + optionsId, administrator, adminUpdate);
+  assert.ok(pricedQuote.text.includes('Projet enregistré.'));
+  const transmitted = await request('admin.php', administrator, {
+    csrf: csrf(adminHome.text), action: 'set_status', id: optionsId, status: 'apayer'
+  });
+  assert.ok(transmitted.text.includes('Statut mis à jour'));
+  const transmittedProject = await request('admin.php?tab=projet&id=' + optionsId, administrator);
+  assert.ok(transmittedProject.text.includes('value="reopen_quote"'));
+  const backToQuote = await request('admin.php?tab=projet&id=' + optionsId, administrator, {
+    csrf: csrf(adminHome.text), action: 'reopen_quote', id: optionsId
+  });
+  assert.ok(backToQuote.text.includes('value="demande" selected'));
+  if (process.env.WORKFLOW_PROMO_TEST === '1') {
+    assert.ok(!backToQuote.text.includes('Réservée à ce devis.'));
+    assert.match(backToQuote.text, /name="price"[^>]*value="500\.00"/);
+    await request('admin.php', administrator, {
+      csrf: csrf(adminHome.text), action: 'set_status', id: optionsId, status: 'apayer'
+    });
+    const promoPage = await request('admin.php?tab=projet&id=' + optionsId, administrator);
+    assert.ok(promoPage.text.includes('Réservée à ce devis.'));
+    const promotionVersion = promoPage.text.match(/name="promotion_version" value="([^"]+)"/);
+    assert.ok(promotionVersion);
+    const confirmed = await request('admin.php?tab=projet&id=' + optionsId, administrator, {
+      csrf: csrf(promoPage.text), action: 'confirm_first_order', id: optionsId, promotion_version: promotionVersion[1]
+    });
+    assert.ok(confirmed.text.includes('Première commande confirmée.'));
+    assert.ok(!confirmed.text.includes('value="reopen_quote"'));
+    const blocked = await request('admin.php?tab=projet&id=' + optionsId, administrator, {
+      csrf: csrf(promoPage.text), action: 'reopen_quote', id: optionsId
+    });
+    assert.ok(blocked.text.includes('Ce devis ne peut pas être remis à préparer.'));
+    assert.ok(blocked.text.includes('value="apayer" selected'));
+  }
+  if (process.env.WORKFLOW_PAID_QUOTE_ID && process.env.WORKFLOW_CHECKOUT_QUOTE_ID) {
+    const paidId = process.env.WORKFLOW_PAID_QUOTE_ID;
+    const checkoutId = process.env.WORKFLOW_CHECKOUT_QUOTE_ID;
+    assert.match(paidId, /^\d+$/);
+    assert.match(checkoutId, /^\d+$/);
+    const paidPage = await request('admin.php?tab=projet&id=' + paidId, administrator);
+    assert.ok(!paidPage.text.includes('value="reopen_quote"'));
+    const paidBlocked = await request('admin.php?tab=projet&id=' + paidId, administrator, {
+      csrf: csrf(paidPage.text), action: 'reopen_quote', id: paidId
+    });
+    assert.ok(paidBlocked.text.includes('Ce devis ne peut pas être remis à préparer.'));
+    assert.ok(paidBlocked.text.includes('value="refuse" selected'));
+    const checkoutBlocked = await request('admin.php?tab=projet&id=' + checkoutId, administrator, {
+      csrf: csrf(paidPage.text), action: 'reopen_quote', id: checkoutId
+    });
+    assert.ok(checkoutBlocked.text.includes('Impossible de vérifier le paiement en attente.'));
+    assert.ok(checkoutBlocked.text.includes('value="apayer" selected'));
+  }
+
+  if (process.env.WORKFLOW_REVIEW_ID) {
+    const reviewId = process.env.WORKFLOW_REVIEW_ID;
+    assert.match(reviewId, /^\d+$/);
+    const messages = await request('messages.php?avis=attente', administrator);
+    assert.ok(messages.text.includes('class="admin-message-grid"'));
+    assert.ok(messages.text.includes('class="project-card admin-conversation-card"'));
+    assert.ok(messages.text.includes('class="project-card admin-review-card"'));
+    assert.ok(messages.text.includes('Lire l’avis'));
+    assert.ok(messages.text.includes('name="id" value="' + reviewId + '"'));
+    const published = await request('messages.php', administrator, {
+      csrf: csrf(messages.text), action: 'review_publie', id: reviewId, filter: 'attente'
+    });
+    assert.equal(published.status, 302);
+    const publishedReviews = await request('messages.php?avis=publie', administrator);
+    assert.ok(publishedReviews.text.includes('name="id" value="' + reviewId + '"'));
+    assert.ok(publishedReviews.text.includes('Voir la conversation'));
+    assert.ok(publishedReviews.text.includes('Confirmer la suppression'));
+    const refused = await request('messages.php', administrator, {
+      csrf: csrf(messages.text), action: 'review_refuse', id: reviewId, filter: 'publie'
+    });
+    assert.equal(refused.status, 302);
+    assert.ok((await request('messages.php?avis=refuse', administrator)).text.includes('name="id" value="' + reviewId + '"'));
+  }
+
+  if (process.env.WORKFLOW_CONTACT_ID) {
+    const contactId = process.env.WORKFLOW_CONTACT_ID;
+    assert.match(contactId, /^\d+$/);
+    const contacts = await request('admin.php?tab=contacts', administrator);
+    const cardStart = contacts.text.indexOf('id="contact-' + contactId + '"');
+    assert.notEqual(cardStart, -1, 'The fixture contact must exist on the first page');
+    const nextCard = contacts.text.indexOf('<details class="project-card contact-card"', cardStart);
+    const card = contacts.text.slice(cardStart, nextCard === -1 ? undefined : nextCard);
+    assert.match(card, /mailto:[^"]+@example\.invalid/);
+    assert.ok(card.includes('Voir la demande'));
+    assert.ok(card.includes('Marquer comme traitée'));
+    assert.ok(card.includes('Supprimer la demande'));
+    assert.ok(card.includes('Confirmer la suppression'));
+    const denied = await request('admin.php?tab=contacts', administrator, {
+      csrf: 'invalid', action: 'contact_delete', id: contactId
+    });
+    assert.equal(denied.status, 403);
+    const handled = await request('admin.php?tab=contacts', administrator, {
+      csrf: csrf(contacts.text), action: 'contact_handled', id: contactId
+    });
+    assert.ok(handled.text.includes('id="contact-' + contactId + '" open>'));
+    const handledStart = handled.text.indexOf('id="contact-' + contactId + '"');
+    const handledNext = handled.text.indexOf('<details class="project-card contact-card"', handledStart);
+    const handledCard = handled.text.slice(handledStart, handledNext === -1 ? undefined : handledNext);
+    assert.ok(handledCard.includes('>Traitée</span>'));
+    assert.ok(!handledCard.includes('Marquer comme traitée'));
+    assert.ok(handledCard.includes('Remettre à traiter'));
+    const reopened = await request('admin.php?tab=contacts', administrator, {
+      csrf: csrf(contacts.text), action: 'contact_reopen', id: contactId
+    });
+    assert.ok(reopened.text.includes('Demande remise à traiter.'));
+    assert.ok(reopened.text.includes('id="contact-' + contactId + '" open>'));
+    const reopenedStart = reopened.text.indexOf('id="contact-' + contactId + '"');
+    const reopenedNext = reopened.text.indexOf('<details class="project-card contact-card"', reopenedStart);
+    const reopenedCard = reopened.text.slice(reopenedStart, reopenedNext === -1 ? undefined : reopenedNext);
+    assert.ok(reopenedCard.includes('>À traiter</span>'));
+    assert.ok(reopenedCard.includes('Marquer comme traitée'));
+    const inbox = await request('admin-inbox-status.php', administrator);
+    assert.ok(JSON.parse(inbox.text).contacts.count >= 1);
+    const duplicate = await request('admin.php?tab=contacts', administrator, {
+      csrf: csrf(contacts.text), action: 'contact_reopen', id: contactId
+    });
+    assert.ok(duplicate.text.includes('déjà à traiter ou introuvable'));
+    const deleted = await request('admin.php?tab=contacts', administrator, {
+      csrf: csrf(contacts.text), action: 'contact_delete', id: contactId
+    });
+    assert.ok(!deleted.text.includes('id="contact-' + contactId + '"'));
+  }
   console.log('Client workflow tests passed.');
 })().catch((error) => {
   console.error(error);

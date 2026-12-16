@@ -76,12 +76,13 @@ if ($isAdmin && $clientId === 0) {
 
     <section class="panel" aria-labelledby="h-conv">
       <h2 id="h-conv">Conversations <?php if ($totalUnread > 0): ?><span class="badge"><?= $totalUnread ?> non lu(s)</span><?php endif; ?></h2>
-      <div class="convos">
+      <div class="admin-message-grid">
       <?php foreach ($rows as $r): ?>
-        <a class="card convo" href="messages.php?client=<?= (int) $r['id'] ?>">
-          <span class="row"><strong><?= e($r['name']) ?></strong>
-            <?php if ((int) $r['unread'] > 0): ?><span class="badge"><?= (int) $r['unread'] ?> nouveau(x)</span><?php endif; ?></span>
+        <a class="project-card admin-conversation-card" href="messages.php?client=<?= (int) $r['id'] ?>">
+          <strong><?= e($r['name']) ?></strong>
+          <?php if ((int) $r['unread'] > 0): ?><span class="badge"><?= (int) $r['unread'] ?> nouveau(x)</span><?php endif; ?>
           <span class="small"><?= e($r['email']) ?> · <?= $r['last_at'] ? 'dernier message : ' . e($r['last_at']) : 'aucun message' ?></span>
+          <span class="project-card-toggle">Voir les conversations</span>
         </a>
       <?php endforeach; ?>
       <?php if (!$rows): ?><p class="empty-box">Aucune conversation pour le moment. Les précisions envoyées par vos clients apparaîtront ici.</p><?php endif; ?>
@@ -96,18 +97,26 @@ if ($isAdmin && $clientId === 0) {
           <a href="messages.php?avis=<?= e($k) ?>#avis"<?= $filter === $k ? ' class="on" aria-current="page"' : '' ?>><?= e($label) ?><?= $k !== 'tous' ? ' (' . (int) ($counts[$k] ?? 0) . ')' : '' ?></a>
         <?php endforeach; ?>
       </nav>
-      <div class="convos">
+      <div class="admin-message-grid">
       <?php foreach ($reviews as $v): ?>
-        <div class="card review">
-          <span class="row"><strong><?= e($v['name']) ?></strong><span class="stars"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span></span>
+        <details class="project-card admin-review-card">
+          <summary class="project-card-summary">
+            <strong class="project-card-title"><?= e($v['name']) ?></strong>
+            <span class="stars" aria-label="Note <?= (int) $v['rating'] ?> sur 5"><?= str_repeat('★', (int) $v['rating']) . str_repeat('☆', 5 - (int) $v['rating']) ?></span>
+            <span class="pill rv-<?= e($v['status']) ?>"><?= e(REVIEW_STATUSES[$v['status']]) ?></span>
+            <span class="small"><?= e($v['created_at']) ?></span>
+            <span class="project-card-toggle">Lire l’avis</span>
+          </summary>
+          <div class="project-card-content review">
           <p><?= nl2br(e($v['body'])) ?></p>
-          <span class="small"><span class="pill rv-<?= e($v['status']) ?>"><?= e(REVIEW_STATUSES[$v['status']]) ?></span> · <?= e($v['created_at']) ?> · <a href="messages.php?client=<?= (int) $v['user_id'] ?>">Voir la conversation</a></span>
+          <p class="small"><a href="messages.php?client=<?= (int) $v['user_id'] ?>">Voir la conversation</a></p>
           <form method="post" class="row actions"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $v['id'] ?>"><input type="hidden" name="filter" value="<?= e($filter) ?>">
             <?php if ($v['status'] !== 'publie'): ?><button class="btn" name="action" value="review_publie">Valider et publier</button><?php endif; ?>
             <?php if ($v['status'] !== 'refuse'): ?><button class="btn ghost-dark" name="action" value="review_refuse">Ne pas publier</button><?php endif; ?>
             <details class="confirm"><summary class="btn danger">Supprimer</summary><button class="btn danger" name="action" value="review_delete">Confirmer la suppression</button></details>
           </form>
-        </div>
+          </div>
+        </details>
       <?php endforeach; ?>
       <?php if (!$reviews): ?><p class="empty-box">Aucun avis dans cette catégorie. Les avis laissés par vos clients arriveront ici pour que vous les validiez avant publication.</p><?php endif; ?>
       </div>
@@ -147,7 +156,7 @@ $projectSeparator = $isAdmin ? '&' : '?';
 
 <section class="panel" aria-labelledby="h-list">
   <h2 id="h-list" data-i18n>Vos conversations</h2>
-  <div class="convos">
+  <div class="convos admin-thread-links">
     <a class="card convo" href="<?= e($baseConversation) ?>"><span><span data-i18n>Conversation générale</span><?php if ($generalUnread): ?> · <?= $generalUnread ?> <span data-i18n>non lu(s)</span><?php endif; ?></span></a>
     <?php foreach ($projectConversations as $conversation): ?>
     <a class="card convo" href="<?= e($baseConversation . $projectSeparator . 'projet=' . (int) $conversation['id']) ?>">

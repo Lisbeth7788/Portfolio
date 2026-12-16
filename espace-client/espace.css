@@ -141,6 +141,7 @@ table.projects th, table.projects td { vertical-align:middle; }
 .project-status { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; }
 .project-status label { flex:1 1 11rem; }
 .project-status .btn { padding:.65rem .9rem; }
+.reopen-quote { margin:.75rem 0; }
 .quick { justify-content:center; margin-top:.5rem; }
 .wrap .stats .stat { text-align:center; }
 .wrap .card table { overflow-wrap:anywhere; }
@@ -224,6 +225,22 @@ body.is-admin { background:#eef0f6; }
 .project-card-content { padding:1rem 1.25rem 1.25rem; border-top:1px solid var(--line); overflow-wrap:anywhere; }
 .project-card-content h2 { margin:0 0 .8rem; font-size:1.1rem; }
 .project-card-details { margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--line); }
+.contact-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.75rem; margin-top:1rem; }
+.contact-actions form { margin:0; }
+.wrap .contact-actions form.row { justify-content:flex-start; }
+.contact-actions .btn { padding:.65rem 1rem; min-height:44px; }
+.is-admin .contact-actions .btn.danger { background:var(--danger); color:#fff; }
+.admin-message-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr)); gap:.8rem; align-items:start; text-align:left; }
+.admin-message-grid .empty-box { grid-column:1 / -1; }
+.admin-conversation-card { display:grid; gap:.55rem; padding:1rem; color:var(--ink); text-decoration:none; overflow-wrap:anywhere; }
+.admin-conversation-card:focus-visible { outline:3px solid #216653; outline-offset:2px; }
+.admin-conversation-card .badge { justify-self:start; }
+.admin-conversation-card .project-card-toggle::after { transform:rotate(-45deg); margin:0; }
+.admin-review-card[open] { grid-column:auto; }
+.admin-review-card > .project-card-summary { min-height:0; aspect-ratio:auto; gap:.55rem; }
+.wrap .admin-review-card .review { margin:0; }
+.admin-thread-links { grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr)); }
+.admin-thread-links a.convo { padding:.75rem 1rem; overflow-wrap:anywhere; }
 @media (max-width:640px) { .project-card-summary { padding:.9rem 1rem; } .project-card-content { padding:1rem; } }
 @media (max-width:360px) { .project-card[open] { grid-column:auto; } }
 .wrap .empty-box { margin:0; padding:1.5rem 1rem; border:2px dashed var(--line); border-radius:12px; text-align:center; color:var(--muted); }

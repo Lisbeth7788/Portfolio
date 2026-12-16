@@ -24,8 +24,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int) ($_POST['id'] ?? 0);
 
     if ($action === 'contact_handled') {
-        $pdo->prepare('UPDATE public_contacts SET handled_at = NOW() WHERE id = ?')->execute([$id]);
-        $message = 'Demande marquée comme traitée.';
+        $stmt = $pdo->prepare('UPDATE public_contacts SET handled_at = NOW() WHERE id = ? AND handled_at IS NULL');
+        $stmt->execute([$id]);
+        if ($stmt->rowCount() === 1) {
+            $message = 'Demande marquée comme traitée.';
+        } else {
+            $error = 'Cette demande est déjà traitée ou introuvable. Rechargez la page pour vérifier son statut.';
+        }
+    } elseif ($action === 'contact_reopen') {
+        $stmt = $pdo->prepare('UPDATE public_contacts SET handled_at = NULL WHERE id = ? AND handled_at IS NOT NULL');
+        $stmt->execute([$id]);
+        if ($stmt->rowCount() === 1) {
+            $message = 'Demande remise à traiter.';
+        } else {
+            $error = 'Cette demande est déjà à traiter ou introuvable. Rechargez la page pour vérifier son statut.';
+        }
     } elseif ($action === 'contact_delete') {
         $pdo->prepare('DELETE FROM public_contacts WHERE id = ?')->execute([$id]);
         $message = 'Demande supprimée.';
@@ -194,8 +207,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-    } elseif ($action === 'set_status') {
-        $status = (string) ($_POST['status'] ?? '');
+    } elseif (in_array($action, ['set_status', 'reopen_quote'], true)) {
+        $status = $action === 'reopen_quote' ? 'demande' : (string) ($_POST['status'] ?? '');
         if (!isset(PROJECT_STATUSES[$status])) {
             $error = 'Choisissez un statut valide.';
         } else {
@@ -207,12 +220,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->rollBack();
                 $error = 'Projet introuvable.';
             } else {
+                if ($action === 'reopen_quote') {
+                    $confirmed = $pdo->prepare('SELECT confirmed_at FROM first_order_promotions WHERE project_id = ? FOR UPDATE');
+                    $confirmed->execute([$id]);
+                    if (!in_array($current['status'], ['apayer', 'refuse'], true)
+                        || !empty($current['confirmed_payment_session']) || $confirmed->fetchColumn()
+                        || (!empty($current['stripe_session']) && ($current['status'] !== 'apayer'
+                            || !str_starts_with((string) $current['stripe_session'], 'cs_')))) {
+                        $error = 'Ce devis ne peut pas être remis à préparer. Vérifiez son statut et les éventuelles confirmations.';
+                    }
+                }
                 $promoQuery = $pdo->prepare('SELECT original_amount FROM first_order_promotions WHERE project_id = ?');
                 $promoQuery->execute([$id]);
                 $basePrice = $promoQuery->fetchColumn();
                 $basePrice = $basePrice === false ? $current['price'] : $basePrice;
-                [$newPrice, $error] = prepare_first_order_promotion($pdo, $id, $current['user_id'] === null ? null : (int) $current['user_id'], $basePrice, $status,
-                    $current['user_id'] === null ? null : (int) $current['user_id']);
+                $newPrice = $current['price'];
+                if ($error === '') {
+                    if ($action === 'reopen_quote') {
+                        release_unconfirmed_promotion($pdo, $id);
+                    }
+                    [$newPrice, $error] = prepare_first_order_promotion($pdo, $id, $current['user_id'] === null ? null : (int) $current['user_id'], $basePrice, $status,
+                        $current['user_id'] === null ? null : (int) $current['user_id']);
+                }
                 $candidate = $current;
                 $candidate['status'] = $status;
                 $candidate['price'] = $newPrice;
@@ -226,7 +255,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($error !== '') {
                     $pdo->rollBack();
                 } else {
-                    $pdo->prepare('UPDATE projects SET status = ?, price = ? WHERE id = ?')->execute([$status, $newPrice, $id]);
+                    $pdo->prepare('UPDATE projects SET status = ?, price = ?, stripe_session = ? WHERE id = ?')
+                        ->execute([$status, $newPrice, $action === 'reopen_quote' ? null : $current['stripe_session'], $id]);
                     $pdo->commit();
                     $message = 'Statut mis à jour : ' . PROJECT_STATUSES[$status] . '.';
                     if ($current['user_id'] && $current['status'] !== $status
@@ -376,7 +406,9 @@ $clients = $pdo->query("SELECT u.id, u.name, u.email, u.role, u.is_active, u.cre
     ORDER BY u.name, u.id")->fetchAll();
 $clientNames = array_column($clients, 'name', 'id');
 $clientRoles = array_column($clients, 'role', 'id');
-$projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email FROM projects p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC, p.id DESC')->fetchAll();
+$projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email, f.confirmed_at AS promotion_confirmed_at
+    FROM projects p LEFT JOIN users u ON u.id = p.user_id
+    LEFT JOIN first_order_promotions f ON f.project_id = p.id ORDER BY p.created_at DESC, p.id DESC')->fetchAll();
 $offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers ORDER BY sort_order, id')->fetchAll();
 $unread = unread_count($admin);
 
@@ -540,7 +572,21 @@ function status_form(array $project, string $action): string
     foreach (PROJECT_STATUSES as $key => $label) {
         $html .= '<option value="' . e($key) . '"' . ($project['status'] === $key ? ' selected' : '') . '>' . e($label) . '</option>';
     }
-    return $html . '</select></label><button class="btn" type="submit">Enregistrer le statut</button></form>';
+    return $html . '</select></label><button class="btn" type="submit">Enregistrer le statut</button></form>'
+        . reopen_quote_form($project, $action);
+}
+
+function reopen_quote_form(array $project, string $action): string
+{
+    if (!in_array($project['status'], ['apayer', 'refuse'], true)
+        || !empty($project['confirmed_payment_session']) || !empty($project['promotion_confirmed_at'])
+        || (!empty($project['stripe_session']) && ($project['status'] !== 'apayer'
+            || !str_starts_with((string) $project['stripe_session'], 'cs_')))) {
+        return '';
+    }
+    return '<form method="post" action="' . e($action) . '" class="reopen-quote">'
+        . csrf_field() . '<input type="hidden" name="id" value="' . (int) $project['id'] . '">'
+        . '<button class="btn ghost-dark" name="action" value="reopen_quote">Remettre le devis à préparer</button></form>';
 }
 
 function confirm_delete(string $action, int $id, string $self, string $label = 'Supprimer', string $explanation = ''): string
@@ -649,7 +695,7 @@ $on = static fn (array $tabs): string => in_array($tab, $tabs, true) ? ' class="
 <?php if (!$projects): ?><p class="empty-box">Aucun projet pour le moment.</p><?php else: ?>
 <?php $pg = paginate($projects, 'page', 10);
 $statusAction = 'admin.php' . ($pg['page'] > 1 ? '?page=' . $pg['page'] : '');
-$updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_status') ? (int) ($_POST['id'] ?? 0) : 0; ?>
+$updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['set_status', 'reopen_quote'], true)) ? (int) ($_POST['id'] ?? 0) : 0; ?>
 <div class="project-grid admin-project-grid">
 <?php foreach ($pg['items'] as $p): ?>
   <details class="project-card"<?= $updatedProjectId === (int) $p['id'] ? ' open' : '' ?>>
@@ -680,18 +726,34 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] 
 <h1>Contacts publics</h1>
 <p class="small">Répondez par e-mail, puis marquez la demande comme traitée. Supprimez les données selon votre procédure de conservation.</p>
 <?php if (!$publicContacts): ?><p class="empty-box">Aucune demande de contact.</p><?php else: ?>
-<?php $pg = paginate($publicContacts, 'page', 10); foreach ($pg['items'] as $contact): ?>
-<article class="card">
-  <h2><?= e($contact['project']) ?></h2>
-  <p><?= e($contact['name']) ?> · <a href="mailto:<?= e($contact['email']) ?>"><?= e($contact['email']) ?></a><br>
-    <span class="small"><?= e($contact['created_at']) ?> · <?= $contact['handled_at'] ? 'Traitée' : 'À traiter' ?></span></p>
+<?php $pg = paginate($publicContacts, 'page', 10); ?>
+<div class="project-grid contact-grid">
+<?php foreach ($pg['items'] as $contact): ?>
+<details class="project-card contact-card" id="contact-<?= (int) $contact['id'] ?>"<?= ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['contact_handled', 'contact_reopen'], true) && (int) ($_POST['id'] ?? 0) === (int) $contact['id']) ? ' open' : '' ?>>
+  <summary class="project-card-summary">
+    <span class="project-card-heading">
+      <span class="project-card-title"><?= e($contact['project']) ?></span>
+      <span class="project-card-date"><?= e($contact['name']) ?></span>
+      <span class="project-card-date">Reçu le <time datetime="<?= e(substr((string) $contact['created_at'], 0, 10)) ?>"><?= e((new DateTimeImmutable((string) $contact['created_at']))->format('d/m/Y')) ?></time></span>
+    </span>
+    <span class="pill <?= $contact['handled_at'] ? 'st-termine' : 'st-demande' ?>"><?= $contact['handled_at'] ? 'Traitée' : 'À traiter' ?></span>
+    <span class="project-card-toggle">Voir la demande</span>
+  </summary>
+  <div class="project-card-content">
+  <p><a href="mailto:<?= e($contact['email']) ?>"><?= e($contact['email']) ?></a><br><span class="small"><?= e($contact['created_at']) ?></span></p>
   <p><?= nl2br(e($contact['message'])) ?></p>
+  <div class="contact-actions">
   <?php if (!$contact['handled_at']): ?>
   <form method="post" action="admin.php?tab=contacts"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $contact['id'] ?>"><button class="btn" name="action" value="contact_handled">Marquer comme traitée</button></form>
+  <?php else: ?>
+  <form method="post" action="admin.php?tab=contacts"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $contact['id'] ?>"><button class="btn" name="action" value="contact_reopen">Remettre à traiter</button></form>
   <?php endif; ?>
   <?= confirm_delete('contact_delete', (int) $contact['id'], 'admin.php?tab=contacts', 'Supprimer la demande') ?>
-</article>
+  </div>
+  </div>
+</details>
 <?php endforeach; ?>
+</div>
 <?= pager($pg, 'admin.php?tab=contacts&') ?>
 <?php endif; ?>
 
@@ -790,6 +852,9 @@ if ($invalidDueDate) {
   <label>Note interne (invisible pour le client)<textarea name="admin_note" rows="3" maxlength="3000"><?= e($formProject['admin_note'] ?? '') ?></textarea></label>
   <button class="btn" name="action" value="save_project">Enregistrer</button>
 </form>
+<?php if ($project && (!$projectPromotion || $projectPromotion['confirmed_at'] === null)): ?>
+<?= reopen_quote_form($project, $self) ?>
+<?php endif; ?>
 <?php if ($projectPromotion && $projectPromotion['confirmed_at'] === null && $project['status'] === 'apayer'): ?>
 <form method="post" action="<?= e($self) ?>" class="card stack">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $project['id'] ?>">
@@ -836,7 +901,7 @@ $statusAction = 'admin.php?' . http_build_query(['tab' => 'clients', 'q' => $q, 
 <?php $pg = paginate($rows, 'page', 10); ?>
 <div class="cards client-list" id="admin-client-list" data-csrf="<?= e(csrf_token()) ?>">
 <?php foreach ($pg['items'] as $c): $mine = $byClient[(int) $c['id']] ?? []; ?>
-  <?php $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_status') ? (int) ($_POST['id'] ?? 0) : 0;
+  <?php $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['set_status', 'reopen_quote'], true)) ? (int) ($_POST['id'] ?? 0) : 0;
   $showUpdated = $updatedProjectId > 0 && array_filter($mine, static fn ($p) => (int) $p['id'] === $updatedProjectId); ?>
   <details class="card client" data-client-id="<?= (int) $c['id'] ?>"<?= $showUpdated ? ' open' : '' ?>>
     <summary class="client-summary">
