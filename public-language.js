@@ -23,6 +23,7 @@
     "faire avancer votre activité.": ["move your business forward.", "impulsar su actividad."],
     "Je présente mes projets et mes compétences en développement web et mobile. Les tarifs sont indicatifs et aucune commande ni paiement n'est possible en ligne pour le moment.": ["I present my projects and web and mobile development skills. Prices are indicative, and orders and payments cannot currently be made online.", "Presento mis proyectos y competencias en desarrollo web y móvil. Los precios son orientativos y, por el momento, no se pueden realizar pedidos ni pagos en línea."],
     "Parler de mon projet, sans compte": ["Discuss my project without an account", "Hablar de mi proyecto sin cuenta"],
+    "Parler de mon projet": ["Discuss my project", "Hablar de mi proyecto"],
     "Consulter les tarifs (compte requis)": ["View pricing (account required)", "Consultar precios (requiere cuenta)"],
     "Informations clés": ["Key information", "Información principal"],
     "Sécurité pensée dès la conception": ["Security considered from the outset", "Seguridad desde el diseño"],
