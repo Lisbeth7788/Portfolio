@@ -661,7 +661,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<link rel="stylesheet" href="espace.css?v=20261223-1"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
-        . ($isAdmin ? '' : '<script src="../public-language.js?v=8" defer></script>')
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=9" defer></script>')
         . '</head><body'
         . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
     if ($user && !empty($_SESSION['just_connected'])) {
