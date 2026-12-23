@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
+require __DIR__ . '/../espace-client/inc/offer-catalog.php';
+
+class CatalogTestDatabase extends PDO
+{
+    public function __construct()
+    {
+        parent::__construct('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $this->exec('CREATE TABLE app_flags (name TEXT PRIMARY KEY)');
+        $this->exec('CREATE TABLE offers (
+            id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
+            price_label TEXT NOT NULL, delay_label TEXT NOT NULL, features TEXT NOT NULL,
+            sort_order INTEGER NOT NULL, service TEXT NOT NULL, price_amount REAL, is_active INTEGER NOT NULL DEFAULT 1
+        )');
+        $this->exec('CREATE TABLE projects (id INTEGER PRIMARY KEY, offer_id INTEGER, estimate_snapshot TEXT)');
+    }
+
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return parent::prepare(str_replace('INSERT IGNORE INTO', 'INSERT OR IGNORE INTO', $query), $options);
+    }
+}
+
+function expect(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+$db = new CatalogTestDatabase();
+$db->exec("INSERT INTO offers VALUES (1, 'Ancienne offre', '', 'Ancien prix', '', '', 1, 'boutique', 490, 1)");
+$db->exec("INSERT INTO projects VALUES (1, 1, 'historique')");
+migrate_offer_catalog($db);
+$offers = $db->query('SELECT * FROM offers ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+expect(count($offers) === 3 && (int) $offers[0]['is_active'] === 0, 'L’ancienne offre doit être archivée.');
+expect($offers[0]['title'] === 'Ancienne offre' && (float) $offers[0]['price_amount'] === 490.0, 'L’ancienne offre doit être conservée.');
+expect($offers[1]['title'] === 'Site vitrine sur mesure' && $offers[1]['price_label'] === 'De 1 200 € à 1 500,01 €', 'Premier forfait incorrect.');
+expect($offers[2]['title'] === 'Site vitrine et application sur mesure' && $offers[2]['price_label'] === 'De 2 500 € à 3 000 €', 'Deuxième forfait incorrect.');
+expect($offers[1]['price_amount'] === null && $offers[2]['price_amount'] === null, 'Une fourchette ne doit pas devenir un montant définitif.');
+expect($db->query('SELECT estimate_snapshot FROM projects WHERE offer_id = 1')->fetchColumn() === 'historique', 'Le projet existant doit être préservé.');
+$db->exec("UPDATE offers SET title = 'Offre modifiée' WHERE id = 2");
+migrate_offer_catalog($db);
+expect((int) $db->query('SELECT COUNT(*) FROM offers')->fetchColumn() === 3, 'La migration ne doit pas créer de doublons.');
+expect($db->query('SELECT title FROM offers WHERE id = 2')->fetchColumn() === 'Offre modifiée', 'Les modifications administrateur doivent être conservées.');
+
+$failed = new CatalogTestDatabase();
+$failed->exec("INSERT INTO offers VALUES (1, 'Ancienne offre', '', 'Prix', '', '', 1, 'boutique', 490, 1)");
+$failed->exec("CREATE TRIGGER reject_new_offer BEFORE INSERT ON offers WHEN NEW.title = 'Site vitrine et application sur mesure' BEGIN SELECT RAISE(ABORT, 'Échec simulé'); END");
+try {
+    migrate_offer_catalog($failed);
+    throw new RuntimeException('La migration aurait dû échouer.');
+} catch (PDOException $exception) {
+    expect((int) $failed->query('SELECT is_active FROM offers WHERE id = 1')->fetchColumn() === 1, 'Une erreur doit annuler l’archivage.');
+    expect((int) $failed->query('SELECT COUNT(*) FROM offers')->fetchColumn() === 1, 'Une erreur doit annuler les nouvelles offres.');
+    expect((int) $failed->query('SELECT COUNT(*) FROM app_flags')->fetchColumn() === 0, 'Une erreur doit permettre une nouvelle tentative.');
+}
+
+echo "Offer catalog migration tests passed.\n";

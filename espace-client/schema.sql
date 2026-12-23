@@ -19,6 +19,7 @@ CREATE TABLE offers (
   title VARCHAR(120) NOT NULL,
   description VARCHAR(500) NOT NULL DEFAULT '',
   price_label VARCHAR(80) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
   sort_order INT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -32,4 +33,4 @@ CREATE TABLE login_attempts (
   INDEX (ip, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Les tarifs sont à renseigner depuis l'espace administrateur : aucun montant n'est fourni ici.
+-- Les deux forfaits sont initialisés lors du premier accès à l'espace client.

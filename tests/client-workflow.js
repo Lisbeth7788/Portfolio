@@ -64,14 +64,21 @@ async function login(email, isAdmin = false) {
   const prices = await request('tarifs.php', first);
   const token = csrf(prices.text);
   assert.ok(!prices.text.includes('Me contacter via le formulaire'));
+  assert.ok(prices.text.includes('name="options[]" value="maintenance" data-price=""'));
+  assert.ok(!prices.text.includes('name="offer_id" value="0"'));
+  assert.ok(!prices.text.includes('name="options[]" value="seo"'));
+  const invalidPackage = await request('tarifs.php', first, { csrf: token, offer_id: '0' });
+  assert.ok(invalidPackage.text.includes('Vérifiez votre sélection'));
+  const invalidLegacyOption = await request('tarifs.php', first, { csrf: token, offer_id: offerId, 'options[]': 'seo' });
+  assert.ok(invalidLegacyOption.text.includes('Vérifiez votre sélection'));
 
-  const saved = await request('tarifs.php', first, { csrf: token, offer_id: offerId, 'options[]': 'seo' });
+  const saved = await request('tarifs.php', first, { csrf: token, offer_id: offerId, 'options[]': 'maintenance' });
   assert.equal(saved.status, 302);
   assert.match(saved.location, /^dashboard\.php\?projet=\d+$/);
   const id = Number(saved.location.split('=')[1]);
   const dashboard = await request(saved.location, first);
   assert.ok(dashboard.text.includes(offerTitle));
-  assert.ok(dashboard.text.includes('(SEO)'));
+  assert.ok(dashboard.text.includes('Maintenance et suivi'));
   assert.ok(dashboard.text.includes('name="description"'));
   assert.ok(dashboard.text.includes('id="projet-' + id + '"'));
   assert.ok(dashboard.text.includes('id="projet-' + id + '" open>'), 'A newly saved estimate should be expanded');
@@ -170,7 +177,7 @@ async function login(email, isAdmin = false) {
   assert.equal(message.status, 410);
   const adminProject = await request('admin.php?tab=projet&id=' + id, administrator);
   assert.ok(adminProject.text.includes(offerTitle));
-  assert.ok(adminProject.text.includes('(SEO)'));
+  assert.ok(adminProject.text.includes('Maintenance et suivi'));
   assert.ok(adminProject.text.includes('Site de photographie, couleurs bleues.'));
   const adminHome = await request('admin.php', administrator);
   assert.ok(adminHome.text.includes('Contacts à traiter'));
@@ -218,7 +225,7 @@ async function login(email, isAdmin = false) {
   assert.ok(removed.text.includes('id="projet-' + id + '"'));
 
   const optionsSaved = await request('tarifs.php', first, {
-    csrf: token, offer_id: '0', 'options[]': ['seo', 'multilingue']
+    csrf: token, offer_id: offerId, 'options[]': 'maintenance'
   });
   const optionsId = Number(optionsSaved.location.split('=')[1]);
   const submitted = await request(optionsSaved.location, first, {
@@ -238,18 +245,16 @@ async function login(email, isAdmin = false) {
   const adminForm = await request('admin.php?tab=projet&id=' + optionsId, administrator);
   const adminVersion = adminForm.text.match(/name="options_version" value="([^"]+)"/)[1];
   const removedOption = await request(optionsSaved.location, first, {
-    csrf: token, action: 'remove_options', id: optionsId, options_version: version, 'options[]': 'multilingue'
+    csrf: token, action: 'remove_options', id: optionsId, options_version: version
   });
   assert.ok(removedOption.text.includes('Options mises à jour.'));
-  assert.ok(!projectHtml(removedOption.text, optionsId).includes('Référencement (SEO)'));
-  assert.ok(projectHtml(removedOption.text, optionsId).includes('Site multilingue'));
-  assert.ok(projectHtml(removedOption.text, optionsId).includes('390,00'));
+  assert.ok(!projectHtml(removedOption.text, optionsId).includes('Maintenance et suivi'));
   const staleClient = await request(optionsSaved.location, first, {
     csrf: token, action: 'remove_options', id: optionsId, options_version: version
   });
   assert.ok(staleClient.text.includes('Les options ne peuvent pas être modifiées.'));
   const adminUpdate = {
-    csrf: csrf(adminForm.text), action: 'save_project', id: optionsId, title: 'À la carte',
+    csrf: csrf(adminForm.text), action: 'save_project', id: optionsId, title: offerTitle,
     user_id: clientId, description: '', description_version: createHash('sha256').update('').digest('hex'),
     service: '', budget: '', wanted_delay: '', status: 'demande', price: '680.00', delay_label: '',
     admin_note: '', options_version: adminVersion
@@ -262,8 +267,7 @@ async function login(email, isAdmin = false) {
   const adminRemoved = await request('admin.php?tab=projet&id=' + optionsId, administrator, adminUpdate);
   assert.ok(adminRemoved.text.includes('Projet enregistré.'));
   const after = await request(optionsSaved.location, first);
-  assert.ok(!projectHtml(after.text, optionsId).includes('Site multilingue'));
-  assert.ok(!projectHtml(after.text, optionsId).includes('Référencement (SEO)'));
+  assert.ok(!projectHtml(after.text, optionsId).includes('Maintenance et suivi'));
   const statusChange = await request('admin.php?tab=clients', administrator, {
     csrf: csrf(adminHome.text), action: 'set_status', id: optionsId, status: 'refuse'
   });

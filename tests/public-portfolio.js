@@ -19,6 +19,13 @@ assert.ok(login.includes("$returnDestination = 'tarifs.php'"));
 assert.ok(contact.includes('action="https://ducdev.fr/espace-client/contact-public.php"'));
 assert.ok(bootstrap.includes("const BASE_URL = 'https://ducdev.fr/espace-client'"));
 assert.ok(endpoint.includes("'https://ducdev.fr'"));
+const offersSection = home.match(/<section id="tarifs"[\s\S]*?<\/section>/)?.[0];
+assert.ok(offersSection, 'Home page offer section is missing');
+assert.equal((offersSection.match(/<article class="pricing-card/g) || []).length, 2);
+for (const text of ['Site vitrine sur mesure', 'Site vitrine et application sur mesure', 'De 1 200 € à 1 500,01 €', 'De 2 500 € à 3 000 €', 'Maintenance &amp; suivi mensuel en option — sur devis']) {
+  assert.ok(offersSection.includes(text), `Missing offer information: ${text}`);
+}
+assert.ok(!offersSection.includes('<h3>Page unique</h3>') && !offersSection.includes('<h3>Boutique en ligne</h3>'));
 assert.ok(!home.includes('Témoignages clients reformulés'));
 assert.ok(!home.includes('Avis client reformulé'));
 assert.ok(!home.includes('id="avis"'));

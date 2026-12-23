@@ -12,6 +12,7 @@ require_once __DIR__ . '/project-payment.php';
 require_once __DIR__ . '/client-preferences.php';
 require_once __DIR__ . '/turnstile.php';
 require_once __DIR__ . '/first-order-promotion.php';
+require_once __DIR__ . '/offer-catalog.php';
 
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
@@ -259,7 +260,7 @@ const SERVICES = [
 function ensure_offers_schema(): void
 {
     $pdo = db();
-    ensure_schema_columns($pdo, 'offers', ['features' => 'TEXT NULL', 'delay_label' => "VARCHAR(80) NOT NULL DEFAULT ''", 'service' => "VARCHAR(30) NOT NULL DEFAULT ''"]);
+    ensure_schema_columns($pdo, 'offers', ['features' => 'TEXT NULL', 'delay_label' => "VARCHAR(80) NOT NULL DEFAULT ''", 'service' => "VARCHAR(30) NOT NULL DEFAULT ''", 'is_active' => 'TINYINT(1) NOT NULL DEFAULT 1']);
     $pdo->exec('CREATE TABLE IF NOT EXISTS option_prices (opt_key VARCHAR(40) PRIMARY KEY, amount DECIMAL(10,2) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
     foreach (['offers' => ['price_amount' => 'DECIMAL(10,2) NULL'], 'projects' => [
         'offer_id' => 'INT NULL', 'estimate_snapshot' => 'TEXT NULL', 'stripe_session' => 'VARCHAR(120) NULL',
@@ -269,46 +270,7 @@ function ensure_offers_schema(): void
         ensure_schema_columns($pdo, $table, $cols);
     }
     $pdo->exec('CREATE TABLE IF NOT EXISTS app_flags (name VARCHAR(60) PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-    // Estimations de départ, modifiables dans l'administration ; appliquées une seule fois.
-    $priced = $pdo->prepare('INSERT IGNORE INTO app_flags (name) VALUES (?)');
-    $priced->execute(['prices_seed_v1']);
-    if ($priced->rowCount() === 1) {
-        $offerBase = ['page-unique' => 490, 'vitrine' => 1290, 'boutique' => 2490, 'application' => 4900, 'refonte' => 1490, 'suivi' => 49];
-        $upd = $pdo->prepare("UPDATE offers SET price_amount = ? WHERE service = ? AND price_amount IS NULL");
-        foreach ($offerBase as $svc => $amt) {
-            $upd->execute([$amt, $svc]);
-        }
-        $optBase = ['seo' => 290, 'multilingue' => 390, 'reservation' => 450, 'paiement' => 350, 'contenus' => 400, 'identite' => 350, 'maintenance' => 49,
-            'formation' => 150, 'comptes' => 600, 'notifications' => 300, 'appli-mobile' => 2500, 'tableau-bord' => 700, 'api' => 500];
-        $ins = $pdo->prepare('INSERT IGNORE INTO option_prices (opt_key, amount) VALUES (?, ?)');
-        foreach ($optBase as $k => $amt) {
-            $ins->execute([$k, $amt]);
-        }
-    }
-    $done = $pdo->prepare('INSERT IGNORE INTO app_flags (name) VALUES (?)');
-    $done->execute(['offers_seed_v1']);
-    if ($done->rowCount() === 0 || (int) $pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn() > 0) {
-        return;
-    }
-    $seed = $pdo->prepare('INSERT INTO offers (title, description, price_label, delay_label, features, sort_order, service) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    $priceOnRequest = 'Sur devis';
-    $defaults = [
-        ['Page unique', 'Une page claire et soignée pour présenter votre activité et encourager la prise de contact.', $priceOnRequest, '1 à 2 semaines',
-            "Design adapté à votre activité\nVersion mobile\nFormulaire ou appel à l’action\nSEO de base et bonnes pratiques de sécurité"],
-        ['Site vitrine', 'Un site de 3 à 5 pages pour présenter votre entreprise, vos offres et vos réalisations.', $priceOnRequest, '3 à 5 semaines',
-            "Structure pensée pour vos visiteurs\nDesign sur mesure et version mobile\nFormulaire de contact\nSEO technique et configuration HTTPS"],
-        ['Boutique en ligne', 'Une boutique simple, conçue autour de votre catalogue et de votre parcours de commande.', $priceOnRequest, '5 à 8 semaines',
-            "Catalogue et fiches produits\nPanier et parcours de commande\nPaiement via un prestataire adapté\nPrise en main de votre outil"],
-        ['Application web ou mobile', 'Une application sur mesure pour vos clients ou votre équipe : comptes utilisateurs, tableau de bord, réservations, suivi.', $priceOnRequest, '2 à 4 mois',
-            "Cahier des charges et maquettes\nComptes utilisateurs et espace sécurisé\nTableau de bord et notifications\nVersion web adaptée au mobile (ou application mobile selon le besoin)\nTests, mise en ligne et formation"],
-        ['Refonte d’un site existant', 'Moderniser un site : design, performance, sécurité et référencement.', $priceOnRequest, '3 à 6 semaines',
-            "Audit de l’existant\nNouveau design et version mobile\nConservation du référencement\nMise en ligne accompagnée"],
-        ['Maintenance et suivi', 'Un accompagnement régulier pour garder votre site ou votre application à jour et sécurisé.', 'Forfait mensuel sur devis', 'Selon le forfait',
-            "Mises à jour et sauvegardes\nSurveillance de la sécurité\nCorrections et petites évolutions\nSupport par e-mail"],
-    ];
-    foreach ($defaults as $i => $d) {
-        $seed->execute([$d[0], $d[1], $d[2], $d[3], $d[4], ($i + 1) * 10, ['page-unique', 'vitrine', 'boutique', 'application', 'refonte', 'suivi'][$i]]);
-    }
+    migrate_offer_catalog($pdo);
 }
 
 function ensure_schema_columns(PDO $pdo, string $table, array $columns): void
@@ -364,7 +326,7 @@ function option_prices(): array
 }
 
 // Estimation : le total n'est affiché que si tous les éléments choisis ont un prix.
-function quote(?int $offerId, string $optionsCsv): array
+function quote(?int $offerId, string $optionsCsv, array $priceOverrides = []): array
 {
     $lines = [];
     $total = 0.0;
@@ -383,7 +345,7 @@ function quote(?int $offerId, string $optionsCsv): array
         if (!isset(PROJECT_OPTIONS[$key])) {
             continue;
         }
-        $amount = $prices[$key] ?? null;
+        $amount = array_key_exists($key, $priceOverrides) ? $priceOverrides[$key] : ($prices[$key] ?? null);
         $lines[] = [PROJECT_OPTIONS[$key], $amount];
         $amount === null ? $complete = false : $total += $amount;
     }
@@ -696,10 +658,10 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<title' . ($isAdmin ? '' : ' data-i18n') . '>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
-        . '<link rel="stylesheet" href="espace.css?v=20261216-9"><link rel="stylesheet" href="../header.css?v=20261204-2">'
+        . '<link rel="stylesheet" href="espace.css?v=20261223-1"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
-        . ($isAdmin ? '' : '<script src="../public-language.js?v=6" defer></script>')
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=7" defer></script>')
         . '</head><body'
         . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
     if ($user && !empty($_SESSION['just_connected'])) {

@@ -345,11 +345,15 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .is-admin .auth-login .btn:not(.ghost):not(.ghost-dark) { background:linear-gradient(120deg,#1d2145,#3d467d); }
 
 .pill.st-brouillon { background:#e6e8f2; color:#2b3170; }
-.wrap .offer-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:1rem; margin:0 0 1.5rem; text-align:left; }
-.wrap .pick { display:grid; gap:.4rem; align-content:start; margin:0; padding:1.1rem; background:#fff; border:2px solid var(--line); border-radius:16px; cursor:pointer; text-align:left; }
+.wrap .offer-grid { display:grid; max-width:42rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:2rem; margin:0 auto 1.5rem; text-align:left; }
+.wrap .pick { display:grid; gap:.4rem; align-content:start; margin:0; padding:1.1rem; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; border:2px solid transparent; border-radius:16px; text-align:left; }
 .wrap .pick:hover { border-color:var(--ink); }
 .wrap .pick:has(input:checked) { border-color:var(--ink); box-shadow:0 0 0 3px var(--lime); }
 .wrap .pick input { width:auto; justify-self:start; }
+.wrap .pick h3 label { text-align:center; font-size:inherit; cursor:pointer; }
+.wrap .offer-details { width:100%; }
+.wrap .offer-details summary { padding:.5rem; color:#216653; cursor:pointer; font-weight:700; }
+.wrap .offer-details summary:focus-visible { outline:2px solid #216653; outline-offset:2px; }
 .wrap .pick h3 { margin:0; font-size:1.05rem; }
 .wrap .pick p { margin:0; }
 .offer-price { font-weight:800; font-size:1.1rem; }

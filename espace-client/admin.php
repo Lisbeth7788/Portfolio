@@ -409,7 +409,7 @@ $clientRoles = array_column($clients, 'role', 'id');
 $projects = $pdo->query('SELECT p.*, u.name AS client_name, u.email AS client_email, f.confirmed_at AS promotion_confirmed_at
     FROM projects p LEFT JOIN users u ON u.id = p.user_id
     LEFT JOIN first_order_promotions f ON f.project_id = p.id ORDER BY p.created_at DESC, p.id DESC')->fetchAll();
-$offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers ORDER BY sort_order, id')->fetchAll();
+$offers = $pdo->query('SELECT id, title, description, price_label, delay_label, features, sort_order, service, price_amount FROM offers WHERE is_active = 1 ORDER BY sort_order, id')->fetchAll();
 $unread = unread_count($admin);
 
 $quoteTasks = [];
@@ -1075,8 +1075,8 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['a
 
 <div class="admin-offer-settings">
 <details class="panel"<?= $error !== '' && ($_POST['action'] ?? '') === 'save_option_prices' ? ' open' : '' ?>>
-  <summary>Prix des options</summary>
-  <p class="small">Le client voit une estimation : prix de l’offre + options cochées. Une option sans prix rend l’estimation « sur devis ».</p>
+  <summary>Anciens prix des options</summary>
+  <p class="small">Conservés pour les anciens projets. Les nouveaux forfaits proposent uniquement la maintenance mensuelle sur devis.</p>
   <?php $optPrices = option_prices(); ?>
   <form class="stack admin-option-form" method="post" action="<?= e($self) ?>">
     <?= csrf_field() ?>
