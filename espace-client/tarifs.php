@@ -83,15 +83,20 @@ page_header('Tarifs détaillés', $user);
 <?php endforeach; ?>
 </div>
 
-<h2 class="steps-title" data-i18n>2. Maintenance mensuelle (facultative)</h2>
-<div class="palette">
-  <label class="check"><input type="checkbox" name="options[]" value="maintenance"<?= in_array('maintenance', $selectedOptions, true) ? ' checked' : '' ?>> <span data-i18n>Maintenance et suivi mensuel</span> · <strong data-i18n>100 € / mois</strong></label>
-</div>
-<p class="small" data-i18n>Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.</p>
-<p class="small" data-i18n>Les nouvelles fonctionnalités ne sont pas incluses.</p>
+<section class="pricing-extra" aria-labelledby="titre-maintenance">
+  <h2 id="titre-maintenance" data-i18n>2. Maintenance mensuelle (facultative)</h2>
+  <div class="palette">
+    <label class="check"><input type="checkbox" name="options[]" value="maintenance"<?= in_array('maintenance', $selectedOptions, true) ? ' checked' : '' ?>> <span data-i18n>Maintenance et suivi mensuel</span> · <strong data-i18n>100 € / mois</strong></label>
+  </div>
+  <details class="offer-details" data-i18n>
+    <summary>Voir les prestations</summary>
+    <p class="small">Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.</p>
+    <p class="small">Les nouvelles fonctionnalités ne sont pas incluses.</p>
+  </details>
+</section>
 <p><button class="btn" type="submit" data-i18n>Continuer vers mon espace</button></p>
 </form>
-<section class="panel" aria-labelledby="titre-intervention" data-i18n>
+<section class="panel pricing-extra pricing-extra-intervention" aria-labelledby="titre-intervention" data-i18n>
   <h2 id="titre-intervention">Intervention ponctuelle</h2>
   <p>Pour une correction, une amélioration ou une nouvelle fonctionnalité.</p>
   <p><strong>400 € par journée de 7 heures</strong></p>

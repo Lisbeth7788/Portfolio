@@ -362,6 +362,10 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .wrap .palette label.check { width:100%; margin:0; padding:.7rem .9rem; background:#fff; border:2px solid var(--line); border-radius:12px; cursor:pointer; text-align:center; }
 .wrap .palette label.check:has(input:checked) { border-color:var(--ink); background:#f3ffd0; }
 .wrap .steps-title { text-align:center; margin:1.5rem 0 .6rem; }
+.wrap .pricing-extra { width:100%; max-width:22rem; margin:1.25rem auto; padding:.8rem; border:2px solid transparent; border-radius:1rem; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; text-align:center; }
+.wrap .pricing-extra-intervention { border:3px solid var(--lime); background:#fff; box-shadow:0 0 12px rgba(216,255,87,.35); }
+.wrap .pricing-extra h2 { margin:0 0 .6rem; font-size:1.05rem; }
+.wrap .pricing-extra .palette { grid-template-columns:minmax(0,1fr); }
 
 .space-tag { font-weight:800; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; opacity:.7; margin-right:.5rem; }
 

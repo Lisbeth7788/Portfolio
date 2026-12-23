@@ -22,7 +22,7 @@ assert.ok(endpoint.includes("'https://ducdev.fr'"));
 const offersSection = home.match(/<section id="tarifs"[\s\S]*?<\/section>/)?.[0];
 assert.ok(offersSection, 'Home page offer section is missing');
 assert.equal((offersSection.match(/<article class="pricing-card/g) || []).length, 2);
-for (const text of ['Site vitrine sur mesure', 'Site vitrine et application sur mesure', '1 500 €', '3 000 €', 'Maintenance &amp; suivi mensuel en option — 100 € / mois']) {
+for (const text of ['Site vitrine sur mesure', 'Site vitrine et application sur mesure', '1 500 €', '3 000 €', 'Maintenance et suivi mensuel', '100 € / mois']) {
   assert.ok(offersSection.includes(text), `Missing offer information: ${text}`);
 }
 assert.ok(!offersSection.includes('<h3>Page unique</h3>') && !offersSection.includes('<h3>Boutique en ligne</h3>'));
@@ -31,6 +31,8 @@ for (const text of ['Jusqu’à 1 heure par mois : mises à jour techniques, vé
 }
 assert.match(home, /<aside[^>]*aria-labelledby="titre-intervention"[\s\S]*?href="contact\.html#formulaire-contact">Demander une intervention/);
 assert.match(pricing, /<\/form>\s*<section[^>]*aria-labelledby="titre-intervention"[\s\S]*?href="\.\.\/contact\.html#formulaire-contact">Demander une intervention/);
+assert.match(home, /<details class="pricing-custom-details">[\s\S]*?Jusqu’à 1 heure par mois/);
+assert.match(pricing, /<section class="pricing-extra" aria-labelledby="titre-maintenance">[\s\S]*?name="options\[\]" value="maintenance"[\s\S]*?<details[^>]*>[\s\S]*?Jusqu’à 1 heure par mois/);
 assert.ok(!home.includes('Trello') && !pricing.includes('Trello'));
 assert.ok(!pricing.includes('id="total"') && !pricing.includes('tarifs.js'));
 assert.ok(!home.includes('Témoignages clients reformulés'));
