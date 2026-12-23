@@ -395,7 +395,7 @@ page_header('Mon espace', $user);
       <label for="rating-<?= $rating ?>" aria-label="<?= $rating ?> étoile<?= $rating > 1 ? 's' : '' ?> sur 5" data-i18n-rating="<?= $rating ?>">★</label>
       <?php endfor; ?>
     </div></fieldset>
-    <label data-i18n>Votre avis<textarea name="body" rows="3" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' && is_string($_POST['body'] ?? null) ? e($_POST['body']) : '' ?></textarea></label>
+    <label data-i18n>Votre avis<textarea name="body" rows="2" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' && is_string($_POST['body'] ?? null) ? e($_POST['body']) : '' ?></textarea></label>
     <button class="btn" type="submit" data-i18n>Envoyer mon avis</button>
   </form>
   <?php foreach ($myReviews as $review): ?>
@@ -407,7 +407,7 @@ page_header('Mon espace', $user);
   <form method="post">
     <?= csrf_field() ?>
     <label><input type="checkbox" name="marketing" value="yes"<?= $preferences['marketing_consent_at'] !== null ? ' checked' : '' ?>><span>Je souhaite recevoir des communications commerciales par e-mail.</span></label>
-    <button class="btn" type="submit" name="action" value="preferences">Enregistrer mes préférences</button>
+    <button class="btn" type="submit" name="action" value="preferences">Enregistrer</button>
   </form>
 </section>
 <script src="dashboard.js?v=20261216-1" defer></script>

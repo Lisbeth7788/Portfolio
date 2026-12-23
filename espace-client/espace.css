@@ -313,24 +313,24 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .wrap .review { text-align:left; display:grid; gap:.4rem; margin:.6rem 0 0; }
 .wrap .review p { margin:0; }
 .wrap .review .actions { justify-content:flex-start; flex-wrap:wrap; align-items:center; gap:.5rem; }
-.wrap .review-panel { width:calc(100% - 1rem); min-width:min(100%,16rem); max-width:24rem; margin:0 auto 1.5rem; padding:clamp(1rem,3vw,1.35rem); border:2px solid transparent; border-radius:20px; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; box-shadow:0 8px 26px rgba(17,25,23,.06); text-align:center; }
-.wrap .review-panel h2 { margin:0 0 .6rem; font-size:1.15rem; }
+.wrap .review-panel { width:calc(100% - 1rem); min-width:min(100%,16rem); max-width:19.5rem; margin:0 auto 1.5rem; padding:1rem; border:2px solid transparent; border-radius:20px; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; box-shadow:0 8px 26px rgba(17,25,23,.06); text-align:center; }
+.wrap .review-panel h2 { margin:0 0 .4rem; font-size:1.05rem; }
 .wrap .review-panel > p { max-width:28rem; margin:.6rem auto 1rem; }
-.wrap .review-panel .review-form { max-width:28rem; gap:.8rem; margin:.8rem auto 0; }
+.wrap .review-panel .review-form { max-width:28rem; gap:.55rem; margin:.5rem auto 0; }
 .wrap .review-panel label, .wrap .review-panel textarea { text-align:center; }
 .review-panel .rating-field { text-align:center; }
 .review-panel .rating-field legend { width:100%; }
 .review-panel .rating-stars { width:min(100%,14.5rem); margin:.35rem auto 0; justify-content:center; }
 .review-panel .rating-stars label { flex:1 1 0; width:auto; min-width:0; }
-.review-panel .review-form textarea { min-height:6rem; background:#f7f8f3; resize:vertical; }
+.review-panel .review-form textarea { min-height:5rem; background:#f7f8f3; resize:vertical; }
 .review-panel .review-form button { justify-self:center; max-width:100%; min-height:44px; }
 .wrap .review-panel .review { max-width:28rem; margin:1rem auto 0; text-align:center; overflow-wrap:anywhere; }
 .review-panel .review .row { justify-content:center; }
 @media (forced-colors:active) { .wrap .review-panel { border-color:CanvasText; } }
-.wrap .communication-preferences { max-width:32rem; margin:0 auto 1.5rem; padding:.75rem 1rem; text-align:center; }
+.wrap .communication-preferences { max-width:19.5rem; margin:0 auto 1.5rem; padding:.65rem .8rem; text-align:center; }
 .wrap .communication-preferences h2 { margin:0 0 .4rem; color:var(--muted); font-size:.85rem; }
 .communication-preferences form { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.3rem .8rem; }
-.wrap .communication-preferences label { display:flex; flex:1 1 15rem; align-items:center; justify-content:center; gap:.5rem; min-height:44px; color:var(--muted); font-size:.8rem; font-weight:400; text-align:left; }
+.wrap .communication-preferences label { display:flex; flex:1 1 7rem; align-items:center; justify-content:center; gap:.5rem; min-height:44px; color:var(--muted); font-size:.8rem; font-weight:400; text-align:left; }
 .communication-preferences input[type=checkbox] { flex:0 0 auto; width:1.1rem; height:1.1rem; margin:0; accent-color:#216653; }
 .communication-preferences .btn { flex:0 1 auto; min-height:44px; padding:.4rem .8rem; font-size:.8rem; }
 .pill.rv-attente { background:#fff3d6; color:#7a5200; }

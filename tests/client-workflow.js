@@ -65,7 +65,7 @@ async function login(email, isAdmin = false) {
   const reviewPage = await request('dashboard.php', second);
   assert.ok(reviewPage.text.includes('class="stack review-form"'));
   assert.ok(reviewPage.text.includes('name="rating" value="5" required'));
-  assert.ok(reviewPage.text.includes('name="body" rows="3" maxlength="1000" required'));
+  assert.ok(reviewPage.text.includes('name="body" rows="2" maxlength="1000" required'));
   assert.ok(!reviewPage.text.includes('Votre avis sera transmis pour validation'));
   const reviewToken = csrf(reviewPage.text);
   const noCsrf = await request('dashboard.php', second, {
