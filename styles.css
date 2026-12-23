@@ -125,7 +125,7 @@ ul { margin: 0; }
 .skill-card li::before { margin-right: .35rem; color: #e7a88f; content: "+"; }
 
 .pricing-section { padding-top: 2rem; padding-bottom: 1.5rem; scroll-margin-top: 5rem; }
-.pricing-grid { display: grid; max-width: 34rem; margin-inline: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
+.pricing-grid { display: grid; max-width: 34rem; margin-inline: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 2rem; align-items: stretch; }
 .pricing-card { display: flex; width: 100%; max-width: 16rem; min-width: 0; margin-inline: auto; padding: 1rem; flex-direction: column; border: 2px solid transparent; border-radius: 1.25rem; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #f49db4, #f6cf83, #b4deaa, #96cdec, #c0aff2) border-box; box-shadow: 0 8px 26px rgba(23,39,36,.05); }
 .pricing-kicker { min-height: 0; margin-bottom: .6rem; color: var(--green); font-family: var(--mono); font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; }
 .pricing-card h3 { margin-bottom: .8rem; font-size: 1.55rem; }
