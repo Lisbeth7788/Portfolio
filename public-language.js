@@ -76,6 +76,7 @@
     "Validation & anti-spam": ["Validation and anti-spam", "Validación y protección contra el spam"],
     "Mises à jour & sauvegardes": ["Updates and backups", "Actualizaciones y copias de seguridad"],
     "Prestations & accès client": ["Services and client access", "Servicios y acceso de clientes"],
+    "Voir les prestations": ["View what's included", "Ver los servicios incluidos"],
     "Des solutions adaptées à votre projet.": ["Solutions tailored to your project.", "Soluciones adaptadas a su proyecto."],
     "Les tarifs indicatifs sont réservés aux personnes connectées. Pour échanger sur votre projet, utilisez le formulaire de contact.": ["Indicative prices are available to signed-in users. To discuss your project, use the contact form.", "Los precios orientativos están reservados a las personas que hayan iniciado sesión. Para hablar de su proyecto, utilice el formulario de contacto."],
     "Pour présenter une activité ou une offre": ["To present a business or an offer", "Para presentar una actividad o una oferta"],
