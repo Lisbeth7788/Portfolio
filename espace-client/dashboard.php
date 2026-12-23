@@ -347,8 +347,8 @@ page_header('Mon espace', $user);
   <?php endif; ?>
   <?php if ($est['lines']): ?>
   <table class="quote" aria-label="Estimation">
-    <?php foreach ($est['lines'] as $line): [$label, $amount] = $line; ?><tr><td<?= ($line[2] ?? '') === 'option' ? ' data-i18n' : '' ?>><?= e($label) ?></td><td><span data-i18n><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></span></td></tr><?php endforeach; ?>
-    <?php if ($est['complete']): ?><tr class="total"><td data-i18n>Total estimé</td><td><?= e(money((string) $est['total'])) ?></td></tr><?php endif; ?>
+    <?php foreach ($est['lines'] as $line): [$label, $amount] = $line; ?><tr><td<?= ($line[2] ?? '') === 'option' ? ' data-i18n' : '' ?>><?= e($label) ?></td><td><span data-i18n><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></span><?= ($line[3] ?? '') === 'monthly' ? ' / <span data-i18n>mois</span>' : '' ?></td></tr><?php endforeach; ?>
+    <?php if ($est['complete']): ?><tr class="total"><td data-i18n>Total ponctuel estimé</td><td><?= e(money((string) $est['total'])) ?></td></tr><?php endif; ?>
   </table>
   <?php endif; ?>
   <?php if (in_array($edit['status'], ['brouillon', 'demande'], true) && $edit['estimate_snapshot'] !== null && !$snapshotError && $edit['stripe_session'] === null && $edit['confirmed_payment_session'] === null && $edit['options'] !== ''): ?>

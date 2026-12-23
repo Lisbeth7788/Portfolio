@@ -22,10 +22,15 @@ assert.ok(endpoint.includes("'https://ducdev.fr'"));
 const offersSection = home.match(/<section id="tarifs"[\s\S]*?<\/section>/)?.[0];
 assert.ok(offersSection, 'Home page offer section is missing');
 assert.equal((offersSection.match(/<article class="pricing-card/g) || []).length, 2);
-for (const text of ['Site vitrine sur mesure', 'Site vitrine et application sur mesure', 'De 1 200 € à 1 500 €', 'De 2 500 € à 3 000 €', 'Maintenance &amp; suivi mensuel en option — sur devis']) {
+for (const text of ['Site vitrine sur mesure', 'Site vitrine et application sur mesure', '1 500 €', '3 000 €', 'Maintenance &amp; suivi mensuel en option — 100 € / mois']) {
   assert.ok(offersSection.includes(text), `Missing offer information: ${text}`);
 }
 assert.ok(!offersSection.includes('<h3>Page unique</h3>') && !offersSection.includes('<h3>Boutique en ligne</h3>'));
+for (const text of ['Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.', 'Les nouvelles fonctionnalités ne sont pas incluses. Intervention ponctuelle hors forfait : 400 € par journée de 7 heures, après accord préalable.']) {
+  assert.ok(home.includes(text) && pricing.includes(text), `Maintenance description differs or is missing: ${text}`);
+}
+assert.ok(!home.includes('Trello') && !pricing.includes('Trello'));
+assert.ok(!pricing.includes('id="total"') && !pricing.includes('tarifs.js'));
 assert.ok(!home.includes('Témoignages clients reformulés'));
 assert.ok(!home.includes('Avis client reformulé'));
 assert.ok(!home.includes('id="avis"'));

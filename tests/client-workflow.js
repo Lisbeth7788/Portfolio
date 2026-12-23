@@ -64,7 +64,8 @@ async function login(email, isAdmin = false) {
   const prices = await request('tarifs.php', first);
   const token = csrf(prices.text);
   assert.ok(!prices.text.includes('Me contacter via le formulaire'));
-  assert.ok(prices.text.includes('name="options[]" value="maintenance" data-price=""'));
+  assert.ok(prices.text.includes('name="options[]" value="maintenance"'));
+  assert.ok(prices.text.includes('100 € / mois'));
   assert.ok(!prices.text.includes('name="offer_id" value="0"'));
   assert.ok(!prices.text.includes('name="options[]" value="seo"'));
   const invalidPackage = await request('tarifs.php', first, { csrf: token, offer_id: '0' });
@@ -79,6 +80,11 @@ async function login(email, isAdmin = false) {
   const dashboard = await request(saved.location, first);
   assert.ok(dashboard.text.includes(offerTitle));
   assert.ok(dashboard.text.includes('Maintenance et suivi'));
+  assert.match(projectHtml(dashboard.text, id), /100,00\s*€<\/span> \/ <span data-i18n>mois<\/span>/);
+  const projectEstimate = projectHtml(dashboard.text, id);
+  const oneOffPrice = projectEstimate.match(/<table class="quote"[^>]*>\s*<tr><td>[^<]+<\/td><td><span data-i18n>([^<]+)<\/span>/);
+  assert.ok(oneOffPrice, 'Le prix ponctuel doit être affiché');
+  assert.ok(projectEstimate.includes(`Total ponctuel estimé</td><td>${oneOffPrice[1]}</td>`), 'La maintenance mensuelle ne doit pas être ajoutée au total ponctuel');
   assert.ok(dashboard.text.includes('name="description"'));
   assert.ok(dashboard.text.includes('id="projet-' + id + '"'));
   assert.ok(dashboard.text.includes('id="projet-' + id + '" open>'), 'A newly saved estimate should be expanded');

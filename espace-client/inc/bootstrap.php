@@ -299,6 +299,7 @@ const PROJECT_OPTIONS = [
     'tableau-bord' => 'Tableau de bord et statistiques',
     'api' => 'Connexion à d’autres outils (API)',
 ];
+const MONTHLY_MAINTENANCE_PRICE = 100.0;
 
 const BUDGETS = [
     '' => 'Je ne sais pas encore',
@@ -361,7 +362,9 @@ function decode_estimate_snapshot(string $snapshot): array
     }
     foreach ($estimate['lines'] as $line) {
         if (!is_array($line) || !isset($line[0]) || !is_string($line[0]) || !array_key_exists(1, $line)
-            || ($line[1] !== null && !is_numeric($line[1]))) {
+            || ($line[1] !== null && !is_numeric($line[1]))
+            || (isset($line[3]) && ($line[3] !== 'monthly' || ($line[2] ?? '') !== 'option'
+                || $line[0] !== PROJECT_OPTIONS['maintenance'] || !is_numeric($line[1])))) {
             throw new UnexpectedValueException('Ligne d’estimation invalide.');
         }
     }
@@ -399,11 +402,16 @@ function update_estimate_options(string $snapshot, string $oldOptions, string $n
     $prices = option_prices();
     $lines = $base;
     foreach ($new as $key) {
-        $lines[] = $savedOptions[$key] ?? [PROJECT_OPTIONS[$key], $prices[$key] ?? null, 'option'];
+        $lines[] = $savedOptions[$key] ?? ($key === 'maintenance'
+            ? [PROJECT_OPTIONS[$key], MONTHLY_MAINTENANCE_PRICE, 'option', 'monthly']
+            : [PROJECT_OPTIONS[$key], $prices[$key] ?? null, 'option']);
     }
     $total = 0.0;
     $complete = $lines !== [];
     foreach ($lines as $line) {
+        if (($line[3] ?? '') === 'monthly') {
+            continue;
+        }
         if ($line[1] === null) {
             $complete = false;
         } else {
@@ -661,7 +669,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<link rel="stylesheet" href="espace.css?v=20261223-1"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
-        . ($isAdmin ? '' : '<script src="../public-language.js?v=9" defer></script>')
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=11" defer></script>')
         . '</head><body'
         . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
     if ($user && !empty($_SESSION['just_connected'])) {

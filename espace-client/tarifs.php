@@ -37,12 +37,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->rollBack();
             $error = 'Cette offre n’est plus disponible. Choisissez une autre offre.';
         } else {
-            $estimate = quote($offerId, implode(',', $selectedOptions), ['maintenance' => null]);
+            $estimate = quote($offerId, '');
             $estimate['offer_features'] = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $offer['features'])), 'strlen'));
             foreach ($estimate['lines'] as $index => &$line) {
                 $line[] = $index > 0 ? 'option' : 'offer';
             }
             unset($line);
+            if (in_array('maintenance', $selectedOptions, true)) {
+                $estimate['lines'][] = [PROJECT_OPTIONS['maintenance'], MONTHLY_MAINTENANCE_PRICE, 'option', 'monthly'];
+            }
             $snapshot = json_encode($estimate, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $pdo->prepare("INSERT INTO projects (user_id, title, price, status, service, options, offer_id, estimate_snapshot, admin_seen)
                 VALUES (?, ?, ?, 'brouillon', ?, ?, ?, ?, 0)")
@@ -60,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 page_header('Tarifs détaillés', $user);
 ?>
 <div class="msg-head centered" data-i18n><div><h1>Tarifs détaillés</h1>
-<p class="small">Choisissez le forfait adapté à votre projet. Les prix sont indicatifs : le montant définitif sera précisé dans votre devis. Aucun paiement ni commande ne peut être effectué en ligne.</p></div></div>
+<p class="small">Choisissez votre forfait et, si vous le souhaitez, la maintenance mensuelle. Aucun paiement ni commande ne peut être effectué en ligne.</p></div></div>
 
 <?php if ($error): ?><div class="alert" role="alert" data-i18n><?= e($error) ?></div><?php endif; ?>
 <form id="composer" method="post">
@@ -70,7 +73,7 @@ page_header('Tarifs détaillés', $user);
 <?php foreach ($offers as $o): ?>
   <?php $lines = array_filter(array_map('trim', preg_split('/\R/u', (string) $o['features']))); ?>
   <article class="pick" data-i18n>
-    <input id="offer-<?= (int) $o['id'] ?>" type="radio" name="offer_id" value="<?= (int) $o['id'] ?>" data-price="<?= e((string) ($o['price_amount'] ?? '')) ?>" required<?= (int) $selectedOffer === (int) $o['id'] ? ' checked' : '' ?>>
+    <input id="offer-<?= (int) $o['id'] ?>" type="radio" name="offer_id" value="<?= (int) $o['id'] ?>" required<?= (int) $selectedOffer === (int) $o['id'] ? ' checked' : '' ?>>
     <h3><label for="offer-<?= (int) $o['id'] ?>"><?= e($o['title']) ?></label></h3>
     <?php if ($o['description'] !== ''): ?><p><?= e($o['description']) ?></p><?php endif; ?>
     <p class="offer-price"><?= e($o['price_label']) ?></p>
@@ -82,13 +85,10 @@ page_header('Tarifs détaillés', $user);
 
 <h2 class="steps-title" data-i18n>2. Maintenance mensuelle (facultative)</h2>
 <div class="palette">
-  <label class="check"><input type="checkbox" name="options[]" value="maintenance" data-price=""<?= in_array('maintenance', $selectedOptions, true) ? ' checked' : '' ?>> <span data-i18n>Maintenance et suivi mensuel</span> · <strong data-i18n>Sur devis</strong></label>
+  <label class="check"><input type="checkbox" name="options[]" value="maintenance"<?= in_array('maintenance', $selectedOptions, true) ? ' checked' : '' ?>> <span data-i18n>Maintenance et suivi mensuel</span> · <strong data-i18n>100 € / mois</strong></label>
 </div>
-<p class="small" data-i18n>Organisation sur Trello, mises à jour et suivi selon les besoins de votre projet.</p>
-<p><span class="live-total" aria-live="polite"><span data-i18n>Votre estimation :</span> <strong id="total" data-i18n data-i18n-status>à calculer</strong></span></p>
-<p data-i18n>Enregistrer cette estimation ne constitue ni une commande ni une demande de devis.</p>
-<p data-i18n>Vous pourrez ensuite ajouter vos précisions et envoyer votre demande depuis votre espace client.</p>
+<p class="small" data-i18n>Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.</p>
+<p class="small" data-i18n>Les nouvelles fonctionnalités ne sont pas incluses. Intervention ponctuelle hors forfait : 400 € par journée de 7 heures, après accord préalable.</p>
 <p><button class="btn" type="submit" data-i18n>Continuer vers mon espace</button></p>
 </form>
-<script src="tarifs.js" defer></script>
 <?php page_footer();

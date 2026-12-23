@@ -821,8 +821,8 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['a
     <p class="alert" role="alert">Cette estimation est momentanément indisponible. Vérifiez le projet avec le client.</p>
   <?php else: ?>
     <?php if (!empty($clientEstimate['offer_features'])): ?><ul><?php foreach ($clientEstimate['offer_features'] as $feature): ?><li><?= e($feature) ?></li><?php endforeach; ?></ul><?php endif; ?>
-    <table class="quote"><?php foreach ($clientEstimate['lines'] as [$label, $amount]): ?><tr><td><?= e($label) ?></td><td><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?></td></tr><?php endforeach; ?>
-    <?php if ($clientEstimate['complete']): ?><tr class="total"><td>Total estimé</td><td><?= e(money((string) $clientEstimate['total'])) ?></td></tr><?php endif; ?></table>
+    <table class="quote"><?php foreach ($clientEstimate['lines'] as $line): [$label, $amount] = $line; ?><tr><td><?= e($label) ?></td><td><?= $amount === null ? 'sur devis' : e(money((string) $amount)) ?><?= ($line[3] ?? '') === 'monthly' ? ' / mois' : '' ?></td></tr><?php endforeach; ?>
+    <?php if ($clientEstimate['complete']): ?><tr class="total"><td>Total ponctuel estimé</td><td><?= e(money((string) $clientEstimate['total'])) ?></td></tr><?php endif; ?></table>
   <?php endif; ?>
 </section>
 <?php endif; ?>
@@ -1076,7 +1076,7 @@ $updatedProjectId = ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['a
 <div class="admin-offer-settings">
 <details class="panel"<?= $error !== '' && ($_POST['action'] ?? '') === 'save_option_prices' ? ' open' : '' ?>>
   <summary>Anciens prix des options</summary>
-  <p class="small">Conservés pour les anciens projets. Les nouveaux forfaits proposent uniquement la maintenance mensuelle sur devis.</p>
+  <p class="small">Conservés pour les anciens projets. Les nouveaux forfaits proposent uniquement la maintenance mensuelle.</p>
   <?php $optPrices = option_prices(); ?>
   <form class="stack admin-option-form" method="post" action="<?= e($self) ?>">
     <?= csrf_field() ?>
