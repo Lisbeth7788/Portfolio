@@ -88,7 +88,14 @@ page_header('Tarifs détaillés', $user);
   <label class="check"><input type="checkbox" name="options[]" value="maintenance"<?= in_array('maintenance', $selectedOptions, true) ? ' checked' : '' ?>> <span data-i18n>Maintenance et suivi mensuel</span> · <strong data-i18n>100 € / mois</strong></label>
 </div>
 <p class="small" data-i18n>Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.</p>
-<p class="small" data-i18n>Les nouvelles fonctionnalités ne sont pas incluses. Intervention ponctuelle hors forfait : 400 € par journée de 7 heures, après accord préalable.</p>
+<p class="small" data-i18n>Les nouvelles fonctionnalités ne sont pas incluses.</p>
 <p><button class="btn" type="submit" data-i18n>Continuer vers mon espace</button></p>
 </form>
+<section class="panel" aria-labelledby="titre-intervention" data-i18n>
+  <h2 id="titre-intervention">Intervention ponctuelle</h2>
+  <p>Pour une correction, une amélioration ou une nouvelle fonctionnalité.</p>
+  <p><strong>400 € par journée de 7 heures</strong></p>
+  <p>Accessible sans forfait ni maintenance mensuelle, après accord préalable.</p>
+  <a class="btn" href="../contact.html#formulaire-contact">Demander une intervention</a>
+</section>
 <?php page_footer();

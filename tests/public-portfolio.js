@@ -26,9 +26,11 @@ for (const text of ['Site vitrine sur mesure', 'Site vitrine et application sur 
   assert.ok(offersSection.includes(text), `Missing offer information: ${text}`);
 }
 assert.ok(!offersSection.includes('<h3>Page unique</h3>') && !offersSection.includes('<h3>Boutique en ligne</h3>'));
-for (const text of ['Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.', 'Les nouvelles fonctionnalités ne sont pas incluses. Intervention ponctuelle hors forfait : 400 € par journée de 7 heures, après accord préalable.']) {
+for (const text of ['Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.', 'Les nouvelles fonctionnalités ne sont pas incluses.', '400 € par journée de 7 heures', 'Accessible sans forfait ni maintenance mensuelle, après accord préalable.']) {
   assert.ok(home.includes(text) && pricing.includes(text), `Maintenance description differs or is missing: ${text}`);
 }
+assert.match(home, /<aside[^>]*aria-labelledby="titre-intervention"[\s\S]*?href="contact\.html#formulaire-contact">Demander une intervention/);
+assert.match(pricing, /<\/form>\s*<section[^>]*aria-labelledby="titre-intervention"[\s\S]*?href="\.\.\/contact\.html#formulaire-contact">Demander une intervention/);
 assert.ok(!home.includes('Trello') && !pricing.includes('Trello'));
 assert.ok(!pricing.includes('id="total"') && !pricing.includes('tarifs.js'));
 assert.ok(!home.includes('Témoignages clients reformulés'));
