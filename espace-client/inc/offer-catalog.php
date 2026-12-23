@@ -13,7 +13,7 @@ function migrate_offer_catalog(PDO $pdo): void
             $insert->execute([
                 'Site vitrine sur mesure',
                 'Une présence en ligne claire et moderne pour présenter votre activité et favoriser la prise de contact.',
-                'De 1 200 € à 1 500,01 €',
+                'De 1 199 € à 1 499 €',
                 '',
                 "Accompagnement stratégique dès le cadrage\nAnalyse de vos objectifs et de votre cible\nArborescence et design sur mesure\nSite responsive, de 3 à 5 pages\nContenus, formulaire, SEO technique et sécurité\nMise en ligne et formation",
                 10,
@@ -22,12 +22,18 @@ function migrate_offer_catalog(PDO $pdo): void
             $insert->execute([
                 'Site vitrine et application sur mesure',
                 'Un site vitrine et une application adaptés à vos besoins pour développer votre visibilité et digitaliser votre activité.',
-                'De 2 500 € à 3 000 €',
+                'De 2 499 € à 2 999 €',
                 '',
                 "Accompagnement stratégique tout au long du projet\nSite vitrine sur mesure\nCadrage fonctionnel et maquettes\nFonctionnalités adaptées à vos processus\nTests, mise en ligne et formation",
                 20,
                 'application',
             ]);
+        }
+        $flag->execute(['offers_price_ranges_2026']);
+        if ($flag->rowCount() === 1) {
+            $update = $pdo->prepare('UPDATE offers SET price_label = ? WHERE is_active = 1 AND service = ? AND title = ? AND price_label = ?');
+            $update->execute(['De 1 199 € à 1 499 €', 'vitrine', 'Site vitrine sur mesure', 'De 1 200 € à 1 500,01 €']);
+            $update->execute(['De 2 499 € à 2 999 €', 'application', 'Site vitrine et application sur mesure', 'De 2 500 € à 3 000 €']);
         }
         $pdo->commit();
     } catch (Throwable $exception) {
