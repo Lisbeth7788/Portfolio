@@ -91,7 +91,7 @@ if ($isAdmin && $clientId === 0) {
 
     <section class="panel" id="avis" aria-labelledby="h-avis">
       <h2 id="h-avis">Avis des clients <?php if (($counts['attente'] ?? 0) > 0): ?><span class="badge"><?= (int) $counts['attente'] ?> à valider</span><?php endif; ?></h2>
-      <p class="small">Un avis publié apparaît dans la section « Avis » du site public, signé du prénom du client uniquement.</p>
+      <p class="small">Les avis validés sont accessibles dans le flux public, signés du prénom du client uniquement. Ils ne sont pas affichés sur la page d’accueil.</p>
       <nav class="filters admin-review-filters" aria-label="Filtrer les avis">
         <?php foreach (REVIEW_STATUSES + ['tous' => 'Tous'] as $k => $label): ?>
           <a href="messages.php?avis=<?= e($k) ?>#avis"<?= $filter === $k ? ' class="on" aria-current="page"' : '' ?>><span><?= e($label) ?></span><?php if ($k !== 'tous'): ?><span class="admin-review-filter-count"><?= (int) ($counts[$k] ?? 0) ?></span><?php endif; ?></a>

@@ -456,31 +456,6 @@ function stripe_request(string $method, string $path, array $params = [], int $t
     return $code >= 200 && $code < 300 && is_array($data) ? $data : null;
 }
 
-function review_payment_status(int $userId): string
-{
-    $stmt = db()->prepare("SELECT id, stripe_session FROM projects WHERE user_id = ? AND stripe_session IS NOT NULL AND stripe_session <> 'demo'");
-    $stmt->execute([$userId]);
-    $unavailable = false;
-    foreach ($stmt->fetchAll() as $project) {
-        $sessionId = (string) $project['stripe_session'];
-        if (strncmp($sessionId, 'cs_live_', 8) !== 0) {
-            continue;
-        }
-        $session = stripe_request('GET', 'checkout/sessions/' . rawurlencode($sessionId));
-        if ($session === null) {
-            $unavailable = true;
-            continue;
-        }
-        if (($session['livemode'] ?? false) === true
-            && ($session['payment_status'] ?? '') === 'paid'
-            && (int) ($session['amount_total'] ?? 0) > 0
-            && (string) ($session['client_reference_id'] ?? '') === (string) $project['id']) {
-            return 'paid';
-        }
-    }
-    return $unavailable ? 'unavailable' : 'unpaid';
-}
-
 function ensure_crm_columns(): void
 {
     if (!db()->query("SHOW COLUMNS FROM users LIKE 'admin_notes'")->fetchAll()) {
@@ -669,7 +644,7 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         . '<link rel="stylesheet" href="espace.css?v=20261223-3"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
-        . ($isAdmin ? '' : '<script src="../public-language.js?v=12" defer></script>')
+        . ($isAdmin ? '' : '<script src="../public-language.js?v=13" defer></script>')
         . '</head><body'
         . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
     if ($user && !empty($_SESSION['just_connected'])) {

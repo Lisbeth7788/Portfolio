@@ -61,6 +61,50 @@ async function login(email, isAdmin = false) {
   const first = await login(client);
   const second = await login(otherClient);
   const administrator = await login(admin, true);
+  const adminPreview = await login(admin);
+  const reviewPage = await request('dashboard.php', second);
+  assert.ok(reviewPage.text.includes('class="stack review-form"'));
+  assert.ok(reviewPage.text.includes('name="rating" value="5" required'));
+  assert.ok(reviewPage.text.includes('name="body" rows="4" maxlength="1000" required'));
+  const reviewToken = csrf(reviewPage.text);
+  const noCsrf = await request('dashboard.php', second, {
+    csrf: 'invalid', action: 'review', rating: '4', body: 'Avis fictif'
+  });
+  assert.equal(noCsrf.status, 403);
+  const invalidReview = await request('dashboard.php', second, {
+    csrf: reviewToken, action: 'review', 'rating[]': ['1', '5'], body: 'Avis fictif conservé'
+  });
+  assert.ok(invalidReview.text.includes('Merci de choisir une note de 1 à 5'));
+  assert.ok(invalidReview.text.includes('Avis fictif conservé'));
+  const reviewText = 'Avis fictif sans paiement';
+  const sentReview = await request('dashboard.php', second, {
+    csrf: reviewToken, action: 'review', rating: '4', body: reviewText
+  });
+  assert.equal(sentReview.status, 302);
+  assert.match(sentReview.location, /avis_envoye=1#avis$/);
+  const reviewReceipt = await request(sentReview.location, second);
+  assert.ok(reviewReceipt.text.includes(reviewText));
+  assert.ok(reviewReceipt.text.includes('★★★★☆'));
+  assert.ok(reviewReceipt.text.includes('À valider'));
+  const publicReviews = await request('avis-publics.php');
+  assert.equal(publicReviews.status, 200);
+  assert.ok(!JSON.parse(publicReviews.text).reviews.some((review) => review.body === reviewText));
+  const adminReviews = await request('messages.php?avis=attente', administrator);
+  assert.ok(adminReviews.text.includes(reviewText));
+  const reviewId = adminReviews.text.slice(adminReviews.text.indexOf(reviewText)).match(/name="id" value="(\d+)"/);
+  assert.ok(reviewId);
+  const approvedReview = await request('messages.php', administrator, {
+    csrf: csrf(adminReviews.text), action: 'review_publie', id: reviewId[1], filter: 'attente'
+  });
+  assert.equal(approvedReview.status, 302);
+  const publishedReviews = await request('avis-publics.php');
+  assert.ok(JSON.parse(publishedReviews.text).reviews.some((review) => review.body === reviewText && review.rating === 4));
+  const adminPreviewPage = await request('dashboard.php', adminPreview);
+  assert.ok(!adminPreviewPage.text.includes('class="stack review-form"'));
+  const deniedReview = await request('dashboard.php', adminPreview, {
+    csrf: csrf(adminPreviewPage.text), action: 'review', rating: '5', body: 'Avis administrateur fictif'
+  });
+  assert.ok(deniedReview.text.includes('Seuls les comptes clients peuvent laisser un avis.'));
   const prices = await request('tarifs.php', first);
   const token = csrf(prices.text);
   assert.ok(!prices.text.includes('Me contacter via le formulaire'));
@@ -79,6 +123,7 @@ async function login(email, isAdmin = false) {
   const id = Number(saved.location.split('=')[1]);
   const dashboard = await request(saved.location, first);
   assert.ok(dashboard.text.includes(offerTitle));
+  assert.ok(dashboard.text.includes('class="stack review-form"'));
   assert.ok(dashboard.text.includes('Maintenance et suivi'));
   assert.match(projectHtml(dashboard.text, id), /100,00\s*€<\/span> \/ <span data-i18n>mois<\/span>/);
   const projectEstimate = projectHtml(dashboard.text, id);

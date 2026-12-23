@@ -41,6 +41,8 @@ Pour tester la remise, créez une entrée non réservée dans `first_order_promo
 
 La suppression d'un compte dans l'administration efface ses projets, messages, avis et son historique d'activité. Elle ne supprime pas automatiquement les demandes publiques, les e-mails, les documents externes ni les sauvegardes. Les anciens messages orphelins issus de suppressions antérieures restent à inventorier et traiter manuellement.
 
+Tout client connecté peut envoyer un avis avec une note et un commentaire, sans condition de paiement. Les avis sont soumis à la validation de l'administration ; les avis validés sont accessibles dans le flux public, mais ne sont pas affichés sur la page d'accueil.
+
 Une réponse de l'administration, l'attribution d'un projet et les changements de statut, prix ou délai d'un projet associé à un client actif déclenchent une notification e-mail sans contenu du projet. Si le serveur refuse l'envoi, l'administration est avertie et doit prévenir le client autrement. Un e-mail accepté peut néanmoins ne pas être livré. Les notifications administrateur et les réinitialisations utilisent aussi `mail()` ; leurs échecs sont journalisés, et la réponse de réinitialisation reste volontairement identique pour protéger l'existence des comptes.
 
 Dans « Offres et tarifs », un prix vide signifie « sur devis ». Les montants invalides sont refusés ; si un prix d'option est invalide, aucun des prix d'options soumis n'est modifié.

@@ -14,11 +14,10 @@ ensure_messages_table();
 ensure_reviews_table();
 
 $isClient = $user['role'] === 'client';
+$canReview = $user['real_role'] === 'client';
 $error = '';
 $notice = '';
 $editId = (int) ($_GET['projet'] ?? 0);
-$generalConversation = ($_GET['conversation'] ?? '') === 'general';
-$reviewPayment = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
     require_post();
@@ -42,15 +41,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
         http_response_code(410);
         $error = 'La messagerie n’est plus disponible. Rechargez votre espace client.';
     } elseif ($action === 'review') {
-        $generalConversation = true;
         $editId = 0;
-        $reviewPayment = $user['real_role'] === 'client' ? review_payment_status((int) $user['id']) : 'unpaid';
-        $rv = (int) ($_POST['rating'] ?? 0);
+        $rating = $_POST['rating'] ?? null;
+        $rv = is_string($rating) && in_array($rating, ['1', '2', '3', '4', '5'], true) ? (int) $rating : 0;
         $rb = is_string($_POST['body'] ?? null) ? trim($_POST['body']) : '';
-        if ($reviewPayment !== 'paid') {
-            $error = $reviewPayment === 'unavailable'
-                ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.'
-                : 'Un paiement réel confirmé est nécessaire pour laisser un avis.';
+        if (!$canReview) {
+            $error = 'Seuls les comptes clients peuvent laisser un avis.';
         } elseif ($rv < 1 || $rv > 5 || $rb === '' || mb_strlen($rb) > 1000) {
             $error = 'Merci de choisir une note de 1 à 5 et d’écrire un commentaire (1000 caractères maximum).';
         } elseif ((int) $pdo->query('SELECT COUNT(*) FROM reviews WHERE user_id = ' . (int) $user['id'] . " AND status = 'attente'")->fetchColumn() >= 3) {
@@ -292,15 +288,9 @@ $promotions = [];
 foreach ($promotionsQuery->fetchAll() as $promotion) {
     $promotions[(int) $promotion['project_id']] = $promotion;
 }
-$myReviews = [];
-if ($generalConversation || !$mine) {
-    if ($reviewPayment === null) {
-        $reviewPayment = $user['real_role'] === 'client' ? review_payment_status((int) $user['id']) : 'unpaid';
-    }
-    $reviewsQuery = $pdo->prepare('SELECT rating, body, status, created_at FROM reviews WHERE user_id = ? ORDER BY created_at DESC');
-    $reviewsQuery->execute([$user['id']]);
-    $myReviews = $reviewsQuery->fetchAll();
-}
+$reviewsQuery = $pdo->prepare('SELECT rating, body, status, created_at FROM reviews WHERE user_id = ? ORDER BY created_at DESC');
+$reviewsQuery->execute([$user['id']]);
+$myReviews = $reviewsQuery->fetchAll();
 
 ensure_client_preferences_table($pdo);
 $preferencesQuery = $pdo->prepare('SELECT language, marketing_consent_at FROM client_preferences WHERE user_id = ?');
@@ -397,17 +387,16 @@ page_header('Mon espace', $user);
 <?php endforeach; ?>
 </div><?php endif; ?>
 
-<?php if ($generalConversation || !$mine): ?>
 <section class="panel review-panel" id="avis" aria-labelledby="h-avis">
   <h2 id="h-avis" data-i18n>Laisser un avis</h2>
-  <p class="small" data-i18n>Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>
-  <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé. Il sera publié après validation.</div><?php endif; ?>
-  <?php if ($reviewPayment === 'paid'): ?>
+  <p class="small" data-i18n>Votre avis sera transmis pour validation ; seul votre prénom pourra être publié.</p>
+  <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé pour validation.</div><?php endif; ?>
+  <?php if ($canReview): ?>
   <form method="post" class="stack review-form">
     <?= csrf_field() ?><input type="hidden" name="action" value="review">
     <fieldset class="rating-field"><legend data-i18n>Votre note (obligatoire)</legend><div class="rating-stars">
       <?php for ($rating = 5; $rating >= 1; $rating--): ?>
-      <input type="radio" id="rating-<?= $rating ?>" name="rating" value="<?= $rating ?>" required<?= (int) ($_POST['rating'] ?? 0) === $rating && ($_POST['action'] ?? '') === 'review' ? ' checked' : '' ?>>
+      <input type="radio" id="rating-<?= $rating ?>" name="rating" value="<?= $rating ?>" required<?= ($rv ?? 0) === $rating && ($_POST['action'] ?? '') === 'review' ? ' checked' : '' ?>>
       <label for="rating-<?= $rating ?>" aria-label="<?= $rating ?> étoile<?= $rating > 1 ? 's' : '' ?> sur 5" data-i18n-rating="<?= $rating ?>">★</label>
       <?php endfor; ?>
     </div></fieldset>
@@ -415,13 +404,12 @@ page_header('Mon espace', $user);
     <button class="btn" type="submit" data-i18n>Envoyer mon avis</button>
   </form>
   <?php elseif (!$error || ($_POST['action'] ?? '') !== 'review'): ?>
-  <p class="small" data-i18n><?= $reviewPayment === 'unavailable' ? 'La vérification de votre paiement est momentanément indisponible. Réessayez plus tard.' : 'Vous pourrez laisser un avis après un paiement réel confirmé.' ?></p>
+  <p class="small" data-i18n>Seuls les comptes clients peuvent laisser un avis.</p>
   <?php endif; ?>
   <?php foreach ($myReviews as $review): ?>
   <div class="card review"><span class="row"><span class="stars"><?= str_repeat('★', (int) $review['rating']) . str_repeat('☆', 5 - (int) $review['rating']) ?></span><span class="pill rv-<?= e($review['status']) ?>" data-i18n><?= e(REVIEW_STATUSES[$review['status']]) ?></span></span><p><?= nl2br(e($review['body'])) ?></p><span class="small"><?= e($review['created_at']) ?></span></div>
   <?php endforeach; ?>
 </section>
-<?php endif; ?>
 <details class="panel" data-i18n>
   <summary>Préférences de communication</summary>
   <form method="post" class="stack">
