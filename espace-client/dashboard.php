@@ -398,12 +398,12 @@ page_header('Mon espace', $user);
 </div><?php endif; ?>
 
 <?php if ($generalConversation || !$mine): ?>
-<section class="panel" id="avis" aria-labelledby="h-avis">
+<section class="panel review-panel" id="avis" aria-labelledby="h-avis">
   <h2 id="h-avis" data-i18n>Laisser un avis</h2>
   <p class="small" data-i18n>Après validation, votre avis pourra être publié sur le site, signé de votre prénom uniquement.</p>
   <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé. Il sera publié après validation.</div><?php endif; ?>
   <?php if ($reviewPayment === 'paid'): ?>
-  <form method="post" class="stack wide">
+  <form method="post" class="stack review-form">
     <?= csrf_field() ?><input type="hidden" name="action" value="review">
     <fieldset class="rating-field"><legend data-i18n>Votre note (obligatoire)</legend><div class="rating-stars">
       <?php for ($rating = 5; $rating >= 1; $rating--): ?>
