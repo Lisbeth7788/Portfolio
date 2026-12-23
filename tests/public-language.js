@@ -10,11 +10,12 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
     parentElement: { closest: (query) => query === '[data-i18n]' ? eligible : excluded }
   });
   const heading = node(' Votre présence digitale doit ');
+  const intro = node("Avec DUC DEV, je présente mes projets et mes compétences en développement web et mobile. Aucune commande ni paiement n'est possible en ligne pour le moment.");
   const privateContent = node('Accueil', true);
   const unmarkedContent = node('Accueil', false, false);
   const navigation = { nodes: [node('Connexion')] };
   const feedback = { nodes: [] };
-  const root = { nodes: [heading, privateContent, unmarkedContent, ...navigation.nodes] };
+  const root = { nodes: [heading, intro, privateContent, unmarkedContent, ...navigation.nodes] };
   const attribute = {
     value: 'Navigation principale',
     closest(query) { return query === '[data-i18n]'; },
@@ -82,11 +83,12 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
     document, localStorage, MutationObserver, NodeFilter: { SHOW_TEXT: 4 },
     console: { error() {} }, URL, URLSearchParams, Event, fetch, window: { location: { hostname: new URL(url).hostname, href: url } }, history
   });
-  return { heading, privateContent, unmarkedContent, navigation, feedback, attribute, selector, emailLanguage, status, data, root, node, history, savedLanguages, notify: () => observerCallbacks.forEach((callback) => callback()) };
+  return { heading, intro, privateContent, unmarkedContent, navigation, feedback, attribute, selector, emailLanguage, status, data, root, node, history, savedLanguages, notify: () => observerCallbacks.forEach((callback) => callback()) };
 }
 
 const page = setup({ saved: 'en' });
 assert.equal(page.heading.nodeValue, ' Your digital presence should ');
+assert.equal(page.intro.nodeValue, 'With DUC DEV, I present my projects and web and mobile development skills. Orders and payments cannot currently be made online.');
 page.feedback.nodes.push(page.node('Détails du projet'));
 page.notify();
 assert.equal(page.feedback.nodes[0].nodeValue, 'Project details');
@@ -100,6 +102,7 @@ page.selector.value = 'es';
 page.selector.change();
 assert.equal(page.feedback.nodes[0].nodeValue, 'Detalles del proyecto');
 assert.equal(page.heading.nodeValue, ' Su presencia digital debe ');
+assert.equal(page.intro.nodeValue, 'Con DUC DEV, presento mis proyectos y competencias en desarrollo web y móvil. Por el momento, no se pueden realizar pedidos ni pagos en línea.');
 assert.equal(page.data.get('ducdev-public-language'), 'es');
 assert.equal(page.attribute.value, 'Navegación principal');
 assert.equal(page.status.hidden, true);
