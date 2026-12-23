@@ -14,7 +14,6 @@ ensure_messages_table();
 ensure_reviews_table();
 
 $isClient = $user['role'] === 'client';
-$canReview = $user['real_role'] === 'client';
 $error = '';
 $notice = '';
 $editId = (int) ($_GET['projet'] ?? 0);
@@ -45,9 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isClient) {
         $rating = $_POST['rating'] ?? null;
         $rv = is_string($rating) && in_array($rating, ['1', '2', '3', '4', '5'], true) ? (int) $rating : 0;
         $rb = is_string($_POST['body'] ?? null) ? trim($_POST['body']) : '';
-        if (!$canReview) {
-            $error = 'Seuls les comptes clients peuvent laisser un avis.';
-        } elseif ($rv < 1 || $rv > 5 || $rb === '' || mb_strlen($rb) > 1000) {
+        if ($rv < 1 || $rv > 5 || $rb === '' || mb_strlen($rb) > 1000) {
             $error = 'Merci de choisir une note de 1 à 5 et d’écrire un commentaire (1000 caractères maximum).';
         } elseif ((int) $pdo->query('SELECT COUNT(*) FROM reviews WHERE user_id = ' . (int) $user['id'] . " AND status = 'attente'")->fetchColumn() >= 3) {
             $error = 'Vous avez déjà plusieurs avis en attente de validation.';
@@ -390,7 +387,6 @@ page_header('Mon espace', $user);
 <section class="panel review-panel" id="avis" aria-labelledby="h-avis">
   <h2 id="h-avis" data-i18n>Laisser un avis</h2>
   <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé.</div><?php endif; ?>
-  <?php if ($canReview): ?>
   <form method="post" class="stack review-form">
     <?= csrf_field() ?><input type="hidden" name="action" value="review">
     <fieldset class="rating-field"><legend data-i18n>Votre note (obligatoire)</legend><div class="rating-stars">
@@ -402,20 +398,17 @@ page_header('Mon espace', $user);
     <label data-i18n>Votre avis<textarea name="body" rows="3" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' && is_string($_POST['body'] ?? null) ? e($_POST['body']) : '' ?></textarea></label>
     <button class="btn" type="submit" data-i18n>Envoyer mon avis</button>
   </form>
-  <?php elseif (!$error || ($_POST['action'] ?? '') !== 'review'): ?>
-  <p class="small" data-i18n>Seuls les comptes clients peuvent laisser un avis.</p>
-  <?php endif; ?>
   <?php foreach ($myReviews as $review): ?>
   <div class="card review"><span class="row"><span class="stars"><?= str_repeat('★', (int) $review['rating']) . str_repeat('☆', 5 - (int) $review['rating']) ?></span><span class="pill rv-<?= e($review['status']) ?>" data-i18n><?= e(REVIEW_STATUSES[$review['status']]) ?></span></span><p><?= nl2br(e($review['body'])) ?></p><span class="small"><?= e($review['created_at']) ?></span></div>
   <?php endforeach; ?>
 </section>
-<details class="panel" data-i18n>
-  <summary>Préférences de communication</summary>
-  <form method="post" class="stack">
+<section class="panel communication-preferences" aria-labelledby="h-preferences" data-i18n>
+  <h2 id="h-preferences">Préférences de communication</h2>
+  <form method="post">
     <?= csrf_field() ?>
-    <label><input type="checkbox" name="marketing" value="yes"<?= $preferences['marketing_consent_at'] !== null ? ' checked' : '' ?>> Je souhaite recevoir des communications commerciales par e-mail.</label>
+    <label><input type="checkbox" name="marketing" value="yes"<?= $preferences['marketing_consent_at'] !== null ? ' checked' : '' ?>><span>Je souhaite recevoir des communications commerciales par e-mail.</span></label>
     <button class="btn" type="submit" name="action" value="preferences">Enregistrer mes préférences</button>
   </form>
-</details>
+</section>
 <script src="dashboard.js?v=20261216-1" defer></script>
 <?php page_footer();

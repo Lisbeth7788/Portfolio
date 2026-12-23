@@ -102,11 +102,33 @@ async function login(email, isAdmin = false) {
   const publishedReviews = await request('avis-publics.php');
   assert.ok(JSON.parse(publishedReviews.text).reviews.some((review) => review.body === reviewText && review.rating === 4));
   const adminPreviewPage = await request('dashboard.php', adminPreview);
-  assert.ok(!adminPreviewPage.text.includes('class="stack review-form"'));
-  const deniedReview = await request('dashboard.php', adminPreview, {
-    csrf: csrf(adminPreviewPage.text), action: 'review', rating: '5', body: 'Avis administrateur fictif'
+  assert.ok(adminPreviewPage.text.includes('class="stack review-form"'));
+  const adminReviewText = 'Avis administrateur fictif';
+  const adminReview = await request('dashboard.php', adminPreview, {
+    csrf: csrf(adminPreviewPage.text), action: 'review', rating: '5', body: adminReviewText
   });
-  assert.ok(deniedReview.text.includes('Seuls les comptes clients peuvent laisser un avis.'));
+  assert.equal(adminReview.status, 302);
+  assert.match(adminReview.location, /avis_envoye=1#avis$/);
+  const adminReviewReceipt = await request(adminReview.location, adminPreview);
+  assert.ok(adminReviewReceipt.text.includes(adminReviewText));
+  assert.ok(adminReviewReceipt.text.includes('À valider'));
+  assert.ok((await request('messages.php?avis=attente', administrator)).text.includes(adminReviewText));
+  assert.ok(!JSON.parse((await request('avis-publics.php')).text).reviews.some((review) => review.body === adminReviewText));
+  const adminDashboard = await request('dashboard.php', administrator);
+  assert.equal(adminDashboard.status, 302);
+  assert.equal(adminDashboard.location, 'admin.php');
+  assert.ok(reviewPage.text.includes('<section class="panel communication-preferences"'));
+  const savedConsent = await request('dashboard.php', second, {
+    csrf: reviewToken, action: 'preferences', marketing: 'yes'
+  });
+  assert.ok(savedConsent.text.includes('Préférences enregistrées.'));
+  assert.match(savedConsent.text, /name="marketing" value="yes" checked/);
+  const removedConsent = await request('dashboard.php', second, {
+    csrf: reviewToken, action: 'preferences'
+  });
+  assert.ok(removedConsent.text.includes('Préférences enregistrées.'));
+  assert.match(removedConsent.text, /name="marketing" value="yes">/);
+  assert.match((await request('dashboard.php', second)).text, /name="marketing" value="yes">/);
   const prices = await request('tarifs.php', first);
   const token = csrf(prices.text);
   assert.ok(!prices.text.includes('Me contacter via le formulaire'));

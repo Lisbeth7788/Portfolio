@@ -327,6 +327,12 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .wrap .review-panel .review { max-width:28rem; margin:1rem auto 0; text-align:center; overflow-wrap:anywhere; }
 .review-panel .review .row { justify-content:center; }
 @media (forced-colors:active) { .wrap .review-panel { border-color:CanvasText; } }
+.wrap .communication-preferences { max-width:32rem; margin:0 auto 1.5rem; padding:.75rem 1rem; text-align:center; }
+.wrap .communication-preferences h2 { margin:0 0 .4rem; color:var(--muted); font-size:.85rem; }
+.communication-preferences form { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.3rem .8rem; }
+.wrap .communication-preferences label { display:flex; flex:1 1 15rem; align-items:center; justify-content:center; gap:.5rem; min-height:44px; color:var(--muted); font-size:.8rem; font-weight:400; text-align:left; }
+.communication-preferences input[type=checkbox] { flex:0 0 auto; width:1.1rem; height:1.1rem; margin:0; accent-color:#216653; }
+.communication-preferences .btn { flex:0 1 auto; min-height:44px; padding:.4rem .8rem; font-size:.8rem; }
 .pill.rv-attente { background:#fff3d6; color:#7a5200; }
 .pill.rv-publie { background:#dff5e1; color:#1d5e2a; }
 .pill.rv-refuse { background:#f3dede; color:#7a1f1b; }
