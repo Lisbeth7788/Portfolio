@@ -313,16 +313,16 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .wrap .review { text-align:left; display:grid; gap:.4rem; margin:.6rem 0 0; }
 .wrap .review p { margin:0; }
 .wrap .review .actions { justify-content:flex-start; flex-wrap:wrap; align-items:center; gap:.5rem; }
-.wrap .review-panel { width:100%; max-width:38rem; margin:0 auto 1.5rem; padding:clamp(1.2rem,4vw,2rem); border:2px solid transparent; border-radius:20px; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; box-shadow:0 8px 26px rgba(17,25,23,.06); text-align:center; }
-.wrap .review-panel h2 { margin:0 0 .6rem; font-size:1.3rem; }
+.wrap .review-panel { width:calc(100% - 1rem); min-width:min(100%,16rem); max-width:24rem; margin:0 auto 1.5rem; padding:clamp(1rem,3vw,1.35rem); border:2px solid transparent; border-radius:20px; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#f49db4,#f6cf83,#b4deaa,#96cdec,#c0aff2) border-box; box-shadow:0 8px 26px rgba(17,25,23,.06); text-align:center; }
+.wrap .review-panel h2 { margin:0 0 .6rem; font-size:1.15rem; }
 .wrap .review-panel > p { max-width:28rem; margin:.6rem auto 1rem; }
-.wrap .review-panel .review-form { max-width:28rem; gap:1.1rem; margin:1.25rem auto 0; }
+.wrap .review-panel .review-form { max-width:28rem; gap:.8rem; margin:.8rem auto 0; }
 .wrap .review-panel label, .wrap .review-panel textarea { text-align:center; }
 .review-panel .rating-field { text-align:center; }
 .review-panel .rating-field legend { width:100%; }
 .review-panel .rating-stars { width:min(100%,14.5rem); margin:.35rem auto 0; justify-content:center; }
 .review-panel .rating-stars label { flex:1 1 0; width:auto; min-width:0; }
-.review-panel .review-form textarea { min-height:7.5rem; background:#f7f8f3; resize:vertical; }
+.review-panel .review-form textarea { min-height:6rem; background:#f7f8f3; resize:vertical; }
 .review-panel .review-form button { justify-self:center; max-width:100%; min-height:44px; }
 .wrap .review-panel .review { max-width:28rem; margin:1rem auto 0; text-align:center; overflow-wrap:anywhere; }
 .review-panel .review .row { justify-content:center; }

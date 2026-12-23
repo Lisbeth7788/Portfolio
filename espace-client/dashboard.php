@@ -389,8 +389,7 @@ page_header('Mon espace', $user);
 
 <section class="panel review-panel" id="avis" aria-labelledby="h-avis">
   <h2 id="h-avis" data-i18n>Laisser un avis</h2>
-  <p class="small" data-i18n>Votre avis sera transmis pour validation ; seul votre prénom pourra être publié.</p>
-  <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé pour validation.</div><?php endif; ?>
+  <?php if (isset($_GET['avis_envoye'])): ?><div class="alert ok" role="status" data-i18n>Merci ! Votre avis a été envoyé.</div><?php endif; ?>
   <?php if ($canReview): ?>
   <form method="post" class="stack review-form">
     <?= csrf_field() ?><input type="hidden" name="action" value="review">
@@ -400,7 +399,7 @@ page_header('Mon espace', $user);
       <label for="rating-<?= $rating ?>" aria-label="<?= $rating ?> étoile<?= $rating > 1 ? 's' : '' ?> sur 5" data-i18n-rating="<?= $rating ?>">★</label>
       <?php endfor; ?>
     </div></fieldset>
-    <label data-i18n>Votre avis<textarea name="body" rows="4" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' && is_string($_POST['body'] ?? null) ? e($_POST['body']) : '' ?></textarea></label>
+    <label data-i18n>Votre avis<textarea name="body" rows="3" maxlength="1000" required><?= ($_POST['action'] ?? '') === 'review' && is_string($_POST['body'] ?? null) ? e($_POST['body']) : '' ?></textarea></label>
     <button class="btn" type="submit" data-i18n>Envoyer mon avis</button>
   </form>
   <?php elseif (!$error || ($_POST['action'] ?? '') !== 'review'): ?>

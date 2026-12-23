@@ -65,7 +65,8 @@ async function login(email, isAdmin = false) {
   const reviewPage = await request('dashboard.php', second);
   assert.ok(reviewPage.text.includes('class="stack review-form"'));
   assert.ok(reviewPage.text.includes('name="rating" value="5" required'));
-  assert.ok(reviewPage.text.includes('name="body" rows="4" maxlength="1000" required'));
+  assert.ok(reviewPage.text.includes('name="body" rows="3" maxlength="1000" required'));
+  assert.ok(!reviewPage.text.includes('Votre avis sera transmis pour validation'));
   const reviewToken = csrf(reviewPage.text);
   const noCsrf = await request('dashboard.php', second, {
     csrf: 'invalid', action: 'review', rating: '4', body: 'Avis fictif'
@@ -83,6 +84,7 @@ async function login(email, isAdmin = false) {
   assert.equal(sentReview.status, 302);
   assert.match(sentReview.location, /avis_envoye=1#avis$/);
   const reviewReceipt = await request(sentReview.location, second);
+  assert.ok(reviewReceipt.text.includes('Merci ! Votre avis a été envoyé.'));
   assert.ok(reviewReceipt.text.includes(reviewText));
   assert.ok(reviewReceipt.text.includes('★★★★☆'));
   assert.ok(reviewReceipt.text.includes('À valider'));
