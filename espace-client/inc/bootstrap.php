@@ -6,7 +6,7 @@ if (!is_file($configFile)) {
     http_response_code(500);
     exit('Configuration manquante : copiez inc/config.example.php en inc/config.php.');
 }
-$config = require $configFile;
+$config = require_once $configFile;
 require_once __DIR__ . '/stripe-receipts.php';
 require_once __DIR__ . '/project-payment.php';
 require_once __DIR__ . '/client-preferences.php';
@@ -31,23 +31,24 @@ const LOCK_MINUTES = 15;
 const ONLINE_PAYMENTS_ENABLED = false;
 const BASE_URL = 'https://ducdev.fr/espace-client';
 const MAIL_FROM = 'DUC DEV <no-reply@ducdev.fr>';
+const LAST_ACTIVITY_SESSION_KEY = 'last_activity';
 
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
-    'secure' => (bool) ($config['secure_cookies'] ?? false),
+    'secure' => (bool) ($config['secure_cookies'] ?? true),
     'httponly' => true,
     'samesite' => 'Strict',
 ]);
 session_name('espace_session');
 session_start();
 
-if (isset($_SESSION['last_activity']) && time() - $_SESSION['last_activity'] > SESSION_IDLE_SECONDS) {
+if (isset($_SESSION[LAST_ACTIVITY_SESSION_KEY]) && time() - $_SESSION[LAST_ACTIVITY_SESSION_KEY] > SESSION_IDLE_SECONDS) {
     $_SESSION = [];
     session_regenerate_id(true);
 }
 if (!defined('ADMIN_BACKGROUND_REQUEST') || !ADMIN_BACKGROUND_REQUEST) {
-    $_SESSION['last_activity'] = time();
+    $_SESSION[LAST_ACTIVITY_SESSION_KEY] = time();
 }
 
 function db(): PDO
@@ -338,7 +339,11 @@ function quote(?int $offerId, string $optionsCsv, array $priceOverrides = []): a
         if ($o = $s->fetch()) {
             $amount = $o['price_amount'] === null ? null : (float) $o['price_amount'];
             $lines[] = [$o['title'], $amount];
-            $amount === null ? $complete = false : $total += $amount;
+            if ($amount === null) {
+                $complete = false;
+            } else {
+                $total += $amount;
+            }
         }
     }
     $prices = option_prices();
@@ -346,9 +351,17 @@ function quote(?int $offerId, string $optionsCsv, array $priceOverrides = []): a
         if (!isset(PROJECT_OPTIONS[$key])) {
             continue;
         }
-        $amount = array_key_exists($key, $priceOverrides) ? $priceOverrides[$key] : ($prices[$key] ?? null);
+        if (array_key_exists($key, $priceOverrides)) {
+            $amount = $priceOverrides[$key];
+        } else {
+            $amount = $prices[$key] ?? null;
+        }
         $lines[] = [PROJECT_OPTIONS[$key], $amount];
-        $amount === null ? $complete = false : $total += $amount;
+        if ($amount === null) {
+            $complete = false;
+        } else {
+            $total += $amount;
+        }
     }
     return ['lines' => $lines, 'total' => $total, 'complete' => $complete && $lines !== [] && $total > 0];
 }
@@ -375,6 +388,8 @@ function decode_estimate_snapshot(string $snapshot): array
     return $estimate;
 }
 
+const INVALID_ESTIMATE_OPTIONS_MESSAGE = 'Les options ne correspondent pas à l’estimation enregistrée.';
+
 function update_estimate_options(string $snapshot, string $oldOptions, string $newOptions): array
 {
     $estimate = decode_estimate_snapshot($snapshot);
@@ -390,21 +405,29 @@ function update_estimate_options(string $snapshot, string $oldOptions, string $n
     foreach ($estimate['lines'] as $line) {
         if (($line[2] ?? '') === 'offer') {
             $base[] = $line;
-        } elseif (($line[2] ?? '') === 'option' && isset($old[$index]) && $line[0] === PROJECT_OPTIONS[$old[$index]]) {
-            $savedOptions[$old[$index++]] = $line;
-        } else {
-            throw new UnexpectedValueException('Les options ne correspondent pas à l’estimation enregistrée.');
+            continue;
         }
+        if (($line[2] ?? '') === 'option' && isset($old[$index]) && $line[0] === PROJECT_OPTIONS[$old[$index]]) {
+            $savedOptions[$old[$index++]] = $line;
+            continue;
+        }
+        throw new UnexpectedValueException(INVALID_ESTIMATE_OPTIONS_MESSAGE);
     }
     if ($index !== count($old)) {
-        throw new UnexpectedValueException('Les options ne correspondent pas à l’estimation enregistrée.');
+        throw new UnexpectedValueException(INVALID_ESTIMATE_OPTIONS_MESSAGE);
     }
     $prices = option_prices();
     $lines = $base;
     foreach ($new as $key) {
-        $lines[] = $savedOptions[$key] ?? ($key === 'maintenance'
-            ? [PROJECT_OPTIONS[$key], MONTHLY_MAINTENANCE_PRICE, 'option', 'monthly']
-            : [PROJECT_OPTIONS[$key], $prices[$key] ?? null, 'option']);
+        if (isset($savedOptions[$key])) {
+            $lines[] = $savedOptions[$key];
+            continue;
+        }
+        if ($key === 'maintenance') {
+            $lines[] = [PROJECT_OPTIONS[$key], MONTHLY_MAINTENANCE_PRICE, 'option', 'monthly'];
+            continue;
+        }
+        $lines[] = [PROJECT_OPTIONS[$key], $prices[$key] ?? null, 'option'];
     }
     $total = 0.0;
     $complete = $lines !== [];
@@ -634,19 +657,24 @@ function back_link(?array $user, bool $compact = false): string
 function page_header(string $title, ?array $user = null, bool $adminTheme = false): void
 {
     $isAdmin = $adminTheme || ($user && $user['role'] === 'admin');
+    $titleAttribute = $isAdmin ? '' : ' data-i18n';
+    $titleSuffix = $isAdmin ? ' — Administration' : ' — Espace client';
+    $bodyAttributes = $isAdmin ? ' class="is-admin"' : ' data-client-language';
+    if (!$isAdmin && $user && $user['real_role'] === 'client') {
+        $bodyAttributes .= ' data-sync-language';
+    }
     $GLOBALS['__admin_footer'] = $isAdmin;
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow">'
-        . '<title' . ($isAdmin ? '' : ' data-i18n') . '>' . e($title) . ($isAdmin ? ' — Administration' : ' — Espace client') . '</title>'
+        . '<title' . $titleAttribute . '>' . e($title) . $titleSuffix . '</title>'
         . '<link rel="icon" type="image/svg+xml" href="../images/logo-ducdev.svg">'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">'
         . '<link rel="stylesheet" href="espace.css?v=20261223-6"><link rel="stylesheet" href="../header.css?v=20261204-2">'
         . '<script src="../header.js?v=20261215-3" defer></script>'
         . '<script src="success-notices.js?v=20261204-1" defer></script>'
         . ($isAdmin ? '' : '<script src="../public-language.js?v=14" defer></script>')
-        . '</head><body'
-        . ($isAdmin ? ' class="is-admin"' : ' data-client-language' . ($user && $user['real_role'] === 'client' ? ' data-sync-language' : '')) . '>';
+        . '</head><body' . $bodyAttributes . '>';
     if ($user && !empty($_SESSION['just_connected'])) {
         unset($_SESSION['just_connected']);
         echo '<div data-auth-notice="connected" data-auth-name="' . e($user['name']) . '"></div>';
@@ -661,18 +689,25 @@ function page_header(string $title, ?array $user = null, bool $adminTheme = fals
         render_admin_navigation($user, $script);
         return;
     }
-    echo '<main class="wrap"><p class="language-status" id="home-language-status" role="status" hidden></p>';
+    echo '<main class="wrap"><output class="language-status" id="home-language-status" hidden></output>';
 }
 
 function render_main_navigation(?array $user, bool $isAdmin, string $script): void
 {
     $on = static fn (bool $c): string => $c ? ' class="active" aria-current="page"' : '';
+    $navigationClass = 'navigation';
+    if (!$isAdmin) {
+        $navigationClass .= ' navigation-with-language';
+        if (!$user) {
+            $navigationClass .= ' navigation-guest';
+        }
+    }
     echo '<header class="site-header"><div class="topbar">'
         . '<a class="logo" href="../index.html" aria-label="DUC DEV, retour à l\'accueil"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<img class="logo-icon" src="../images/logo-ducdev.svg" alt="" width="40" height="40"><span class="logo-word"><b>duc</b><em>dev</em></span></a>'
         . '<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation-principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button>'
-        . '<nav id="navigation-principale" class="navigation' . ($isAdmin ? '' : ' navigation-with-language' . ($user ? '' : ' navigation-guest')) . '" aria-label="Navigation principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
+        . '<nav id="navigation-principale" class="' . $navigationClass . '" aria-label="Navigation principale"' . ($isAdmin ? '' : ' data-i18n') . '>'
         . '<a href="../index.html#accueil">Accueil</a><a href="../index.html#services">Services</a>'
         . '<a href="' . ($user && !$isAdmin ? 'tarifs.php' : '../index.html#tarifs') . '"' . $on($script === 'tarifs.php') . '>Tarifs</a>'
         . '<a href="../index.html#demarche">Méthode</a><a href="../index.html#projets">Projets</a><a href="../contact.html">Contact</a>';
@@ -724,7 +759,7 @@ function render_admin_navigation(array $user, string $script): void
         . '<a id="admin-messages-link" href="messages.php"' . $on($script === 'messages.php') . '>Messages et avis <span class="badge admin-inbox-badge" data-inbox-messages' . ($inbox['messages']['count'] === 0 ? ' hidden' : '') . '>' . $inbox['messages']['count'] . '</span></a>'
         . '</div></details>'
         . '</nav></header><main class="wrap' . ($isDashboard ? ' admin-dashboard' : '') . '">' . back_link($user, true)
-        . '<div id="admin-inbox-status" class="alert admin-inbox-status" role="status" aria-live="polite" hidden data-contacts-latest="' . $inbox['contacts']['latest'] . '" data-messages-latest="' . $inbox['messages']['latest'] . '"></div>'
+        . '<output id="admin-inbox-status" class="alert admin-inbox-status" hidden data-contacts-latest="' . $inbox['contacts']['latest'] . '" data-messages-latest="' . $inbox['messages']['latest'] . '"></output>'
         . '<script src="admin-inbox.js?v=20261216-1" defer></script>';
 }
 

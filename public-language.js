@@ -571,7 +571,6 @@
     "La messagerie n’est plus disponible. Rechargez votre espace client.": ["Messaging is no longer available. Reload your client area.", "La mensajería ya no está disponible. Recargue su área de cliente."],
     "Estimation enregistrée à titre indicatif ; elle ne constitue ni une commande ni un devis définitif.": ["Saved indicative estimate; this is neither an order nor a final quotation.", "Estimación orientativa guardada; no constituye un pedido ni un presupuesto definitivo."],
     "Messages du projet :": ["Project messages:", "Mensajes del proyecto:"],
-    "Montant proposé :": ["Proposed amount:", "Importe propuesto:"],
     "Aucun paiement n’est proposé sur le site. Vous pouvez discuter de cette proposition dans vos messages.": ["No payments are offered on this site. You can discuss this proposal in your messages.", "No se ofrecen pagos en este sitio. Puede hablar de esta propuesta en sus mensajes."],
     "Ces tarifs indicatifs sont réservés aux personnes connectées. Les montants et estimations permettent de discuter de votre projet et ne constituent pas un devis définitif. Aucun paiement ni commande ne peut être effectué en ligne.": ["These indicative prices are available to signed-in users. The amounts and estimates help you discuss your project and do not constitute a final quotation. No online payment or order is available.", "Estos precios orientativos están reservados a usuarios conectados. Los importes y estimaciones permiten hablar de su proyecto y no constituyen un presupuesto definitivo. No se pueden realizar pagos ni pedidos en línea."],
     "Votre demande a été envoyée à DUC DEV.": ["Your request has been sent to DUC DEV.", "Su solicitud se ha enviado a DUC DEV."],
@@ -595,7 +594,9 @@
 
   const selector = document.querySelector('#home-language');
   const status = document.querySelector('#home-language-status');
-  const clientPage = document.body.hasAttribute('data-client-language');
+  const supportedLanguages = new Set(['fr', 'en', 'es']);
+  const clientPage = document.body.dataset.clientLanguage !== undefined;
+  const syncLanguage = document.body.dataset.syncLanguage !== undefined;
   const emailLanguage = clientPage ? document.querySelector('[data-language-default]') : null;
   const storageMessages = {
     fr: 'La langue ne peut pas être mémorisée dans ce navigateur.',
@@ -621,7 +622,7 @@
         && !node.parentElement.closest('script, style, textarea, .home-language, #liste-avis, .auth-notice, [data-no-i18n]')
         && (!clientPage || node.parentElement.closest('[data-i18n]'))) {
         const source = node.nodeValue.trim();
-        if (Object.prototype.hasOwnProperty.call(translations, source)) {
+        if (Object.hasOwn(translations, source)) {
           textNodes.push([node, node.nodeValue, source]);
           capturedNodes.add(node);
         }
@@ -633,11 +634,49 @@
     if (clientPage && (!element.closest('[data-i18n]') || element.closest('[data-no-i18n]'))) return;
     for (const name of ['aria-label', 'alt', 'placeholder', 'title']) {
       const source = element.getAttribute(name);
-      if (source && Object.prototype.hasOwnProperty.call(translations, source)) {
+      if (source && Object.hasOwn(translations, source)) {
         attributes.push([element, name, source]);
       }
     }
   });
+
+  function ratingLabel(language, original, count, score) {
+    if (language === 'fr') return original;
+    if (score) return language === 'en' ? `Rating ${count} out of 5` : `Puntuación ${count} de 5`;
+    let unit;
+    let suffix;
+    if (language === 'en') {
+      unit = count === '1' ? 'star' : 'stars';
+      suffix = 'out of 5';
+    } else {
+      unit = count === '1' ? 'estrella' : 'estrellas';
+      suffix = 'de 5';
+    }
+    return `${count} ${unit} ${suffix}`;
+  }
+
+  function applyRatingTranslations(language) {
+    for (const [element, original] of ratings) {
+      const label = ratingLabel(
+        language,
+        original,
+        element.dataset.i18nRating,
+        element.dataset.i18nRatingKind === 'score'
+      );
+      element.setAttribute('aria-label', label);
+    }
+  }
+
+  function addLanguageToClientLinks(language) {
+    if (clientPage || window.location.hostname === 'ducdev.fr') return;
+    document.querySelectorAll('a[href]').forEach((link) => {
+      const target = new URL(link.href, window.location.href);
+      if (target.origin === 'https://ducdev.fr' && target.pathname.startsWith('/espace-client/')) {
+        target.searchParams.set('site_lang', language);
+        link.href = target.href;
+      }
+    });
+  }
 
   function applyLanguage(language, storageFailed = false) {
     const index = language === 'en' ? 0 : 1;
@@ -647,33 +686,21 @@
     for (const [element, name, source] of attributes) {
       element.setAttribute(name, language === 'fr' ? source : translations[source][index]);
     }
-    for (const [element, original] of ratings) {
-      const count = element.dataset.i18nRating;
-      const score = element.dataset.i18nRatingKind === 'score';
-      const label = language === 'fr' ? original : language === 'en'
-        ? (score ? `Rating ${count} out of 5` : `${count} ${count === '1' ? 'star' : 'stars'} out of 5`)
-        : (score ? `Puntuación ${count} de 5` : `${count} ${count === '1' ? 'estrella' : 'estrellas'} de 5`);
-      element.setAttribute('aria-label', label);
-    }
+    applyRatingTranslations(language);
     document.documentElement.lang = language;
     selector.value = language;
     if (emailLanguage) emailLanguage.value = language;
     updateStatus(language, storageFailed);
     document.dispatchEvent(new Event('ducdev-language-change'));
-    if (!clientPage && window.location.hostname !== 'ducdev.fr') {
-      document.querySelectorAll('a[href]').forEach((link) => {
-        const target = new URL(link.href, window.location.href);
-        if (target.origin === 'https://ducdev.fr' && target.pathname.startsWith('/espace-client/')) {
-          target.searchParams.set('site_lang', language);
-          link.href = target.href;
-        }
-      });
-    }
+    addLanguageToClientLinks(language);
   }
 
   function updateStatus(language, storageFailed) {
-    status.textContent = [storageFailed ? storageMessages[language] : '', syncFailed ? syncMessages[language] : ''].filter(Boolean).join(' ');
-    status.hidden = !storageFailed && !syncFailed;
+    const messages = [];
+    if (storageFailed) messages.push(storageMessages[language]);
+    if (syncFailed) messages.push(syncMessages[language]);
+    status.textContent = messages.join(' ');
+    status.hidden = messages.length === 0;
   }
 
   function syncEmailLanguage(language) {
@@ -700,7 +727,7 @@
   let hasSavedLanguage = false;
   try {
     const saved = localStorage.getItem('ducdev-public-language');
-    if (['fr', 'en', 'es'].includes(saved)) {
+    if (supportedLanguages.has(saved)) {
       storedLanguage = saved;
       hasSavedLanguage = true;
     }
@@ -711,7 +738,7 @@
   if (clientPage) {
     const url = new URL(window.location.href);
     const incoming = url.searchParams.get('site_lang');
-    if (['fr', 'en', 'es'].includes(incoming)) {
+    if (supportedLanguages.has(incoming)) {
       storedLanguage = incoming;
       hasSavedLanguage = true;
       try {
@@ -725,7 +752,7 @@
     }
   }
   applyLanguage(storedLanguage, storageFailed);
-  if (clientPage && document.body.hasAttribute('data-sync-language') && hasSavedLanguage) syncEmailLanguage(storedLanguage);
+  if (clientPage && syncLanguage && hasSavedLanguage) syncEmailLanguage(storedLanguage);
   selector.disabled = false;
   selector.addEventListener('change', () => {
     storageFailed = false;
@@ -736,7 +763,7 @@
       storageFailed = true;
     }
     applyLanguage(selector.value, storageFailed);
-    if ((clientPage && document.body.hasAttribute('data-sync-language')) || (!clientPage && window.location.hostname === 'ducdev.fr')) {
+    if ((clientPage && syncLanguage) || (!clientPage && window.location.hostname === 'ducdev.fr')) {
       syncEmailLanguage(selector.value);
     }
   });

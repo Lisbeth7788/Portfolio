@@ -8,8 +8,8 @@ return [
     // Clé secrète à usage unique pour créer le premier compte administrateur (setup.php).
     // Choisissez une longue valeur aléatoire (30 caractères minimum).
     'setup_key' => '',
-    // Mettre true en production (HTTPS) pour que le cookie de session soit sécurisé.
-    'secure_cookies' => false,
+    // Laisser true en HTTPS ; désactiver uniquement pour un test local en HTTP.
+    'secure_cookies' => true,
     // Paiements Stripe : ils restent désactivés tant que ONLINE_PAYMENTS_ENABLED vaut false.
     'stripe_secret' => '',
     // Activer uniquement après avoir configuré les deux clés Turnstile sur l'hébergement.

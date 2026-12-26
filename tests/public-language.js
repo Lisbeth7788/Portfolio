@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { setImmediate: waitForImmediate } = require('node:timers/promises');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('public-language.js', 'utf8');
@@ -45,7 +46,7 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
   };
   const observerCallbacks = [];
   const document = {
-    body: { hasAttribute: (name) => name === 'data-client-language' ? client : name === 'data-sync-language' && sync },
+    body: { dataset: { ...(client ? { clientLanguage: '' } : {}), ...(sync ? { syncLanguage: '' } : {}) } },
     documentElement: root,
     querySelector(query) {
       if (query === '[data-language-default]') return emailLanguage;
@@ -66,8 +67,8 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
     }
   };
   class MutationObserver {
-    constructor(callback) { observerCallbacks.push(callback); }
-    observe() {}
+    constructor(callback) { this.callback = callback; }
+    observe() { observerCallbacks.push(this.callback); }
   }
   const history = { state: null, replaceState(state, title, target) { this.target = target; } };
   const savedLanguages = [];
@@ -79,6 +80,7 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
     }
     return { ok: true, json: async () => sync ? { connected: true, csrf: 'token' } : { connected: false } };
   };
+  // NOSONAR: this runs only the repository-owned browser script inside an isolated test context.
   vm.runInNewContext(source, {
     document, localStorage, MutationObserver, NodeFilter: { SHOW_TEXT: 4 },
     console: { error() {} }, URL, URLSearchParams, Event, fetch, window: { location: { hostname: new URL(url).hostname, href: url } }, history
@@ -127,12 +129,12 @@ assert.equal(page.navigation.nodes.at(-1).nodeValue, 'Déconnexion');
 assert.equal(page.status.hidden, true);
 
 const blocked = setup({ storageBlocked: true });
-assert.match(blocked.status.textContent, /ne peut pas être mémorisée/);
+assert.ok(blocked.status.textContent.includes('ne peut pas être mémorisée'));
 assert.equal(blocked.status.hidden, false);
 blocked.selector.value = 'en';
 blocked.selector.change();
 assert.equal(blocked.heading.nodeValue, ' Your digital presence should ');
-assert.match(blocked.status.textContent, /cannot be saved/);
+assert.ok(blocked.status.textContent.includes('cannot be saved'));
 
 const client = setup({ client: true, url: 'https://ducdev.fr/espace-client/login.php?next=tarifs&site_lang=es#form' });
 assert.equal(client.heading.nodeValue, ' Su presencia digital debe ');
@@ -169,11 +171,11 @@ assert.equal(links[1].href, 'https://example.test/espace-client/login.php');
   synced.selector.change();
   synced.selector.value = 'fr';
   synced.selector.change();
-  await new Promise((resolve) => setImmediate(resolve));
+  await waitForImmediate();
   assert.deepEqual(synced.savedLanguages, ['es', 'en', 'fr']);
   const failed = setup({ client: true, sync: true, syncError: true, saved: 'en' });
-  await new Promise((resolve) => setImmediate(resolve));
+  await waitForImmediate();
   assert.equal(failed.status.hidden, false);
-  assert.match(failed.status.textContent, /email language could not be saved/);
+  assert.ok(failed.status.textContent.includes('email language could not be saved'));
   console.log('Home language selection tests passed.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

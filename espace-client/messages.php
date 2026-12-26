@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/inc/bootstrap.php';
+require_once __DIR__ . '/inc/bootstrap.php';
 
 $user = require_login();
 $isAdmin = $user['role'] === 'admin';
@@ -74,8 +74,8 @@ if ($isAdmin && $clientId === 0) {
     ?>
     <div class="msg-head"><div><h1>Messages et avis</h1><p class="small">Consultez les messages conservés et choisissez quels avis sont publiés. Pour répondre, contactez le client par e-mail.</p></div></div>
 
-    <section class="panel" aria-labelledby="h-conv">
-      <h2 id="h-conv">Conversations <?php if ($totalUnread > 0): ?><span class="badge"><?= $totalUnread ?> non lu(s)</span><?php endif; ?></h2>
+    <section class="panel" aria-labelledby="h-conversations">
+      <h2 id="h-conversations">Conversations <?php if ($totalUnread > 0): ?><span class="badge"><?= $totalUnread ?> non lu(s)</span><?php endif; ?></h2>
       <div class="admin-message-grid">
       <?php foreach ($rows as $r): ?>
         <a class="project-card admin-conversation-card" href="messages.php?client=<?= (int) $r['id'] ?>">

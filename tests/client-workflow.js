@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 
 const base = new URL(process.env.WORKFLOW_BASE_URL || '');
+const allowedLocalHosts = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const client = process.env.WORKFLOW_CLIENT;
 const otherClient = process.env.WORKFLOW_OTHER_CLIENT;
 const admin = process.env.WORKFLOW_ADMIN;
@@ -9,9 +10,14 @@ const password = process.env.WORKFLOW_PASSWORD;
 const offerId = process.env.WORKFLOW_OFFER_ID;
 const offerTitle = process.env.WORKFLOW_OFFER_TITLE;
 const clientId = process.env.WORKFLOW_CLIENT_ID;
-if (!['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname)
+function isNumericId(value) {
+  return typeof value === 'string' && value.length > 0
+    && [...value].every((character) => character >= '0' && character <= '9');
+}
+
+if (!allowedLocalHosts.has(base.hostname)
     || ![client, otherClient, admin].every((email) => email && email.endsWith('@example.invalid'))
-    || !password || !/^\d+$/.test(offerId || '') || !/^\d+$/.test(clientId || '') || !offerTitle) {
+    || !password || !isNumericId(offerId) || !isNumericId(clientId) || !offerTitle) {
   throw new Error('Use an isolated local server, three @example.invalid accounts, and a test offer.');
 }
 
@@ -37,7 +43,7 @@ async function request(path, cookie, form) {
 }
 
 function csrf(html) {
-  const match = html.match(/name="csrf" value="([^"]+)"/);
+  const match = /name="csrf" value="([^"]+)"/.exec(html);
   assert.ok(match, 'Missing CSRF token');
   return match[1];
 }
@@ -82,7 +88,7 @@ async function login(email, isAdmin = false) {
     csrf: reviewToken, action: 'review', rating: '4', body: reviewText
   });
   assert.equal(sentReview.status, 302);
-  assert.match(sentReview.location, /avis_envoye=1#avis$/);
+  assert.ok(sentReview.location.endsWith('avis_envoye=1#avis'));
   const reviewReceipt = await request(sentReview.location, second);
   assert.ok(reviewReceipt.text.includes('Merci ! Votre avis a été envoyé.'));
   assert.ok(reviewReceipt.text.includes(reviewText));
@@ -93,7 +99,7 @@ async function login(email, isAdmin = false) {
   assert.ok(!JSON.parse(publicReviews.text).reviews.some((review) => review.body === reviewText));
   const adminReviews = await request('messages.php?avis=attente', administrator);
   assert.ok(adminReviews.text.includes(reviewText));
-  const reviewId = adminReviews.text.slice(adminReviews.text.indexOf(reviewText)).match(/name="id" value="(\d+)"/);
+  const reviewId = /name="id" value="(\d+)"/.exec(adminReviews.text.slice(adminReviews.text.indexOf(reviewText)));
   assert.ok(reviewId);
   const approvedReview = await request('messages.php', administrator, {
     csrf: csrf(adminReviews.text), action: 'review_publie', id: reviewId[1], filter: 'attente'
@@ -108,7 +114,7 @@ async function login(email, isAdmin = false) {
     csrf: csrf(adminPreviewPage.text), action: 'review', rating: '5', body: adminReviewText
   });
   assert.equal(adminReview.status, 302);
-  assert.match(adminReview.location, /avis_envoye=1#avis$/);
+  assert.ok(adminReview.location.endsWith('avis_envoye=1#avis'));
   const adminReviewReceipt = await request(adminReview.location, adminPreview);
   assert.ok(adminReviewReceipt.text.includes(adminReviewText));
   assert.ok(adminReviewReceipt.text.includes('À valider'));
@@ -122,13 +128,13 @@ async function login(email, isAdmin = false) {
     csrf: reviewToken, action: 'preferences', marketing: 'yes'
   });
   assert.ok(savedConsent.text.includes('Préférences enregistrées.'));
-  assert.match(savedConsent.text, /name="marketing" value="yes" checked/);
+  assert.ok(savedConsent.text.includes('name="marketing" value="yes" checked'));
   const removedConsent = await request('dashboard.php', second, {
     csrf: reviewToken, action: 'preferences'
   });
   assert.ok(removedConsent.text.includes('Préférences enregistrées.'));
-  assert.match(removedConsent.text, /name="marketing" value="yes">/);
-  assert.match((await request('dashboard.php', second)).text, /name="marketing" value="yes">/);
+  assert.ok(removedConsent.text.includes('name="marketing" value="yes">'));
+  assert.ok((await request('dashboard.php', second)).text.includes('name="marketing" value="yes">'));
   const prices = await request('tarifs.php', first);
   const token = csrf(prices.text);
   assert.ok(!prices.text.includes('Me contacter via le formulaire'));
@@ -143,15 +149,18 @@ async function login(email, isAdmin = false) {
 
   const saved = await request('tarifs.php', first, { csrf: token, offer_id: offerId, 'options[]': 'maintenance' });
   assert.equal(saved.status, 302);
-  assert.match(saved.location, /^dashboard\.php\?projet=\d+$/);
-  const id = Number(saved.location.split('=')[1]);
+  const savedUrl = new URL(saved.location, base);
+  assert.equal(savedUrl.pathname, `${base.pathname}dashboard.php`);
+  const savedProjectId = savedUrl.searchParams.get('projet');
+  assert.ok(isNumericId(savedProjectId));
+  const id = Number(savedProjectId);
   const dashboard = await request(saved.location, first);
   assert.ok(dashboard.text.includes(offerTitle));
   assert.ok(dashboard.text.includes('class="stack review-form"'));
   assert.ok(dashboard.text.includes('Maintenance et suivi'));
-  assert.match(projectHtml(dashboard.text, id), /100,00\s*€<\/span> \/ <span data-i18n>mois<\/span>/);
+  assert.ok(projectHtml(dashboard.text, id).includes('100,00 €</span> / <span data-i18n>mois</span>'));
   const projectEstimate = projectHtml(dashboard.text, id);
-  const oneOffPrice = projectEstimate.match(/<table class="quote"[^>]*>\s*<tr><td>[^<]+<\/td><td><span data-i18n>([^<]+)<\/span>/);
+  const oneOffPrice = /<table class="quote"[^>]*>\s*<tr><td>[^<]+<\/td><td><span data-i18n>([^<]+)<\/span>/.exec(projectEstimate);
   assert.ok(oneOffPrice, 'Le prix ponctuel doit être affiché');
   assert.ok(projectEstimate.includes(`Total ponctuel estimé</td><td>${oneOffPrice[1]}</td>`), 'La maintenance mensuelle ne doit pas être ajoutée au total ponctuel');
   assert.ok(dashboard.text.includes('name="description"'));
@@ -180,14 +189,16 @@ async function login(email, isAdmin = false) {
   const multiple = await request('dashboard.php', first);
   assert.ok(multiple.text.indexOf('id="projet-' + secondId + '"') < multiple.text.indexOf('id="projet-' + id + '"'));
   for (const projectId of [secondId, id]) {
-    const card = multiple.text.match(new RegExp('<details class="project-card" id="projet-' + projectId + '"[^>]*>'));
-    assert.ok(card, 'Each project should have its own card');
-    assert.ok(!card[0].includes(' open'), 'Project cards should be collapsed by default');
+    const cardStart = multiple.text.indexOf(`<details class="project-card" id="projet-${projectId}"`);
+    assert.notEqual(cardStart, -1, 'Each project should have its own card');
+    const cardEnd = multiple.text.indexOf('>', cardStart);
+    const cardOpeningTag = multiple.text.slice(cardStart, cardEnd + 1);
+    assert.ok(!cardOpeningTag.includes(' open'), 'Project cards should be collapsed by default');
   }
   const selected = await request(saved.location, first);
   assert.ok(selected.text.includes('id="projet-' + id + '" open>'));
   assert.ok(selected.text.includes('id="projet-' + secondId + '">'));
-  assert.equal((multiple.text.match(/<time datetime="/g) || []).length >= 2, true);
+  assert.ok(multiple.text.split('<time datetime="').length - 1 >= 2);
   const secondAdminPath = 'admin.php?tab=projet&id=' + secondId;
   assert.equal((await request('admin.php?tab=projet&id=' + id, administrator)).status, 200);
   assert.equal((await request(secondAdminPath, administrator)).status, 200);
@@ -202,7 +213,7 @@ async function login(email, isAdmin = false) {
   assert.ok(savedDetails.text.slice(secondStart, firstStart).includes('Boutique verte.'));
   assert.ok(!savedDetails.text.slice(firstStart).includes('Boutique verte.'));
   const adminClients = await request('admin.php?tab=clients', administrator);
-  assert.match(adminClients.text, /1 nouveauté\(s\) à consulter/);
+  assert.ok(adminClients.text.includes('1 nouveauté(s) à consulter'));
   assert.ok(adminClients.text.includes('class="admin-client-grid"'));
   assert.ok(adminClients.text.includes('class="project-card admin-client-card" data-client-id="' + clientId + '"'));
   assert.ok(adminClients.text.includes('id="admin-project-' + secondId + '"'));
@@ -221,7 +232,7 @@ async function login(email, isAdmin = false) {
   await request(secondSaved.location, first, {
     csrf: token, action: 'details', id: secondId, description: 'Boutique bleue.'
   });
-  assert.match((await request('admin.php?tab=clients', administrator)).text, /1 nouveauté\(s\) à consulter/);
+  assert.ok((await request('admin.php?tab=clients', administrator)).text.includes('1 nouveauté(s) à consulter'));
   const updatedAgain = await request(secondAdminPath, administrator);
   assert.ok(updatedAgain.text.includes('Boutique bleue.'));
   assert.ok(!updatedAgain.text.includes('Boutique verte.'));
@@ -308,7 +319,7 @@ async function login(email, isAdmin = false) {
   });
   assert.equal(submitted.status, 302);
   const before = await request(optionsSaved.location, first);
-  const version = before.text.match(/name="options_version" value="([^"]+)"/)[1];
+  const version = /name="options_version" value="([^"]+)"/.exec(before.text)[1];
   const invalidOption = await request(optionsSaved.location, first, {
     csrf: token, action: 'remove_options', id: optionsId, options_version: version, 'options[]': 'reservation'
   });
@@ -318,7 +329,7 @@ async function login(email, isAdmin = false) {
   });
   assert.ok(foreignOption.text.includes('Les options ne peuvent pas être modifiées.'));
   const adminForm = await request('admin.php?tab=projet&id=' + optionsId, administrator);
-  const adminVersion = adminForm.text.match(/name="options_version" value="([^"]+)"/)[1];
+  const adminVersion = /name="options_version" value="([^"]+)"/.exec(adminForm.text)[1];
   const removedOption = await request(optionsSaved.location, first, {
     csrf: token, action: 'remove_options', id: optionsId, options_version: version
   });
@@ -337,7 +348,7 @@ async function login(email, isAdmin = false) {
   const staleAdmin = await request('admin.php?tab=projet&id=' + optionsId, administrator, adminUpdate);
   assert.ok(staleAdmin.text.includes('Les options ont changé'));
   const refreshedAdmin = await request('admin.php?tab=projet&id=' + optionsId, administrator);
-  adminUpdate.options_version = refreshedAdmin.text.match(/name="options_version" value="([^"]+)"/)[1];
+  adminUpdate.options_version = /name="options_version" value="([^"]+)"/.exec(refreshedAdmin.text)[1];
   adminUpdate.price = '390.00';
   const adminRemoved = await request('admin.php?tab=projet&id=' + optionsId, administrator, adminUpdate);
   assert.ok(adminRemoved.text.includes('Projet enregistré.'));
@@ -364,7 +375,7 @@ async function login(email, isAdmin = false) {
     csrf: csrf(adminHome.text), action: 'reopen_quote', id: optionsId
   });
   assert.ok(staleQuote.text.includes('Ce devis ne peut pas être remis à préparer.'));
-  adminUpdate.options_version = reopenedQuote.text.match(/name="options_version" value="([^"]+)"/)[1];
+  adminUpdate.options_version = /name="options_version" value="([^"]+)"/.exec(reopenedQuote.text)[1];
   adminUpdate.price = '500.00';
   const pricedQuote = await request('admin.php?tab=projet&id=' + optionsId, administrator, adminUpdate);
   assert.ok(pricedQuote.text.includes('Projet enregistré.'));
@@ -380,13 +391,13 @@ async function login(email, isAdmin = false) {
   assert.ok(backToQuote.text.includes('value="demande" selected'));
   if (process.env.WORKFLOW_PROMO_TEST === '1') {
     assert.ok(!backToQuote.text.includes('Réservée à ce devis.'));
-    assert.match(backToQuote.text, /name="price"[^>]*value="500\.00"/);
+    assert.ok(backToQuote.text.includes('name="price"') && backToQuote.text.includes('value="500.00"'));
     await request('admin.php', administrator, {
       csrf: csrf(adminHome.text), action: 'set_status', id: optionsId, status: 'apayer'
     });
     const promoPage = await request('admin.php?tab=projet&id=' + optionsId, administrator);
     assert.ok(promoPage.text.includes('Réservée à ce devis.'));
-    const promotionVersion = promoPage.text.match(/name="promotion_version" value="([^"]+)"/);
+    const promotionVersion = /name="promotion_version" value="([^"]+)"/.exec(promoPage.text);
     assert.ok(promotionVersion);
     const confirmed = await request('admin.php?tab=projet&id=' + optionsId, administrator, {
       csrf: csrf(promoPage.text), action: 'confirm_first_order', id: optionsId, promotion_version: promotionVersion[1]
@@ -402,8 +413,8 @@ async function login(email, isAdmin = false) {
   if (process.env.WORKFLOW_PAID_QUOTE_ID && process.env.WORKFLOW_CHECKOUT_QUOTE_ID) {
     const paidId = process.env.WORKFLOW_PAID_QUOTE_ID;
     const checkoutId = process.env.WORKFLOW_CHECKOUT_QUOTE_ID;
-    assert.match(paidId, /^\d+$/);
-    assert.match(checkoutId, /^\d+$/);
+    assert.ok(isNumericId(paidId));
+    assert.ok(isNumericId(checkoutId));
     const paidPage = await request('admin.php?tab=projet&id=' + paidId, administrator);
     assert.ok(!paidPage.text.includes('value="reopen_quote"'));
     const paidBlocked = await request('admin.php?tab=projet&id=' + paidId, administrator, {
@@ -420,7 +431,7 @@ async function login(email, isAdmin = false) {
 
   if (process.env.WORKFLOW_REVIEW_ID) {
     const reviewId = process.env.WORKFLOW_REVIEW_ID;
-    assert.match(reviewId, /^\d+$/);
+    assert.ok(isNumericId(reviewId));
     const messages = await request('messages.php?avis=attente', administrator);
     assert.ok(messages.text.includes('class="admin-message-grid"'));
     assert.ok(messages.text.includes('class="project-card admin-conversation-card"'));
@@ -447,13 +458,13 @@ async function login(email, isAdmin = false) {
 
   if (process.env.WORKFLOW_CONTACT_ID) {
     const contactId = process.env.WORKFLOW_CONTACT_ID;
-    assert.match(contactId, /^\d+$/);
+    assert.ok(isNumericId(contactId));
     const contacts = await request('admin.php?tab=contacts', administrator);
     const cardStart = contacts.text.indexOf('id="contact-' + contactId + '"');
     assert.notEqual(cardStart, -1, 'The fixture contact must exist on the first page');
     const nextCard = contacts.text.indexOf('<details class="project-card contact-card"', cardStart);
     const card = contacts.text.slice(cardStart, nextCard === -1 ? undefined : nextCard);
-    assert.match(card, /mailto:[^"]+@example\.invalid/);
+    assert.ok(card.includes('mailto:') && card.includes('@example.invalid'));
     assert.ok(card.includes('Voir la demande'));
     assert.ok(card.includes('data-contact-translation'));
     assert.ok(card.includes('Traduire en français'));

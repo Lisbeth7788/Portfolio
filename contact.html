@@ -58,7 +58,7 @@
   <main id="contenu" class="contact-page-main">
     <section class="contact-hero" aria-labelledby="titre-contact-page">
       <div class="contact-page-intro reveal">
-        <p class="language-status" id="home-language-status" role="status" hidden></p>
+        <output class="language-status" id="home-language-status" hidden></output>
         <p class="eyebrow">Premier échange gratuit · Sans engagement</p>
         <h1 id="titre-contact-page">Parlons de votre projet, de votre idée, de la suite.</h1>
         <p>Décrivez-moi votre idée ou posez-moi une question : je vous répondrai par e-mail.</p>
@@ -90,10 +90,10 @@
             <textarea id="message" name="message" rows="4" placeholder="Votre activité, votre objectif, vos contraintes…" minlength="20" maxlength="3000" required></textarea>
           </div>
           <div class="contact-trap" aria-hidden="true"><label for="site-web">Site web</label><input id="site-web" name="site_web" type="text" tabindex="-1" autocomplete="off"></div>
-          <div data-turnstile-widget></div><p role="status" data-turnstile-status></p>
+          <div data-turnstile-widget></div><output data-turnstile-status></output>
           <button class="button button-primary form-submit" type="submit">Envoyer mon message <span aria-hidden="true">↗</span></button>
           <p class="form-note">Consultez la <a href="confidentialite.html">politique de confidentialité</a>.</p>
-          <p class="form-feedback" role="status" aria-live="polite"></p>
+          <output class="form-feedback"></output>
         </form>
       </div>
     </section>

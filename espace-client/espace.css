@@ -25,7 +25,8 @@ body { margin:0; min-height:100vh; display:flex; flex-direction:column; backgrou
 .home-language { flex:0 0 auto; }
 .home-language select { width:auto; min-height:2.5rem; padding:.35rem .6rem; border:1px solid #216653; border-radius:.5rem; background:#fff; color:#111917; font:inherit; font-size:.85rem; }
 .home-language select:focus-visible { outline:3px solid #ff6846; outline-offset:3px; }
-.language-status { margin:0 0 1.25rem; color:var(--muted); font-size:.75rem; }
+.language-status { display:block; margin:0 0 1.25rem; color:var(--muted); font-size:.75rem; }
+.language-status[hidden] { display:none; }
 @media (min-width:1051px) { .navigation.navigation-with-language { gap:clamp(.65rem,1.3vw,1.2rem); } }
 @media (min-width:1051px) { .navigation.navigation-with-language.navigation-guest { gap:clamp(.65rem,1.6vw,1.5rem); } }
 @media (max-width:1050px) { .navigation .home-language { padding:1rem 0; border-bottom:1px solid #d1d5cb; } }
@@ -407,7 +408,7 @@ main.admin-dashboard .back { margin:0 0 .5rem; }
 .admin-login-wrap .back { margin:0; }
 .is-admin .admin-login-wrap .auth-admin { margin-top:1rem; }
 .admin-inbox-badge[hidden], .admin-inbox-status[hidden] { display:none; }
-.admin-inbox-status { margin:1rem auto; max-width:860px; color:#1d2145; background:#fff6dd; border-color:#e4b85e; text-align:center; }
+.admin-inbox-status { display:block; margin:1rem auto; max-width:860px; color:#1d2145; background:#fff6dd; border-color:#e4b85e; text-align:center; }
 .inbox-priority { margin:1rem 0 1.5rem; }
 .inbox-priority .todo-card { border-top:4px solid #ffb020; }
 
