@@ -11,7 +11,7 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
     parentElement: { closest: (query) => query === '[data-i18n]' ? eligible : excluded }
   });
   const heading = node(' Votre présence digitale doit ');
-  const intro = node("Avec DUC DEV, je présente mes projets et mes compétences en développement web et mobile. Aucune commande ni paiement n'est possible en ligne pour le moment.");
+  const intro = node("Je vous accompagne dans la création de sites vitrines et d'applications web sur mesure, du cadrage stratégique à la mise en ligne. Chaque projet part de vos objectifs et de la réalité de votre activité.");
   const privateContent = node('Accueil', true);
   const unmarkedContent = node('Accueil', false, false);
   const navigation = { nodes: [node('Connexion')] };
@@ -90,7 +90,7 @@ function setup({ saved = null, storageBlocked = false, client = false, register 
 
 const page = setup({ saved: 'en' });
 assert.equal(page.heading.nodeValue, ' Your digital presence should ');
-assert.equal(page.intro.nodeValue, 'With DUC DEV, I present my projects and web and mobile development skills. Orders and payments cannot currently be made online.');
+assert.equal(page.intro.nodeValue, 'I guide you through creating custom business websites and web applications, from strategic planning to launch. Every project starts with your goals and the realities of your business.');
 page.feedback.nodes.push(page.node('Détails du projet'));
 page.notify();
 assert.equal(page.feedback.nodes[0].nodeValue, 'Project details');
@@ -104,7 +104,7 @@ page.selector.value = 'es';
 page.selector.change();
 assert.equal(page.feedback.nodes[0].nodeValue, 'Detalles del proyecto');
 assert.equal(page.heading.nodeValue, ' Su presencia digital debe ');
-assert.equal(page.intro.nodeValue, 'Con DUC DEV, presento mis proyectos y competencias en desarrollo web y móvil. Por el momento, no se pueden realizar pedidos ni pagos en línea.');
+assert.equal(page.intro.nodeValue, 'Le acompaño en la creación de sitios web y aplicaciones web a medida, desde la planificación estratégica hasta la publicación. Cada proyecto parte de sus objetivos y de la realidad de su actividad.');
 assert.equal(page.data.get('ducdev-public-language'), 'es');
 assert.equal(page.attribute.value, 'Navegación principal');
 assert.equal(page.status.hidden, true);

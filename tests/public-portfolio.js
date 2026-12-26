@@ -13,7 +13,8 @@ const oldDomain = 'flexible-olive-ostrich-40.hostingersite.com';
 for (const path of [...pages, 'script.js', 'espace-client/inc/bootstrap.php', 'espace-client/contact-public.php']) {
   assert.ok(!fs.readFileSync(path, 'utf8').includes(oldDomain), `${path} still uses the former domain`);
 }
-assert.ok(home.includes('href="https://ducdev.fr/espace-client/tarifs.php"'));
+assert.ok(home.includes('href="#tarifs">Découvrir les forfaits'));
+assert.ok(home.includes('href="contact.html#formulaire-contact">Demander un devis sans engagement'));
 assert.ok(pricing.includes("redirect('login.php?next=tarifs')"));
 assert.ok(login.includes("$returnDestination = 'tarifs.php'"));
 assert.ok(contact.includes('action="https://ducdev.fr/espace-client/contact-public.php"'));
@@ -31,6 +32,8 @@ assert.equal((offersSection.match(/<article class="pricing-card/g) || []).length
 for (const text of ['Site vitrine sur mesure', 'Site vitrine et application sur mesure', '1 500 €', '3 000 €', 'Maintenance et suivi mensuel', '100 € / mois']) {
   assert.ok(offersSection.includes(text), `Missing offer information: ${text}`);
 }
+assert.ok(offersSection.includes('href="contact.html#formulaire-contact">Demander un devis'));
+assert.ok(!offersSection.includes('compte requis'));
 assert.ok(!offersSection.includes('<h3>Page unique</h3>') && !offersSection.includes('<h3>Boutique en ligne</h3>'));
 for (const text of ['Jusqu’à 1 heure par mois : mises à jour techniques, vérification du fonctionnement et des sauvegardes disponibles, petites corrections de contenu. Temps non reportable ; pas de surveillance permanente.', 'Les nouvelles fonctionnalités ne sont pas incluses.', '400 € par journée de 7 heures', 'Accessible sans forfait ni maintenance mensuelle, après accord préalable.']) {
   assert.ok(home.includes(text) && pricing.includes(text), `Maintenance description differs or is missing: ${text}`);
@@ -46,6 +49,6 @@ assert.ok(!home.includes('Avis client reformulé'));
 assert.ok(!home.includes('id="avis"'));
 assert.ok(!/prix (?:sont )?fictifs/i.test(home + pricing));
 for (const path of pages) {
-  assert.doesNotMatch(fs.readFileSync(path, 'utf8'), /(?:portfolio|site)(?: de| est (?:un|une)) démonstration/i, `${path} describes the portfolio as a demonstration`);
+  assert.doesNotMatch(fs.readFileSync(path, 'utf8'), /portfolio|portafolio/i, `${path} still labels DUC DEV as a portfolio`);
 }
-console.log('Public portfolio links and demonstration tests passed.');
+console.log('Public commercial-page tests passed.');
