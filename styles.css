@@ -405,3 +405,6 @@ ul { margin: 0; }
   .card-3d { transition: none; }
   .card-3d:hover { transform: none; }
 }
+
+
+.pricing-lead { max-width: 62rem; margin: 1.25rem auto 0; text-align: center; color: var(--muted); font-size: .86rem; }
