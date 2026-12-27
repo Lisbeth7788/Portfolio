@@ -24,7 +24,7 @@
     "Je vous accompagne dans la création de sites vitrines et d'applications web sur mesure, du cadrage stratégique à la mise en ligne. Chaque projet part de vos objectifs et de la réalité de votre activité.": ["I guide you through creating custom business websites and web applications, from strategic planning to launch. Every project starts with your goals and the realities of your business.", "Le acompaño en la creación de sitios web y aplicaciones web a medida, desde la planificación estratégica hasta la publicación. Cada proyecto parte de sus objetivos y de la realidad de su actividad."],
     "Demander un devis sans engagement": ["Request a no-obligation quote", "Solicitar un presupuesto sin compromiso"],
     "Découvrir les forfaits": ["Explore the packages", "Descubrir los paquetes"],
-    "Les tarifs des deux forfaits sont consultables après connexion": ["Indicative prices. The first conversation is free and without obligation. You can", "Precios orientativos. La primera conversación es gratuita y sin compromiso. Puede"],
+    "Les tarifs des deux forfaits sont consultables après connexion": ["The two plan prices are shown on the page and in your client area.", "Los dos precios de los paquetes se muestran en la página y en tu espacio de cliente."],
     "Demander un devis": ["Request a quote", "Solicitar un presupuesto"],
     "Demander un devis de maintenance": ["Request a maintenance quote", "Solicitar un presupuesto de mantenimiento"],
     "Tarif après connexion": ["Price after signing in", "Precio tras iniciar sesión"],
