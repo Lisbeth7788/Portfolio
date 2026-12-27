@@ -66,6 +66,12 @@ function migrate_offer_catalog(PDO $pdo): void
             $updateApplication = $pdo->prepare('UPDATE offers SET price_label = ?, price_amount = ? WHERE is_active = 1 AND service = ? AND title = ? AND price_label <> ? AND (price_amount IS NULL OR price_amount IN (500, 1200, 1500, 3000))');
             $updateApplication->execute(['1 200 €', 1200, 'application', 'Site vitrine et application sur mesure', 'Prix personnalisé']);
         }
+        $flag->execute(['offers_prices_500_1200_2026']);
+        if ($flag->rowCount() === 1) {
+            $update = $pdo->prepare('UPDATE offers SET price_label = ?, price_amount = ? WHERE is_active = 1 AND service = ? AND title = ? AND price_label = ? AND price_amount = ?');
+            $update->execute(['500 €', 500, 'vitrine', 'Site vitrine sur mesure', '1 900 €', 1900]);
+            $update->execute(['1 200 €', 1200, 'application', 'Site vitrine et application sur mesure', '3 900 €', 3900]);
+        }
         $pdo->commit();
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {
