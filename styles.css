@@ -390,3 +390,18 @@ ul { margin: 0; }
   .button:active, .menu-toggle:active { transform: scale(.97); }
   .text-link:active, .footer-inner a:active { color: var(--coral); }
 }
+
+
+/* 3D discret : tilt à la souris sur les cartes, désactivé sans souris ou pour réduire les animations */
+.card-3d {
+  transform-style: preserve-3d;
+  transition: transform .25s ease-out, box-shadow .3s ease;
+  will-change: transform;
+}
+.card-3d:hover {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-6px);
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .card-3d { transition: none; }
+  .card-3d:hover { transform: none; }
+}

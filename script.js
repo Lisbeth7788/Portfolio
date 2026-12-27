@@ -182,3 +182,28 @@ if (accountLink && window.location.hostname === 'ducdev.fr') {
     })
     .catch((error) => console.error('Impossible de vérifier la connexion.', error));
 }
+
+
+// Effet 3D subtil au pointeur, uniquement sur appareil avec souris et sans réduction d'animation.
+(() => {
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (fine.matches === false || calm.matches === true) return;
+
+  document.querySelectorAll('.project-card, .pricing-card, .skill-card, .process-steps article').forEach((card) => {
+    card.classList.add('card-3d');
+
+    card.addEventListener('pointermove', (event) => {
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - .5;
+      const y = (event.clientY - rect.top) / rect.height - .5;
+      card.style.setProperty('--tilt-x', `${(-y * 6).toFixed(2)}deg`);
+      card.style.setProperty('--tilt-y', `${(x * 8).toFixed(2)}deg`);
+    });
+
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--tilt-x', '0deg');
+      card.style.setProperty('--tilt-y', '0deg');
+    });
+  });
+})();
