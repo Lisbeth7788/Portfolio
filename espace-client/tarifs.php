@@ -86,7 +86,7 @@ page_header('Tarifs détaillés', $user);
 <section class="pricing-extra" aria-labelledby="titre-maintenance">
   <h2 id="titre-maintenance" data-i18n>2. Maintenance mensuelle (facultative)</h2>
   <div class="palette">
-    <label class="check"><input type="checkbox" name="options[]" value="maintenance"<?= in_array('maintenance', $selectedOptions, true) ? ' checked' : '' ?>> <span data-i18n>Maintenance et suivi mensuel</span> · <strong data-i18n>149 € / mois</strong></label>
+    <label class="check"><input type="checkbox" name="options[]" value="maintenance"<?= in_array('maintenance', $selectedOptions, true) ? ' checked' : '' ?>> <span data-i18n>Maintenance et suivi mensuel</span> · <strong data-i18n>49 € / mois</strong></label>
   </div>
   <details class="offer-details" data-i18n>
     <summary>Voir les prestations</summary>
@@ -99,7 +99,7 @@ page_header('Tarifs détaillés', $user);
 <section class="panel pricing-extra pricing-extra-intervention" aria-labelledby="titre-intervention" data-i18n>
   <h2 id="titre-intervention">Intervention ponctuelle</h2>
   <p>Pour une correction, une amélioration ou une nouvelle fonctionnalité.</p>
-  <p><strong>500 € par journée de 7 heures</strong></p>
+  <p><strong>250 € par journée de 7 heures</strong></p>
   <p>Accessible sans forfait ni maintenance mensuelle, après accord préalable.</p>
   <a class="btn" href="../contact.html#formulaire-contact">Demander une intervention</a>
 </section>

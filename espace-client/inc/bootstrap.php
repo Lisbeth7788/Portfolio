@@ -300,13 +300,13 @@ const PROJECT_OPTIONS = [
     'tableau-bord' => 'Tableau de bord et statistiques',
     'api' => 'Connexion à d’autres outils (API)',
 ];
-const MONTHLY_MAINTENANCE_PRICE = 149.0;
+const MONTHLY_MAINTENANCE_PRICE = 49.0;
 
 const BUDGETS = [
     '' => 'Je ne sais pas encore',
     'moins-500' => 'Moins de 500 €',
-    '500-1500' => '500 à 2 000 €',
-    '1500-3000' => '2 000 à 4 000 €',
+    '500-1500' => '500 à 1 200 €',
+    '1500-3000' => '1 200 à 3 000 €',
     'plus-3000' => 'Plus de 4 000 €',
 ];
 

@@ -41,8 +41,8 @@ migrate_offer_catalog($db);
 $offers = $db->query('SELECT * FROM offers ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 expect(count($offers) === 3 && (int) $offers[0]['is_active'] === 0, 'L’ancienne offre doit être archivée.');
 expect($offers[0]['title'] === 'Ancienne offre' && (float) $offers[0]['price_amount'] === 490.0, 'L’ancienne offre doit être conservée.');
-expect($offers[1]['title'] === 'Site vitrine sur mesure' && $offers[1]['price_label'] === '1 900 €' && (float) $offers[1]['price_amount'] === 1900.0, 'Premier forfait incorrect.');
-expect($offers[2]['title'] === 'Site vitrine et application sur mesure' && $offers[2]['price_label'] === '3 900 €' && (float) $offers[2]['price_amount'] === 3900.0, 'Deuxième forfait incorrect.');
+expect($offers[1]['title'] === 'Site vitrine sur mesure' && $offers[1]['price_label'] === '500 €' && (float) $offers[1]['price_amount'] === 500.0, 'Premier forfait incorrect.');
+expect($offers[2]['title'] === 'Site vitrine et application sur mesure' && $offers[2]['price_label'] === '1 200 €' && (float) $offers[2]['price_amount'] === 1200.0, 'Deuxième forfait incorrect.');
 expect($db->query('SELECT estimate_snapshot FROM projects WHERE offer_id = 1')->fetchColumn() === 'historique', 'Le projet existant doit être préservé.');
 $db->exec("UPDATE offers SET title = 'Offre modifiée' WHERE id = 2");
 migrate_offer_catalog($db);
@@ -60,7 +60,7 @@ $insert->execute([4, 'Offre personnalisée', '', 'De 1 200 € à 1 500,01 €',
 $upgrade->exec("INSERT INTO projects VALUES (1, 1, 'historique')");
 migrate_offer_catalog($upgrade);
 $prices = $upgrade->query('SELECT price_label FROM offers ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
-expect($prices === ['1 900 €', '3 900 €', 'De 1 200 € à 1 500,01 €', 'De 1 200 € à 1 500,01 €'], 'La mise à jour doit cibler uniquement les forfaits actifs non personnalisés.');
+expect($prices === ['500 €', '1 200 €', 'De 1 200 € à 1 500,01 €', 'De 1 200 € à 1 500,01 €'], 'La mise à jour doit cibler uniquement les forfaits actifs non personnalisés.');
 expect(str_contains($upgrade->query('SELECT features FROM offers WHERE id = 2')->fetchColumn(), 'jusqu’à 3 écrans et 1 fonctionnalité métier'), 'Le périmètre de l’application doit être précisé.');
 expect($upgrade->query('SELECT estimate_snapshot FROM projects WHERE id = 1')->fetchColumn() === 'historique', 'Les estimations existantes ne doivent pas changer.');
 $upgrade->prepare('UPDATE offers SET price_label = ? WHERE id = 1')->execute(['Prix personnalisé']);
@@ -76,7 +76,7 @@ $insert->execute([3, 'Site vitrine sur mesure', '', 'De 1 199 € à 1 499 €',
 $insert->execute([4, 'Site vitrine sur mesure', '', 'Prix personnalisé', '', '', 40, 'vitrine', null, 1]);
 migrate_offer_catalog($previous);
 $prices = $previous->query('SELECT price_label FROM offers ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
-expect($prices === ['1 900 €', '3 900 €', 'De 1 199 € à 1 499 €', 'Prix personnalisé'], 'Les prix précédents actifs doivent être mis à jour sans modifier les archives ou les prix personnalisés.');
+expect($prices === ['500 €', '1 200 €', 'De 1 199 € à 1 499 €', 'Prix personnalisé'], 'Les prix précédents actifs doivent être mis à jour sans modifier les archives ou les prix personnalisés.');
 
 $rounded = new CatalogTestDatabase();
 $rounded->exec("INSERT INTO app_flags VALUES ('offers_packages_2026'), ('offers_price_ranges_2026'), ('offers_round_price_ranges_2026')");
@@ -86,8 +86,8 @@ $insert->execute([2, 'Site vitrine et application sur mesure', '', 'De 2 500 €
 $insert->execute([3, 'Site vitrine sur mesure', '', 'De 1 200 € à 1 500 €', '', '', 30, 'vitrine', 1250, 1]);
 migrate_offer_catalog($rounded);
 $fixed = $rounded->query('SELECT price_label, price_amount FROM offers ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
-expect($fixed[0]['price_label'] === '1 900 €' && (float) $fixed[0]['price_amount'] === 1900.0, 'Le prix fixe du site doit être enregistré.');
-expect($fixed[1]['price_label'] === '3 900 €' && (float) $fixed[1]['price_amount'] === 3900.0, 'Le prix fixe de l’application doit être enregistré.');
+expect($fixed[0]['price_label'] === '500 €' && (float) $fixed[0]['price_amount'] === 500.0, 'Le prix fixe du site doit être enregistré.');
+expect($fixed[1]['price_label'] === '1 200 €' && (float) $fixed[1]['price_amount'] === 1200.0, 'Le prix fixe de l’application doit être enregistré.');
 expect($fixed[2]['price_label'] === 'De 1 200 € à 1 500 €' && (float) $fixed[2]['price_amount'] === 1250.0, 'Un montant personnalisé doit être préservé.');
 
 $failed = new CatalogTestDatabase();
@@ -112,7 +112,7 @@ $insert->execute([3, 'Application express', '', '500 €', '', '', 15, 'applicat
 migrate_offer_catalog($express);
 $states = $express->query('SELECT title, price_label, price_amount, is_active FROM offers ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 expect((int) $states[2]['is_active'] === 0, 'L’offre express doit être désactivée.');
-expect($states[0]['price_label'] === '1 900 €' && (float) $states[0]['price_amount'] === 1900.0, 'Le prix du site doit être mis à jour à 1 900 €.');
-expect($states[1]['price_label'] === '3 900 €' && (float) $states[1]['price_amount'] === 3900.0, 'Le prix du forfait application doit être mis à jour à 3 900 €.');
+expect($states[0]['price_label'] === '500 €' && (float) $states[0]['price_amount'] === 500.0, 'Le prix du site doit être mis à jour à 1 900 €.');
+expect($states[1]['price_label'] === '1 200 €' && (float) $states[1]['price_amount'] === 1200.0, 'Le prix du forfait application doit être mis à jour à 3 900 €.');
 
 echo "Offer catalog migration tests passed.\n";

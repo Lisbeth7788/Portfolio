@@ -13,22 +13,22 @@ function migrate_offer_catalog(PDO $pdo): void
             $insert->execute([
                 'Site vitrine sur mesure',
                 'Une présence en ligne claire et moderne pour présenter votre activité et favoriser la prise de contact.',
-                '1 900 €',
+                '500 €',
                 '',
                 "Accompagnement stratégique dès le cadrage\nAnalyse de vos objectifs et de votre cible\nArborescence et design sur mesure\nSite responsive, de 3 à 5 pages\nContenus, formulaire, SEO technique et sécurité\nMise en ligne et formation",
                 10,
                 'vitrine',
-                1900,
+                500,
             ]);
             $insert->execute([
                 'Site vitrine et application sur mesure',
                 'Un site vitrine et une application adaptés à vos besoins pour développer votre visibilité et digitaliser votre activité.',
-                '3 900 €',
+                '1 200 €',
                 '',
                 "Accompagnement stratégique tout au long du projet\nSite vitrine responsive de 3 à 5 pages\nApplication web simple : jusqu’à 3 écrans et 1 fonctionnalité métier\nConnexion sécurisée si nécessaire\nTests, mise en ligne et formation",
                 20,
                 'application',
-                3900,
+                1200,
             ]);
         }
         $flag->execute(['offers_price_ranges_2026']);
@@ -61,10 +61,10 @@ function migrate_offer_catalog(PDO $pdo): void
             $deactivate = $pdo->prepare('UPDATE offers SET is_active = 0 WHERE title = ? AND service = ? AND price_amount = 500');
             $deactivate->execute(['Application express', 'application']);
 
-            $updateVitrine = $pdo->prepare('UPDATE offers SET price_label = ?, price_amount = ? WHERE is_active = 1 AND service = ? AND title = ? AND price_label <> ? AND (price_amount IS NULL OR price_amount IN (1500, 3000))');
-            $updateVitrine->execute(['1 900 €', 1900, 'vitrine', 'Site vitrine sur mesure', 'Prix personnalisé']);
-            $updateApplication = $pdo->prepare('UPDATE offers SET price_label = ?, price_amount = ? WHERE is_active = 1 AND service = ? AND title = ? AND price_label <> ? AND (price_amount IS NULL OR price_amount IN (1500, 3000))');
-            $updateApplication->execute(['3 900 €', 3900, 'application', 'Site vitrine et application sur mesure', 'Prix personnalisé']);
+            $updateVitrine = $pdo->prepare('UPDATE offers SET price_label = ?, price_amount = ? WHERE is_active = 1 AND service = ? AND title = ? AND price_label <> ? AND (price_amount IS NULL OR price_amount IN (500, 1200, 1500, 3000))');
+            $updateVitrine->execute(['500 €', 500, 'vitrine', 'Site vitrine sur mesure', 'Prix personnalisé']);
+            $updateApplication = $pdo->prepare('UPDATE offers SET price_label = ?, price_amount = ? WHERE is_active = 1 AND service = ? AND title = ? AND price_label <> ? AND (price_amount IS NULL OR price_amount IN (500, 1200, 1500, 3000))');
+            $updateApplication->execute(['1 200 €', 1200, 'application', 'Site vitrine et application sur mesure', 'Prix personnalisé']);
         }
         $pdo->commit();
     } catch (Throwable $exception) {
