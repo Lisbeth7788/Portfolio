@@ -56,6 +56,20 @@ function migrate_offer_catalog(PDO $pdo): void
                 "Accompagnement stratégique tout au long du projet\nSite vitrine sur mesure\nCadrage fonctionnel et maquettes\nFonctionnalités adaptées à vos processus\nTests, mise en ligne et formation",
             ]);
         }
+        $flag->execute(['offers_app_express_500_2026']);
+        if ($flag->rowCount() === 1) {
+            $insert = $pdo->prepare('INSERT INTO offers (title, description, price_label, delay_label, features, sort_order, service, price_amount, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)');
+            $insert->execute([
+                'Application express',
+                'Une petite application web pour automatiser une tâche concrète, sans complexité inutile.',
+                '500 €',
+                '2 semaines',
+                "Application web responsive, 2 écrans maximum\n1 fonctionnalité métier simple (formulaire, suivi ou échange)\nMise en ligne et formation d’une heure\nPremier échange gratuit",
+                15,
+                'application',
+                500,
+            ]);
+        }
         $pdo->commit();
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {
